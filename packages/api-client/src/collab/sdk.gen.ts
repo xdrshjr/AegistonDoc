@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { AddMemberData, AddMemberErrors, AddMemberResponses, ChangePasswordData, ChangePasswordErrors, ChangePasswordResponses, CreateInviteCodeData, CreateInviteCodeErrors, CreateInviteCodeResponses, CreateUserData, CreateUserErrors, CreateUserResponses, CreateWorkspaceData, CreateWorkspaceErrors, CreateWorkspaceResponses, GetAuthMeData, GetAuthMeResponses, GetHealthData, GetHealthResponses, ImportUsersCsvData, ImportUsersCsvErrors, ImportUsersCsvResponses, ListAuditLogsData, ListAuditLogsErrors, ListAuditLogsResponses, ListErrorLogsData, ListErrorLogsErrors, ListErrorLogsResponses, ListInviteCodesData, ListInviteCodesErrors, ListInviteCodesResponses, ListMembersData, ListMembersErrors, ListMembersResponses, ListUsersData, ListUsersErrors, ListUsersResponses, ListWorkspacesData, ListWorkspacesResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, RefreshData, RefreshErrors, RefreshResponses, RegisterByInviteData, RegisterByInviteErrors, RegisterByInviteResponses, RemoveMemberData, RemoveMemberErrors, RemoveMemberResponses, ResetPasswordData, ResetPasswordErrors, ResetPasswordResponses, RevokeInviteCodeData, RevokeInviteCodeErrors, RevokeInviteCodeResponses, UpdateMemberData, UpdateMemberErrors, UpdateMemberResponses, UpdateUserData, UpdateUserErrors, UpdateUserResponses } from './types.gen';
+import type { AddMemberData, AddMemberErrors, AddMemberResponses, ChangePasswordData, ChangePasswordErrors, ChangePasswordResponses, CreateInviteCodeData, CreateInviteCodeErrors, CreateInviteCodeResponses, CreateUserData, CreateUserErrors, CreateUserResponses, CreateWorkspaceData, CreateWorkspaceErrors, CreateWorkspaceResponses, DeleteModelSlotData, DeleteModelSlotErrors, DeleteModelSlotResponses, GetAuthMeData, GetAuthMeResponses, GetHealthData, GetHealthResponses, ImportUsersCsvData, ImportUsersCsvErrors, ImportUsersCsvResponses, ListAuditLogsData, ListAuditLogsErrors, ListAuditLogsResponses, ListErrorLogsData, ListErrorLogsErrors, ListErrorLogsResponses, ListInviteCodesData, ListInviteCodesErrors, ListInviteCodesResponses, ListMembersData, ListMembersErrors, ListMembersResponses, ListModelSlotsData, ListModelSlotsResponses, ListUsersData, ListUsersErrors, ListUsersResponses, ListWorkspacesData, ListWorkspacesResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, PutModelSlotData, PutModelSlotErrors, PutModelSlotResponses, RefreshData, RefreshErrors, RefreshResponses, RegisterByInviteData, RegisterByInviteErrors, RegisterByInviteResponses, RemoveMemberData, RemoveMemberErrors, RemoveMemberResponses, ResetPasswordData, ResetPasswordErrors, ResetPasswordResponses, RevokeInviteCodeData, RevokeInviteCodeErrors, RevokeInviteCodeResponses, TestModelSlotData, TestModelSlotErrors, TestModelSlotResponses, UpdateMemberData, UpdateMemberErrors, UpdateMemberResponses, UpdateUserData, UpdateUserErrors, UpdateUserResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -69,6 +69,53 @@ export const revokeInviteCode = <ThrowOnError extends boolean = false>(options: 
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/v1/admin/invite-codes/{invite_id}',
     ...options
+});
+
+/**
+ * List Slots
+ */
+export const listModelSlots = <ThrowOnError extends boolean = false>(options?: Options<ListModelSlotsData, ThrowOnError>): RequestResult<ListModelSlotsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListModelSlotsResponses, unknown, ThrowOnError>({
+    responseType: 'json',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/admin/model-slots',
+    ...options
+});
+
+/**
+ * Probe
+ */
+export const testModelSlot = <ThrowOnError extends boolean = false>(options: Options<TestModelSlotData, ThrowOnError>): RequestResult<TestModelSlotResponses, TestModelSlotErrors, ThrowOnError> => (options.client ?? client).post<TestModelSlotResponses, TestModelSlotErrors, ThrowOnError>({
+    responseType: 'json',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/admin/model-slots/test',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete
+ */
+export const deleteModelSlot = <ThrowOnError extends boolean = false>(options: Options<DeleteModelSlotData, ThrowOnError>): RequestResult<DeleteModelSlotResponses, DeleteModelSlotErrors, ThrowOnError> => (options.client ?? client).delete<DeleteModelSlotResponses, DeleteModelSlotErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/admin/model-slots/{slot_key}',
+    ...options
+});
+
+/**
+ * Put
+ */
+export const putModelSlot = <ThrowOnError extends boolean = false>(options: Options<PutModelSlotData, ThrowOnError>): RequestResult<PutModelSlotResponses, PutModelSlotErrors, ThrowOnError> => (options.client ?? client).put<PutModelSlotResponses, PutModelSlotErrors, ThrowOnError>({
+    responseType: 'json',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/admin/model-slots/{slot_key}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**

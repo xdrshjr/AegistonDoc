@@ -205,6 +205,8 @@ export type InviteRequestKbRole = {
 
 export type KbRole = 'kb_admin' | 'kb_editor' | 'kb_viewer';
 
+export type KbSlotType = 'embedding' | 'rerank' | 'chat' | 'vl';
+
 /**
  * LoginRequest
  */
@@ -292,6 +294,41 @@ export type PatchUserKbRole = {
 };
 
 /**
+ * Probe
+ */
+export type Probe = {
+    /**
+     * Slot Key
+     */
+    slot_key: string;
+};
+
+/**
+ * ProbeResult[KbSlotType]
+ */
+export type ProbeResultKbSlotType = {
+    /**
+     * Detail
+     */
+    detail: string;
+    /**
+     * Latency Ms
+     */
+    latency_ms: number;
+    /**
+     * Model Name
+     */
+    model_name: string;
+    /**
+     * Ok
+     */
+    ok: boolean;
+    slot_type: KbSlotType;
+};
+
+export type Provider = 'dashscope' | 'vllm' | 'openai_compatible';
+
+/**
  * Receipt[KbRole]
  */
 export type ReceiptKbRole = {
@@ -326,6 +363,86 @@ export type RegisterRequest = {
      * Username
      */
     username: string;
+};
+
+/**
+ * SlotView[KbSlotType]
+ */
+export type SlotViewKbSlotType = {
+    /**
+     * Base Url
+     */
+    base_url?: string;
+    /**
+     * Enabled
+     */
+    enabled?: boolean;
+    /**
+     * Extra Config
+     */
+    extra_config?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Has Api Key
+     */
+    has_api_key: boolean;
+    /**
+     * Max Concurrency
+     */
+    max_concurrency?: number;
+    /**
+     * Model Name
+     */
+    model_name: string;
+    provider: Provider;
+    /**
+     * Slot Key
+     */
+    slot_key: string;
+    slot_type: KbSlotType;
+    /**
+     * Timeout Seconds
+     */
+    timeout_seconds?: number;
+};
+
+/**
+ * SlotWrite[KbSlotType]
+ */
+export type SlotWriteKbSlotType = {
+    /**
+     * Api Key
+     */
+    api_key?: null;
+    /**
+     * Base Url
+     */
+    base_url?: string;
+    /**
+     * Enabled
+     */
+    enabled?: boolean;
+    /**
+     * Extra Config
+     */
+    extra_config?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Max Concurrency
+     */
+    max_concurrency?: number;
+    /**
+     * Model Name
+     */
+    model_name: string;
+    provider: Provider;
+    slot_type: KbSlotType;
+    /**
+     * Timeout Seconds
+     */
+    timeout_seconds?: number;
 };
 
 export type Status = 'active' | 'locked' | 'disabled';
@@ -407,6 +524,44 @@ export type ValidationError = {
      * Error Type
      */
     type: string;
+};
+
+/**
+ * SlotWrite[KbSlotType]
+ */
+export type SlotWriteKbSlotTypeWritable = {
+    /**
+     * Api Key
+     */
+    api_key?: string | null;
+    /**
+     * Base Url
+     */
+    base_url?: string;
+    /**
+     * Enabled
+     */
+    enabled?: boolean;
+    /**
+     * Extra Config
+     */
+    extra_config?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Max Concurrency
+     */
+    max_concurrency?: number;
+    /**
+     * Model Name
+     */
+    model_name: string;
+    provider: Provider;
+    slot_type: KbSlotType;
+    /**
+     * Timeout Seconds
+     */
+    timeout_seconds?: number;
 };
 
 export type ListAuditLogsData = {
@@ -605,6 +760,109 @@ export type RevokeInviteCodeResponses = {
 };
 
 export type RevokeInviteCodeResponse = RevokeInviteCodeResponses[keyof RevokeInviteCodeResponses];
+
+export type ListModelSlotsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/model-slots';
+};
+
+export type ListModelSlotsResponses = {
+    /**
+     * Response Listmodelslots
+     *
+     * Successful Response
+     */
+    200: Array<SlotViewKbSlotType>;
+};
+
+export type ListModelSlotsResponse = ListModelSlotsResponses[keyof ListModelSlotsResponses];
+
+export type TestModelSlotData = {
+    body: Probe;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/model-slots/test';
+};
+
+export type TestModelSlotErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type TestModelSlotError = TestModelSlotErrors[keyof TestModelSlotErrors];
+
+export type TestModelSlotResponses = {
+    /**
+     * Successful Response
+     */
+    200: ProbeResultKbSlotType;
+};
+
+export type TestModelSlotResponse = TestModelSlotResponses[keyof TestModelSlotResponses];
+
+export type DeleteModelSlotData = {
+    body?: never;
+    path: {
+        /**
+         * Slot Key
+         */
+        slot_key: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/model-slots/{slot_key}';
+};
+
+export type DeleteModelSlotErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteModelSlotError = DeleteModelSlotErrors[keyof DeleteModelSlotErrors];
+
+export type DeleteModelSlotResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteModelSlotResponse = DeleteModelSlotResponses[keyof DeleteModelSlotResponses];
+
+export type PutModelSlotData = {
+    body: SlotWriteKbSlotTypeWritable;
+    path: {
+        /**
+         * Slot Key
+         */
+        slot_key: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/model-slots/{slot_key}';
+};
+
+export type PutModelSlotErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PutModelSlotError = PutModelSlotErrors[keyof PutModelSlotErrors];
+
+export type PutModelSlotResponses = {
+    /**
+     * Successful Response
+     */
+    200: SlotViewKbSlotType;
+};
+
+export type PutModelSlotResponse = PutModelSlotResponses[keyof PutModelSlotResponses];
 
 export type ListUsersData = {
     body?: never;

@@ -226,6 +226,8 @@ export type CollabMe = {
 
 export type CollabRole = 'sys_admin' | 'researcher' | 'auditor';
 
+export type CollabSlotType = 'chat';
+
 /**
  * CreateUser[CollabRole]
  */
@@ -572,6 +574,41 @@ export type PatchUserCollabRole = {
 };
 
 /**
+ * Probe
+ */
+export type Probe = {
+    /**
+     * Slot Key
+     */
+    slot_key: string;
+};
+
+/**
+ * ProbeResult[CollabSlotType]
+ */
+export type ProbeResultCollabSlotType = {
+    /**
+     * Detail
+     */
+    detail: string;
+    /**
+     * Latency Ms
+     */
+    latency_ms: number;
+    /**
+     * Model Name
+     */
+    model_name: string;
+    /**
+     * Ok
+     */
+    ok: boolean;
+    slot_type: CollabSlotType;
+};
+
+export type Provider = 'dashscope' | 'vllm' | 'openai_compatible';
+
+/**
  * Receipt[CollabRole]
  */
 export type ReceiptCollabRole = {
@@ -628,6 +665,86 @@ export type ReplaceParagraphOp = {
      * Text
      */
     text: string;
+};
+
+/**
+ * SlotView[CollabSlotType]
+ */
+export type SlotViewCollabSlotType = {
+    /**
+     * Base Url
+     */
+    base_url?: string;
+    /**
+     * Enabled
+     */
+    enabled?: boolean;
+    /**
+     * Extra Config
+     */
+    extra_config?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Has Api Key
+     */
+    has_api_key: boolean;
+    /**
+     * Max Concurrency
+     */
+    max_concurrency?: number;
+    /**
+     * Model Name
+     */
+    model_name: string;
+    provider: Provider;
+    /**
+     * Slot Key
+     */
+    slot_key: string;
+    slot_type: CollabSlotType;
+    /**
+     * Timeout Seconds
+     */
+    timeout_seconds?: number;
+};
+
+/**
+ * SlotWrite[CollabSlotType]
+ */
+export type SlotWriteCollabSlotType = {
+    /**
+     * Api Key
+     */
+    api_key?: null;
+    /**
+     * Base Url
+     */
+    base_url?: string;
+    /**
+     * Enabled
+     */
+    enabled?: boolean;
+    /**
+     * Extra Config
+     */
+    extra_config?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Max Concurrency
+     */
+    max_concurrency?: number;
+    /**
+     * Model Name
+     */
+    model_name: string;
+    provider: Provider;
+    slot_type: CollabSlotType;
+    /**
+     * Timeout Seconds
+     */
+    timeout_seconds?: number;
 };
 
 export type Status = 'active' | 'locked' | 'disabled';
@@ -753,6 +870,44 @@ export type WorkspaceInfo = {
 };
 
 export type WorkspaceRole = 'ws_owner' | 'ws_editor' | 'ws_viewer';
+
+/**
+ * SlotWrite[CollabSlotType]
+ */
+export type SlotWriteCollabSlotTypeWritable = {
+    /**
+     * Api Key
+     */
+    api_key?: string | null;
+    /**
+     * Base Url
+     */
+    base_url?: string;
+    /**
+     * Enabled
+     */
+    enabled?: boolean;
+    /**
+     * Extra Config
+     */
+    extra_config?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Max Concurrency
+     */
+    max_concurrency?: number;
+    /**
+     * Model Name
+     */
+    model_name: string;
+    provider: Provider;
+    slot_type: CollabSlotType;
+    /**
+     * Timeout Seconds
+     */
+    timeout_seconds?: number;
+};
 
 export type ListAuditLogsData = {
     body?: never;
@@ -950,6 +1105,109 @@ export type RevokeInviteCodeResponses = {
 };
 
 export type RevokeInviteCodeResponse = RevokeInviteCodeResponses[keyof RevokeInviteCodeResponses];
+
+export type ListModelSlotsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/model-slots';
+};
+
+export type ListModelSlotsResponses = {
+    /**
+     * Response Listmodelslots
+     *
+     * Successful Response
+     */
+    200: Array<SlotViewCollabSlotType>;
+};
+
+export type ListModelSlotsResponse = ListModelSlotsResponses[keyof ListModelSlotsResponses];
+
+export type TestModelSlotData = {
+    body: Probe;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/model-slots/test';
+};
+
+export type TestModelSlotErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type TestModelSlotError = TestModelSlotErrors[keyof TestModelSlotErrors];
+
+export type TestModelSlotResponses = {
+    /**
+     * Successful Response
+     */
+    200: ProbeResultCollabSlotType;
+};
+
+export type TestModelSlotResponse = TestModelSlotResponses[keyof TestModelSlotResponses];
+
+export type DeleteModelSlotData = {
+    body?: never;
+    path: {
+        /**
+         * Slot Key
+         */
+        slot_key: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/model-slots/{slot_key}';
+};
+
+export type DeleteModelSlotErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteModelSlotError = DeleteModelSlotErrors[keyof DeleteModelSlotErrors];
+
+export type DeleteModelSlotResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteModelSlotResponse = DeleteModelSlotResponses[keyof DeleteModelSlotResponses];
+
+export type PutModelSlotData = {
+    body: SlotWriteCollabSlotTypeWritable;
+    path: {
+        /**
+         * Slot Key
+         */
+        slot_key: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/model-slots/{slot_key}';
+};
+
+export type PutModelSlotErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PutModelSlotError = PutModelSlotErrors[keyof PutModelSlotErrors];
+
+export type PutModelSlotResponses = {
+    /**
+     * Successful Response
+     */
+    200: SlotViewCollabSlotType;
+};
+
+export type PutModelSlotResponse = PutModelSlotResponses[keyof PutModelSlotResponses];
 
 export type ListUsersData = {
     body?: never;

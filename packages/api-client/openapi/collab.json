@@ -424,6 +424,10 @@
         ],
         "type": "string"
       },
+      "CollabSlotType": {
+        "const": "chat",
+        "type": "string"
+      },
       "CreateUser_CollabRole_": {
         "additionalProperties": false,
         "properties": {
@@ -998,6 +1002,61 @@
         "title": "PatchUser[CollabRole]",
         "type": "object"
       },
+      "Probe": {
+        "properties": {
+          "slot_key": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Slot Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slot_key"
+        ],
+        "title": "Probe",
+        "type": "object"
+      },
+      "ProbeResult_CollabSlotType_": {
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "latency_ms": {
+            "title": "Latency Ms",
+            "type": "integer"
+          },
+          "model_name": {
+            "title": "Model Name",
+            "type": "string"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "slot_type": {
+            "$ref": "#/components/schemas/CollabSlotType"
+          }
+        },
+        "required": [
+          "ok",
+          "slot_type",
+          "model_name",
+          "latency_ms",
+          "detail"
+        ],
+        "title": "ProbeResult[CollabSlotType]",
+        "type": "object"
+      },
+      "Provider": {
+        "enum": [
+          "dashscope",
+          "vllm",
+          "openai_compatible"
+        ],
+        "type": "string"
+      },
       "Receipt_CollabRole_": {
         "additionalProperties": false,
         "properties": {
@@ -1086,6 +1145,135 @@
           "text"
         ],
         "title": "ReplaceParagraphOp",
+        "type": "object"
+      },
+      "SlotView_CollabSlotType_": {
+        "additionalProperties": false,
+        "properties": {
+          "base_url": {
+            "default": "",
+            "maxLength": 512,
+            "title": "Base Url",
+            "type": "string"
+          },
+          "enabled": {
+            "default": true,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "extra_config": {
+            "additionalProperties": true,
+            "title": "Extra Config",
+            "type": "object"
+          },
+          "has_api_key": {
+            "title": "Has Api Key",
+            "type": "boolean"
+          },
+          "max_concurrency": {
+            "default": 8,
+            "exclusiveMinimum": 0.0,
+            "title": "Max Concurrency",
+            "type": "integer"
+          },
+          "model_name": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Model Name",
+            "type": "string"
+          },
+          "provider": {
+            "$ref": "#/components/schemas/Provider"
+          },
+          "slot_key": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Slot Key",
+            "type": "string"
+          },
+          "slot_type": {
+            "$ref": "#/components/schemas/CollabSlotType"
+          },
+          "timeout_seconds": {
+            "default": 120,
+            "exclusiveMinimum": 0.0,
+            "title": "Timeout Seconds",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "slot_type",
+          "provider",
+          "model_name",
+          "slot_key",
+          "has_api_key"
+        ],
+        "title": "SlotView[CollabSlotType]",
+        "type": "object"
+      },
+      "SlotWrite_CollabSlotType_": {
+        "additionalProperties": false,
+        "properties": {
+          "api_key": {
+            "anyOf": [
+              {
+                "format": "password",
+                "type": "string",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Api Key"
+          },
+          "base_url": {
+            "default": "",
+            "maxLength": 512,
+            "title": "Base Url",
+            "type": "string"
+          },
+          "enabled": {
+            "default": true,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "extra_config": {
+            "additionalProperties": true,
+            "title": "Extra Config",
+            "type": "object"
+          },
+          "max_concurrency": {
+            "default": 8,
+            "exclusiveMinimum": 0.0,
+            "title": "Max Concurrency",
+            "type": "integer"
+          },
+          "model_name": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Model Name",
+            "type": "string"
+          },
+          "provider": {
+            "$ref": "#/components/schemas/Provider"
+          },
+          "slot_type": {
+            "$ref": "#/components/schemas/CollabSlotType"
+          },
+          "timeout_seconds": {
+            "default": 120,
+            "exclusiveMinimum": 0.0,
+            "title": "Timeout Seconds",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "slot_type",
+          "provider",
+          "model_name"
+        ],
+        "title": "SlotWrite[CollabSlotType]",
         "type": "object"
       },
       "Status": {
@@ -1737,6 +1925,181 @@
         "summary": "Revoke",
         "tags": [
           "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/model-slots": {
+      "get": {
+        "operationId": "listModelSlots",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SlotView_CollabSlotType_"
+                  },
+                  "title": "Response Listmodelslots",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Slots",
+        "tags": [
+          "model-slots"
+        ]
+      }
+    },
+    "/api/v1/admin/model-slots/test": {
+      "post": {
+        "operationId": "testModelSlot",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Probe"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProbeResult_CollabSlotType_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Probe",
+        "tags": [
+          "model-slots"
+        ]
+      }
+    },
+    "/api/v1/admin/model-slots/{slot_key}": {
+      "delete": {
+        "operationId": "deleteModelSlot",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slot_key",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Slot Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete",
+        "tags": [
+          "model-slots"
+        ]
+      },
+      "put": {
+        "operationId": "putModelSlot",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slot_key",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Slot Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SlotWrite_CollabSlotType_"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SlotView_CollabSlotType_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Put",
+        "tags": [
+          "model-slots"
         ]
       }
     },

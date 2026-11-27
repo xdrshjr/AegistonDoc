@@ -93,6 +93,13 @@ export const zInviteRequestKbRole = z.object({
     preset_role: zKbRole
 });
 
+export const zKbSlotType = z.enum([
+    'embedding',
+    'rerank',
+    'chat',
+    'vl'
+]);
+
 /**
  * LoginRequest
  */
@@ -126,6 +133,30 @@ export const zPageInviteInfoKbRole = z.object({
 });
 
 /**
+ * Probe
+ */
+export const zProbe = z.object({
+    slot_key: z.string().min(1).max(64)
+});
+
+/**
+ * ProbeResult[KbSlotType]
+ */
+export const zProbeResultKbSlotType = z.object({
+    detail: z.string(),
+    latency_ms: z.int(),
+    model_name: z.string(),
+    ok: z.boolean(),
+    slot_type: zKbSlotType
+});
+
+export const zProvider = z.enum([
+    'dashscope',
+    'vllm',
+    'openai_compatible'
+]);
+
+/**
  * RegisterRequest
  */
 export const zRegisterRequest = z.object({
@@ -134,6 +165,37 @@ export const zRegisterRequest = z.object({
     invite_code: z.string(),
     password: z.string().min(10).max(64).regex(/^(?:(?=[\s\S]*[A-Z])(?=[\s\S]*[a-z])(?=[\s\S]*[0-9])|(?=[\s\S]*[A-Z])(?=[\s\S]*[a-z])(?=[\s\S]*[\x21-\x2f\x3a-\x40\x5b-\x60\x7b-\x7e])|(?=[\s\S]*[A-Z])(?=[\s\S]*[0-9])(?=[\s\S]*[\x21-\x2f\x3a-\x40\x5b-\x60\x7b-\x7e])|(?=[\s\S]*[a-z])(?=[\s\S]*[0-9])(?=[\s\S]*[\x21-\x2f\x3a-\x40\x5b-\x60\x7b-\x7e]))/),
     username: z.string().min(1).max(64).regex(/^\S+$/)
+});
+
+/**
+ * SlotView[KbSlotType]
+ */
+export const zSlotViewKbSlotType = z.object({
+    base_url: z.string().max(512).optional().default(''),
+    enabled: z.boolean().optional().default(true),
+    extra_config: z.record(z.string(), z.unknown()).optional(),
+    has_api_key: z.boolean(),
+    max_concurrency: z.int().gt(0).optional().default(8),
+    model_name: z.string().min(1).max(128),
+    provider: zProvider,
+    slot_key: z.string().min(1).max(64),
+    slot_type: zKbSlotType,
+    timeout_seconds: z.int().gt(0).optional().default(120)
+});
+
+/**
+ * SlotWrite[KbSlotType]
+ */
+export const zSlotWriteKbSlotType = z.object({
+    api_key: z.null().optional(),
+    base_url: z.string().max(512).optional().default(''),
+    enabled: z.boolean().optional().default(true),
+    extra_config: z.record(z.string(), z.unknown()).optional(),
+    max_concurrency: z.int().gt(0).optional().default(8),
+    model_name: z.string().min(1).max(128),
+    provider: zProvider,
+    slot_type: zKbSlotType,
+    timeout_seconds: z.int().gt(0).optional().default(120)
 });
 
 export const zStatus = z.enum([
@@ -210,6 +272,21 @@ export const zHttpValidationError = z.object({
     detail: z.array(zValidationError).optional()
 });
 
+/**
+ * SlotWrite[KbSlotType]
+ */
+export const zSlotWriteKbSlotTypeWritable = z.object({
+    api_key: z.string().nullish(),
+    base_url: z.string().max(512).optional().default(''),
+    enabled: z.boolean().optional().default(true),
+    extra_config: z.record(z.string(), z.unknown()).optional(),
+    max_concurrency: z.int().gt(0).optional().default(8),
+    model_name: z.string().min(1).max(128),
+    provider: zProvider,
+    slot_type: zKbSlotType,
+    timeout_seconds: z.int().gt(0).optional().default(120)
+});
+
 export const zListAuditLogsQuery = z.object({
     start_time: z.iso.datetime().nullish(),
     end_time: z.iso.datetime().nullish(),
@@ -265,6 +342,40 @@ export const zRevokeInviteCodePath = z.object({
  * Successful Response
  */
 export const zRevokeInviteCodeResponse = z.void();
+
+/**
+ * Response Listmodelslots
+ *
+ * Successful Response
+ */
+export const zListModelSlotsResponse = z.array(zSlotViewKbSlotType);
+
+export const zTestModelSlotBody = zProbe;
+
+/**
+ * Successful Response
+ */
+export const zTestModelSlotResponse = zProbeResultKbSlotType;
+
+export const zDeleteModelSlotPath = z.object({
+    slot_key: z.string().min(1).max(64)
+});
+
+/**
+ * Successful Response
+ */
+export const zDeleteModelSlotResponse = z.void();
+
+export const zPutModelSlotBody = zSlotWriteKbSlotTypeWritable;
+
+export const zPutModelSlotPath = z.object({
+    slot_key: z.string().min(1).max(64)
+});
+
+/**
+ * Successful Response
+ */
+export const zPutModelSlotResponse = zSlotViewKbSlotType;
 
 export const zListUsersQuery = z.object({
     q: z.string().nullish(),

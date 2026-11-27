@@ -60,6 +60,8 @@ export const zCollabRole = z.enum([
     'auditor'
 ]);
 
+export const zCollabSlotType = z.literal('chat');
+
 /**
  * CreateUser[CollabRole]
  */
@@ -197,6 +199,30 @@ export const zPageErrorInfo = z.object({
 });
 
 /**
+ * Probe
+ */
+export const zProbe = z.object({
+    slot_key: z.string().min(1).max(64)
+});
+
+/**
+ * ProbeResult[CollabSlotType]
+ */
+export const zProbeResultCollabSlotType = z.object({
+    detail: z.string(),
+    latency_ms: z.int(),
+    model_name: z.string(),
+    ok: z.boolean(),
+    slot_type: zCollabSlotType
+});
+
+export const zProvider = z.enum([
+    'dashscope',
+    'vllm',
+    'openai_compatible'
+]);
+
+/**
  * RegisterRequest
  */
 export const zRegisterRequest = z.object({
@@ -230,6 +256,37 @@ export const zDocOp = z.discriminatedUnion('op', [
 export const zDocxApplyOpsRequest = z.object({
     docx_base64: z.string(),
     ops: z.array(zDocOp)
+});
+
+/**
+ * SlotView[CollabSlotType]
+ */
+export const zSlotViewCollabSlotType = z.object({
+    base_url: z.string().max(512).optional().default(''),
+    enabled: z.boolean().optional().default(true),
+    extra_config: z.record(z.string(), z.unknown()).optional(),
+    has_api_key: z.boolean(),
+    max_concurrency: z.int().gt(0).optional().default(8),
+    model_name: z.string().min(1).max(128),
+    provider: zProvider,
+    slot_key: z.string().min(1).max(64),
+    slot_type: zCollabSlotType,
+    timeout_seconds: z.int().gt(0).optional().default(120)
+});
+
+/**
+ * SlotWrite[CollabSlotType]
+ */
+export const zSlotWriteCollabSlotType = z.object({
+    api_key: z.null().optional(),
+    base_url: z.string().max(512).optional().default(''),
+    enabled: z.boolean().optional().default(true),
+    extra_config: z.record(z.string(), z.unknown()).optional(),
+    max_concurrency: z.int().gt(0).optional().default(8),
+    model_name: z.string().min(1).max(128),
+    provider: zProvider,
+    slot_type: zCollabSlotType,
+    timeout_seconds: z.int().gt(0).optional().default(120)
 });
 
 export const zStatus = z.enum([
@@ -409,6 +466,21 @@ export const zCollabMe = z.object({
     workspaces: z.array(zWorkspaceInfo)
 });
 
+/**
+ * SlotWrite[CollabSlotType]
+ */
+export const zSlotWriteCollabSlotTypeWritable = z.object({
+    api_key: z.string().nullish(),
+    base_url: z.string().max(512).optional().default(''),
+    enabled: z.boolean().optional().default(true),
+    extra_config: z.record(z.string(), z.unknown()).optional(),
+    max_concurrency: z.int().gt(0).optional().default(8),
+    model_name: z.string().min(1).max(128),
+    provider: zProvider,
+    slot_type: zCollabSlotType,
+    timeout_seconds: z.int().gt(0).optional().default(120)
+});
+
 export const zListAuditLogsQuery = z.object({
     start_time: z.iso.datetime().nullish(),
     end_time: z.iso.datetime().nullish(),
@@ -464,6 +536,40 @@ export const zRevokeInviteCodePath = z.object({
  * Successful Response
  */
 export const zRevokeInviteCodeResponse = z.void();
+
+/**
+ * Response Listmodelslots
+ *
+ * Successful Response
+ */
+export const zListModelSlotsResponse = z.array(zSlotViewCollabSlotType);
+
+export const zTestModelSlotBody = zProbe;
+
+/**
+ * Successful Response
+ */
+export const zTestModelSlotResponse = zProbeResultCollabSlotType;
+
+export const zDeleteModelSlotPath = z.object({
+    slot_key: z.string().min(1).max(64)
+});
+
+/**
+ * Successful Response
+ */
+export const zDeleteModelSlotResponse = z.void();
+
+export const zPutModelSlotBody = zSlotWriteCollabSlotTypeWritable;
+
+export const zPutModelSlotPath = z.object({
+    slot_key: z.string().min(1).max(64)
+});
+
+/**
+ * Successful Response
+ */
+export const zPutModelSlotResponse = zSlotViewCollabSlotType;
 
 export const zListUsersQuery = z.object({
     q: z.string().nullish(),

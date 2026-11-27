@@ -1,10 +1,14 @@
+import asyncio
 from uuid import uuid4
 
+import httpx
 import pytest
 from collab_server.main import create_app as collab_app
 from fastapi.testclient import TestClient
 from kb_server.main import create_app as kb_app
 from shared_py.config import CollabSettings, KbSettings
+from shared_py.db.models import AiModelSlot
+from sqlalchemy import select
 
 pytestmark = pytest.mark.usefixtures("integration_databases", "local_redis")
 PASSWORD = "New-Password-739"
@@ -267,3 +271,163 @@ def test_workspace_invites_csv_and_audit(service):
         headers=auditor,
         json={"username": "unused", "display_name": "Denied", "sys_role": "researcher"},
     )
+
+
+@pytest.mark.parametrize("service", ["collab", "kb"], indirect=True)
+def test_model_slot_administration(service, monkeypatch):
+    api, admin, collab = service
+    key = uuid4().hex
+    base = "admin/model-slots"
+    path = f"{base}/{key}"
+    config = {
+        "slot_type": "chat" if collab else "embedding",
+        "provider": "vllm",
+        "base_url": "http://model.test/v1",
+        "model_name": "model-one",
+        "max_concurrency": 2,
+        "extra_config": {} if collab else {"locked": True, "dimensions": 2},
+    }
+    view = api.call(
+        "PUT", path, headers=admin, json={**config, "api_key": "mock-secret"}
+    ).json()
+    assert (
+        view["has_api_key"]
+        and "api_key" not in view
+        and "api_key_encrypted" not in view
+    )
+    portal = api.client.portal
+    hub = api.client.app.state.model_hub
+
+    async def check_cache():
+        async with hub.sessions.begin() as session:
+            row = await session.scalar(
+                select(AiModelSlot).where(AiModelSlot.slot_key == key)
+            )
+            encrypted = row.api_key_encrypted
+            assert encrypted and "mock-secret" not in encrypted
+            row.timeout_seconds = 42
+        assert (await hub.slot(key)).timeout_seconds == 120
+        cached = await hub.redis.get(hub.cache_key(key))
+        assert b"mock-secret" not in cached
+        return encrypted
+
+    portal.call(hub.slot, key)
+    encrypted = portal.call(check_cache)
+    api.call(
+        "PUT",
+        path,
+        headers=admin,
+        json={**config, "timeout_seconds": 35, "api_key": None},
+    )
+    assert not portal.call(hub.redis.exists, hub.cache_key(key))
+    updated = portal.call(hub.slot, key)
+    assert updated.timeout_seconds == 35 and updated.api_key_encrypted == encrypted
+    assert hub.endpoint(updated)[1] == "mock-secret"
+
+    other = api.user(admin, "auditor" if collab else "kb_editor")
+    initial = other["initial_password"]
+    token = api.login(other["user"]["username"], initial).json()["access_token"]
+    headers = bearer(api.change(token, initial))
+    listing = api.call("GET", base, 200 if collab else 403, headers=headers)
+    assert encrypted not in listing.text and "mock-secret" not in listing.text
+    api.call("PUT", path, 403, headers=headers, json=config)
+    api.call("POST", base + "/test", 403, headers=headers, json={"slot_key": key})
+    api.call("DELETE", path, 403, headers=headers)
+    if collab:
+        api.call(
+            "PUT", path, 422, headers=admin, json={**config, "slot_type": "embedding"}
+        )
+    else:
+        for changes in (
+            {"model_name": "other"},
+            {"extra_config": {"dimensions": 4}},
+            {"slot_type": "chat"},
+        ):
+            api.call("PUT", path, 409, headers=admin, json={**config, **changes})
+        api.call("DELETE", path, 409, headers=admin)
+
+    active = peak = 0
+    fail_once = True
+
+    async def respond(request):
+        nonlocal active, peak, fail_once
+        active += 1
+        peak = max(peak, active)
+        try:
+            await asyncio.sleep(0.12)
+            if fail_once:
+                fail_once = False
+                return httpx.Response(503, json={"error": {"message": "mock failure"}})
+            result = (
+                {
+                    "choices": [
+                        {
+                            "index": 0,
+                            "message": {"role": "assistant", "content": "OK"},
+                            "finish_reason": "stop",
+                        }
+                    ]
+                }
+                if collab
+                else {"data": [{"index": 0, "embedding": [1.0, 0.0]}]}
+            )
+            return httpx.Response(
+                200,
+                json={
+                    **result,
+                    "usage": {
+                        "prompt_tokens": 5,
+                        "completion_tokens": 1,
+                        "total_tokens": 6,
+                    },
+                },
+            )
+        finally:
+            active -= 1
+
+    upstream = httpx.AsyncClient(transport=httpx.MockTransport(respond))
+    monkeypatch.setattr(hub, "upstream", upstream)
+
+    async def concurrent():
+        if collab:
+            model = await hub.get_chat_model(key)
+            invoke = model.ainvoke
+        else:
+            model = await hub.get_embeddings(key)
+            invoke = model.aembed_query
+        results = await asyncio.gather(
+            *(invoke("ping") for _ in range(4)), return_exceptions=True
+        )
+        assert sum(isinstance(r, Exception) for r in results) == 1
+        assert (
+            await hub.redis.zcard(f"model_limit:{hub.settings.service_name}:{key}") == 0
+        )
+
+    portal.call(concurrent)
+    assert peak == 2
+    probe = api.call(
+        "POST", base + "/test", headers=admin, json={"slot_key": key}
+    ).json()
+    assert probe["ok"] and probe["model_name"] == config["model_name"]
+    portal.call(upstream.aclose)
+    logs = api.call(
+        "GET", "admin/audit-logs", headers=admin, params={"action": "model.invoke"}
+    ).json()
+    invocations = [item for item in logs["items"] if item["resource_id"] == key]
+    assert len(invocations) == 5
+    probe_log = next(item for item in invocations if item["actor_user_id"])
+    assert probe_log["trace_id"] and probe_log["resource_type"] == "ai_model_slot"
+    details = probe_log["details"]
+    assert [
+        details[k] for k in ("prompt_tokens", "completion_tokens", "total_tokens")
+    ] == [5, 1, 6]
+    assert details["latency_ms"] > 0 and details["provider"] == "vllm"
+    if not collab:
+        config["extra_config"] = {"dimensions": 2, "locked": False}
+    assert not api.call(
+        "PUT", path, headers=admin, json={**config, "api_key": ""}
+    ).json()["has_api_key"]
+    portal.call(hub.slot, key)
+    api.call("DELETE", path, 204, headers=admin)
+    assert not portal.call(hub.redis.exists, hub.cache_key(key))
+    api.call("POST", base + "/test", 404, headers=admin, json={"slot_key": key})

@@ -1,5 +1,4 @@
 from datetime import datetime
-from typing import ClassVar
 from uuid import UUID, uuid4
 
 from shared_py.db.base import Base
@@ -17,7 +16,7 @@ class CollabBase(DeclarativeBase):
 class Workspace(CollabBase):
     __tablename__ = "workspaces"
     # SELECT (including INSERT RETURNING) requires the first membership to exist.
-    __table_args__: ClassVar[dict[str, bool]] = {"implicit_returning": False}
+    __table_args__ = {"implicit_returning": False}  # noqa: RUF012 -- SQLAlchemy table options
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     name: Mapped[str] = mapped_column(String(128))
@@ -36,7 +35,7 @@ class Workspace(CollabBase):
 
 class WorkspaceMember(CollabBase):
     __tablename__ = "workspace_members"
-    __table_args__: ClassVar[dict[str, bool]] = {"implicit_returning": False}
+    __table_args__ = {"implicit_returning": False}  # noqa: RUF012 -- SQLAlchemy table options
 
     workspace_id: Mapped[UUID] = mapped_column(
         ForeignKey("public.workspaces.id", ondelete="CASCADE"), primary_key=True

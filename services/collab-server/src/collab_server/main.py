@@ -2,6 +2,7 @@ from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from importlib.metadata import version
 
+import httpx
 from fastapi import FastAPI
 from redis.asyncio import Redis
 from shared_py import (
@@ -11,6 +12,7 @@ from shared_py import (
     configure_observability,
     get_collab_settings,
 )
+from shared_py.ai_hub import ModelHub
 from shared_py.auth import (
     AuthError,
     admin_router,
@@ -20,6 +22,8 @@ from shared_py.auth import (
 )
 from shared_py.auth.schemas import CollabRole
 from shared_py.db.error_sink import database_lifespan
+from shared_py.model_slot_routes import model_slot_router
+from shared_py.model_slots import CollabSlotType
 from shared_py.observability.middleware import traced_server_error
 
 from . import workspaces
@@ -38,7 +42,11 @@ def create_app(settings: CollabSettings | None = None) -> FastAPI:
             async with Redis.from_url(config.redis_url) as cache:
                 app.state.redis = cache
                 await bootstrap_admin(app)
-                yield
+                async with httpx.AsyncClient() as upstream:
+                    app.state.model_hub = ModelHub(
+                        config, db.session_factory, cache, upstream
+                    )
+                    yield
 
     app = FastAPI(title=service, version=service_version, lifespan=lifespan)
     app.add_exception_handler(500, traced_server_error)
@@ -46,6 +54,7 @@ def create_app(settings: CollabSettings | None = None) -> FastAPI:
     app.state.admin_role = "sys_admin"
     app.state.spaces = workspaces
     app.add_exception_handler(AuthError, auth_error_response)
+    app.include_router(model_slot_router(CollabSlotType, collab=True))
     app.include_router(auth_router(CollabRole, True))
     app.include_router(admin_router(CollabRole, app.state.admin_role, True))
     app.include_router(workspaces.router)

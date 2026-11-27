@@ -4,8 +4,8 @@ import { type DefaultError, type InfiniteData, infiniteQueryOptions, queryOption
 import type { AxiosError } from 'axios';
 
 import { client } from '../client.gen';
-import { changePassword, createInviteCode, createUser, getAuthMe, getHealth, importUsersCsv, listAuditLogs, listErrorLogs, listInviteCodes, listUsers, login, logout, type Options, refresh, registerByInvite, resetPassword, revokeInviteCode, updateUser } from '../sdk.gen';
-import type { ChangePasswordData, ChangePasswordError, ChangePasswordResponse, CreateInviteCodeData, CreateInviteCodeError, CreateInviteCodeResponse, CreateUserData, CreateUserError, CreateUserResponse, GetAuthMeData, GetAuthMeResponse, GetHealthData, GetHealthResponse, ImportUsersCsvData, ImportUsersCsvError, ImportUsersCsvResponse, ListAuditLogsData, ListAuditLogsError, ListAuditLogsResponse, ListErrorLogsData, ListErrorLogsError, ListErrorLogsResponse, ListInviteCodesData, ListInviteCodesError, ListInviteCodesResponse, ListUsersData, ListUsersError, ListUsersResponse, LoginData, LoginError, LoginResponse, LogoutData, LogoutError, LogoutResponse, RefreshData, RefreshError, RefreshResponse, RegisterByInviteData, RegisterByInviteError, RegisterByInviteResponse, ResetPasswordData, ResetPasswordError, ResetPasswordResponse, RevokeInviteCodeData, RevokeInviteCodeError, RevokeInviteCodeResponse, UpdateUserData, UpdateUserError, UpdateUserResponse } from '../types.gen';
+import { changePassword, createInviteCode, createUser, deleteModelSlot, getAuthMe, getHealth, importUsersCsv, listAuditLogs, listErrorLogs, listInviteCodes, listModelSlots, listUsers, login, logout, type Options, putModelSlot, refresh, registerByInvite, resetPassword, revokeInviteCode, testModelSlot, updateUser } from '../sdk.gen';
+import type { ChangePasswordData, ChangePasswordError, ChangePasswordResponse, CreateInviteCodeData, CreateInviteCodeError, CreateInviteCodeResponse, CreateUserData, CreateUserError, CreateUserResponse, DeleteModelSlotData, DeleteModelSlotError, DeleteModelSlotResponse, GetAuthMeData, GetAuthMeResponse, GetHealthData, GetHealthResponse, ImportUsersCsvData, ImportUsersCsvError, ImportUsersCsvResponse, ListAuditLogsData, ListAuditLogsError, ListAuditLogsResponse, ListErrorLogsData, ListErrorLogsError, ListErrorLogsResponse, ListInviteCodesData, ListInviteCodesError, ListInviteCodesResponse, ListModelSlotsData, ListModelSlotsResponse, ListUsersData, ListUsersError, ListUsersResponse, LoginData, LoginError, LoginResponse, LogoutData, LogoutError, LogoutResponse, PutModelSlotData, PutModelSlotError, PutModelSlotResponse, RefreshData, RefreshError, RefreshResponse, RegisterByInviteData, RegisterByInviteError, RegisterByInviteResponse, ResetPasswordData, ResetPasswordError, ResetPasswordResponse, RevokeInviteCodeData, RevokeInviteCodeError, RevokeInviteCodeResponse, TestModelSlotData, TestModelSlotError, TestModelSlotResponse, UpdateUserData, UpdateUserError, UpdateUserResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseURL' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -237,6 +237,75 @@ export const revokeInviteCodeMutation = (options?: Partial<Options<RevokeInviteC
     const mutationOptions: UseMutationOptions<RevokeInviteCodeResponse, AxiosError<RevokeInviteCodeError>, Options<RevokeInviteCodeData>> = {
         mutationFn: async (fnOptions) => {
             const { data } = await revokeInviteCode({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const listModelSlotsQueryKey = (options?: Options<ListModelSlotsData>) => createQueryKey('listModelSlots', options);
+
+/**
+ * List Slots
+ */
+export const listModelSlotsOptions = (options?: Options<ListModelSlotsData>) => queryOptions<ListModelSlotsResponse, AxiosError<DefaultError>, ListModelSlotsResponse, ReturnType<typeof listModelSlotsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listModelSlots({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listModelSlotsQueryKey(options)
+});
+
+/**
+ * Probe
+ */
+export const testModelSlotMutation = (options?: Partial<Options<TestModelSlotData>>): UseMutationOptions<TestModelSlotResponse, AxiosError<TestModelSlotError>, Options<TestModelSlotData>> => {
+    const mutationOptions: UseMutationOptions<TestModelSlotResponse, AxiosError<TestModelSlotError>, Options<TestModelSlotData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await testModelSlot({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Delete
+ */
+export const deleteModelSlotMutation = (options?: Partial<Options<DeleteModelSlotData>>): UseMutationOptions<DeleteModelSlotResponse, AxiosError<DeleteModelSlotError>, Options<DeleteModelSlotData>> => {
+    const mutationOptions: UseMutationOptions<DeleteModelSlotResponse, AxiosError<DeleteModelSlotError>, Options<DeleteModelSlotData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await deleteModelSlot({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Put
+ */
+export const putModelSlotMutation = (options?: Partial<Options<PutModelSlotData>>): UseMutationOptions<PutModelSlotResponse, AxiosError<PutModelSlotError>, Options<PutModelSlotData>> => {
+    const mutationOptions: UseMutationOptions<PutModelSlotResponse, AxiosError<PutModelSlotError>, Options<PutModelSlotData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await putModelSlot({
                 ...options,
                 ...fnOptions,
                 throwOnError: true

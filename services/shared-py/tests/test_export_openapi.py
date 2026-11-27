@@ -47,3 +47,25 @@ def test_collab_openapi_exports_stream_and_sidecar_contracts() -> None:
             "password"
         ]
         assert (password["minLength"], password["maxLength"]) == (10, 64)
+
+
+def test_export_initializes_no_network_or_disk_logging(tmp_path, monkeypatch):
+    import os
+    import subprocess
+    import sys
+
+    monkeypatch.setenv("LOG_DIR", str(tmp_path / "logs"))
+    # Exercise cold imports as well as both application factories.
+    script = """
+import sys
+def offline(event, args):
+    if event in {"socket.connect", "socket.getaddrinfo"}:
+        raise AssertionError(f"Network operation during export: {event}")
+sys.addaudithook(offline)
+from shared_py.export_openapi import build_openapi_documents
+assert set(build_openapi_documents()) == {"collab", "kb"}
+"""
+    subprocess.run(
+        [sys.executable, "-c", script], cwd=tmp_path, env=os.environ.copy(), check=True
+    )
+    assert not list(tmp_path.iterdir())

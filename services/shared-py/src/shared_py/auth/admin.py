@@ -102,7 +102,7 @@ def admin_router(role_type, admin_role: str, collab: bool):
 
     @router.post("/users", operation_id="createUser", response_model=Receipt[role_type])
     async def create(
-        data: create_model,
+        data: create_model,  # pyright: ignore[reportInvalidTypeForm] -- service-specific request schema
         request: Request,
         response: Response,
         session: Session,
@@ -161,7 +161,7 @@ def admin_router(role_type, admin_role: str, collab: bool):
     )
     async def patch(
         user_id: UUID,
-        data: patch_model,
+        data: patch_model,  # pyright: ignore[reportInvalidTypeForm] -- service-specific request schema
         request: Request,
         session: Session,
         actor: User = admin,
@@ -228,7 +228,7 @@ def admin_router(role_type, admin_role: str, collab: bool):
         "/invite-codes", operation_id="createInviteCode", response_model=invite_info
     )
     async def invite(
-        data: invite_model,  # ty: ignore[invalid-type-form]  # FastAPI reads the service-specific model at runtime.
+        data: invite_model,  # pyright: ignore[reportInvalidTypeForm]  # ty: ignore[invalid-type-form]  # FastAPI reads the service-specific model at runtime.
         request: Request,
         session: Session,
         actor: User = admin,
