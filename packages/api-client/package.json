@@ -8,7 +8,10 @@
     "./collab/query": "./src/collab/@tanstack/react-query.gen.ts",
     "./kb/query": "./src/kb/@tanstack/react-query.gen.ts",
     "./collab/zod": "./src/collab/zod.gen.ts",
-    "./kb/zod": "./src/kb/zod.gen.ts"
+    "./kb/zod": "./src/kb/zod.gen.ts",
+    "./auth": "./src/auth/index.ts",
+    "./kb/client": "./src/kb/client.gen.ts",
+    "./collab/client": "./src/collab/client.gen.ts"
   },
   "scripts": {
     "codegen": "pnpm run codegen:collab && pnpm run codegen:kb",
@@ -19,7 +22,9 @@
   "dependencies": {
     "@tanstack/react-query": "^5",
     "axios": "^1",
-    "zod": "^4"
+    "react": "^19.3.1",
+    "zod": "^4",
+    "zustand": "^5"
   },
   "devDependencies": {
     "@hey-api/openapi-ts": "0.99.0",
