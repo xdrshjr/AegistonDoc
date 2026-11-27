@@ -5,6 +5,141 @@ export type ClientOptions = {
 };
 
 /**
+ * AuditInfo
+ */
+export type AuditInfo = {
+    /**
+     * Action
+     */
+    action: string;
+    /**
+     * Actor Type
+     */
+    actor_type: string;
+    /**
+     * Actor User Id
+     */
+    actor_user_id: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Details
+     */
+    details: {
+        [key: string]: unknown;
+    };
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Resource Id
+     */
+    resource_id: string | null;
+    /**
+     * Resource Type
+     */
+    resource_type: string;
+    /**
+     * Trace Id
+     */
+    trace_id: string | null;
+    /**
+     * Workspace Id
+     */
+    workspace_id: string | null;
+};
+
+/**
+ * Body_importUsersCsv
+ */
+export type BodyImportUsersCsv = {
+    /**
+     * File
+     */
+    file: Blob | File;
+};
+
+/**
+ * ChangePasswordRequest
+ */
+export type ChangePasswordRequest = {
+    /**
+     * New Password
+     */
+    new_password: string;
+    /**
+     * Old Password
+     */
+    old_password: string;
+};
+
+/**
+ * CreateUser[KbRole]
+ */
+export type CreateUserKbRole = {
+    /**
+     * Department
+     */
+    department?: string;
+    /**
+     * Display Name
+     */
+    display_name: string;
+    sys_role: KbRole;
+    /**
+     * Username
+     */
+    username: string;
+};
+
+/**
+ * ErrorInfo
+ */
+export type ErrorInfo = {
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Level
+     */
+    level: string;
+    /**
+     * Message
+     */
+    message: string;
+    /**
+     * Service
+     */
+    service: string;
+    /**
+     * Stack Trace
+     */
+    stack_trace: string | null;
+    /**
+     * Trace Id
+     */
+    trace_id: string | null;
+};
+
+/**
+ * HTTPValidationError
+ */
+export type HttpValidationError = {
+    /**
+     * Detail
+     */
+    detail?: Array<ValidationError>;
+};
+
+/**
  * HealthResponse
  */
 export type HealthResponse = {
@@ -21,6 +156,746 @@ export type HealthResponse = {
      */
     version: string;
 };
+
+/**
+ * InviteInfo[KbRole]
+ */
+export type InviteInfoKbRole = {
+    /**
+     * Code
+     */
+    code: string;
+    /**
+     * Expires At
+     */
+    expires_at?: string | null;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Max Uses
+     */
+    max_uses?: number;
+    preset_role: KbRole;
+    /**
+     * Revoked At
+     */
+    revoked_at: string | null;
+    /**
+     * Used Count
+     */
+    used_count: number;
+};
+
+/**
+ * InviteRequest[KbRole]
+ */
+export type InviteRequestKbRole = {
+    /**
+     * Expires At
+     */
+    expires_at?: string | null;
+    /**
+     * Max Uses
+     */
+    max_uses?: number;
+    preset_role: KbRole;
+};
+
+export type KbRole = 'kb_admin' | 'kb_editor' | 'kb_viewer';
+
+/**
+ * LoginRequest
+ */
+export type LoginRequest = {
+    /**
+     * Password
+     */
+    password: string;
+    /**
+     * Username
+     */
+    username: string;
+};
+
+/**
+ * Page[AuditInfo]
+ */
+export type PageAuditInfo = {
+    /**
+     * Items
+     */
+    items: Array<AuditInfo>;
+    /**
+     * Total
+     */
+    total: number;
+};
+
+/**
+ * Page[ErrorInfo]
+ */
+export type PageErrorInfo = {
+    /**
+     * Items
+     */
+    items: Array<ErrorInfo>;
+    /**
+     * Total
+     */
+    total: number;
+};
+
+/**
+ * Page[InviteInfo[KbRole]]
+ */
+export type PageInviteInfoKbRole = {
+    /**
+     * Items
+     */
+    items: Array<InviteInfoKbRole>;
+    /**
+     * Total
+     */
+    total: number;
+};
+
+/**
+ * Page[UserInfo[KbRole]]
+ */
+export type PageUserInfoKbRole = {
+    /**
+     * Items
+     */
+    items: Array<UserInfoKbRole>;
+    /**
+     * Total
+     */
+    total: number;
+};
+
+/**
+ * PatchUser[KbRole]
+ */
+export type PatchUserKbRole = {
+    /**
+     * Department
+     */
+    department?: string | null;
+    /**
+     * Display Name
+     */
+    display_name?: string | null;
+    status?: Status | null;
+    sys_role?: KbRole | null;
+};
+
+/**
+ * Receipt[KbRole]
+ */
+export type ReceiptKbRole = {
+    /**
+     * Initial Password
+     */
+    initial_password: string;
+    user: UserInfoKbRole;
+};
+
+/**
+ * RegisterRequest
+ */
+export type RegisterRequest = {
+    /**
+     * Department
+     */
+    department?: string;
+    /**
+     * Display Name
+     */
+    display_name: string;
+    /**
+     * Invite Code
+     */
+    invite_code: string;
+    /**
+     * Password
+     */
+    password: string;
+    /**
+     * Username
+     */
+    username: string;
+};
+
+export type Status = 'active' | 'locked' | 'disabled';
+
+/**
+ * TokenResponse[KbRole]
+ */
+export type TokenResponseKbRole = {
+    /**
+     * Access Token
+     */
+    access_token: string;
+    /**
+     * Expires In
+     */
+    expires_in: number;
+    /**
+     * Must Change Password
+     */
+    must_change_password: boolean;
+    /**
+     * Token Type
+     */
+    token_type?: 'bearer';
+    user: UserInfoKbRole;
+};
+
+/**
+ * UserInfo[KbRole]
+ */
+export type UserInfoKbRole = {
+    /**
+     * Department
+     */
+    department?: string;
+    /**
+     * Display Name
+     */
+    display_name: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Must Change Password
+     */
+    must_change_password: boolean;
+    status: Status;
+    sys_role: KbRole;
+    /**
+     * Username
+     */
+    username: string;
+};
+
+/**
+ * ValidationError
+ */
+export type ValidationError = {
+    /**
+     * Context
+     */
+    ctx?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Input
+     */
+    input?: unknown;
+    /**
+     * Location
+     */
+    loc: Array<string | number>;
+    /**
+     * Message
+     */
+    msg: string;
+    /**
+     * Error Type
+     */
+    type: string;
+};
+
+export type ListAuditLogsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Start Time
+         */
+        start_time?: string | null;
+        /**
+         * End Time
+         */
+        end_time?: string | null;
+        /**
+         * Actor User Id
+         */
+        actor_user_id?: string | null;
+        /**
+         * Actor Type
+         */
+        actor_type?: string | null;
+        /**
+         * Action
+         */
+        action?: string | null;
+        /**
+         * Resource Type
+         */
+        resource_type?: string | null;
+        /**
+         * Trace Id
+         */
+        trace_id?: string | null;
+        /**
+         * Page
+         */
+        page?: number;
+        /**
+         * Page Size
+         */
+        page_size?: number;
+    };
+    url: '/api/v1/admin/audit-logs';
+};
+
+export type ListAuditLogsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListAuditLogsError = ListAuditLogsErrors[keyof ListAuditLogsErrors];
+
+export type ListAuditLogsResponses = {
+    /**
+     * Successful Response
+     */
+    200: PageAuditInfo;
+};
+
+export type ListAuditLogsResponse = ListAuditLogsResponses[keyof ListAuditLogsResponses];
+
+export type ListErrorLogsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Service
+         */
+        service?: string | null;
+        /**
+         * Trace Id
+         */
+        trace_id?: string | null;
+        /**
+         * Q
+         */
+        q?: string | null;
+        /**
+         * Page
+         */
+        page?: number;
+        /**
+         * Page Size
+         */
+        page_size?: number;
+    };
+    url: '/api/v1/admin/error-logs';
+};
+
+export type ListErrorLogsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListErrorLogsError = ListErrorLogsErrors[keyof ListErrorLogsErrors];
+
+export type ListErrorLogsResponses = {
+    /**
+     * Successful Response
+     */
+    200: PageErrorInfo;
+};
+
+export type ListErrorLogsResponse = ListErrorLogsResponses[keyof ListErrorLogsResponses];
+
+export type ListInviteCodesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Page
+         */
+        page?: number;
+        /**
+         * Page Size
+         */
+        page_size?: number;
+    };
+    url: '/api/v1/admin/invite-codes';
+};
+
+export type ListInviteCodesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListInviteCodesError = ListInviteCodesErrors[keyof ListInviteCodesErrors];
+
+export type ListInviteCodesResponses = {
+    /**
+     * Successful Response
+     */
+    200: PageInviteInfoKbRole;
+};
+
+export type ListInviteCodesResponse = ListInviteCodesResponses[keyof ListInviteCodesResponses];
+
+export type CreateInviteCodeData = {
+    body: InviteRequestKbRole;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/invite-codes';
+};
+
+export type CreateInviteCodeErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateInviteCodeError = CreateInviteCodeErrors[keyof CreateInviteCodeErrors];
+
+export type CreateInviteCodeResponses = {
+    /**
+     * Successful Response
+     */
+    200: InviteInfoKbRole;
+};
+
+export type CreateInviteCodeResponse = CreateInviteCodeResponses[keyof CreateInviteCodeResponses];
+
+export type RevokeInviteCodeData = {
+    body?: never;
+    path: {
+        /**
+         * Invite Id
+         */
+        invite_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/invite-codes/{invite_id}';
+};
+
+export type RevokeInviteCodeErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type RevokeInviteCodeError = RevokeInviteCodeErrors[keyof RevokeInviteCodeErrors];
+
+export type RevokeInviteCodeResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type RevokeInviteCodeResponse = RevokeInviteCodeResponses[keyof RevokeInviteCodeResponses];
+
+export type ListUsersData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Q
+         */
+        q?: string | null;
+        /**
+         * Page
+         */
+        page?: number;
+        /**
+         * Page Size
+         */
+        page_size?: number;
+    };
+    url: '/api/v1/admin/users';
+};
+
+export type ListUsersErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListUsersError = ListUsersErrors[keyof ListUsersErrors];
+
+export type ListUsersResponses = {
+    /**
+     * Successful Response
+     */
+    200: PageUserInfoKbRole;
+};
+
+export type ListUsersResponse = ListUsersResponses[keyof ListUsersResponses];
+
+export type CreateUserData = {
+    body: CreateUserKbRole;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/users';
+};
+
+export type CreateUserErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateUserError = CreateUserErrors[keyof CreateUserErrors];
+
+export type CreateUserResponses = {
+    /**
+     * Successful Response
+     */
+    200: ReceiptKbRole;
+};
+
+export type CreateUserResponse = CreateUserResponses[keyof CreateUserResponses];
+
+export type ImportUsersCsvData = {
+    body: BodyImportUsersCsv;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/users/import-csv';
+};
+
+export type ImportUsersCsvErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ImportUsersCsvError = ImportUsersCsvErrors[keyof ImportUsersCsvErrors];
+
+export type ImportUsersCsvResponses = {
+    /**
+     * Response Importuserscsv
+     *
+     * Successful Response
+     */
+    200: Array<ReceiptKbRole>;
+};
+
+export type ImportUsersCsvResponse = ImportUsersCsvResponses[keyof ImportUsersCsvResponses];
+
+export type UpdateUserData = {
+    body: PatchUserKbRole;
+    path: {
+        /**
+         * User Id
+         */
+        user_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/users/{user_id}';
+};
+
+export type UpdateUserErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateUserError = UpdateUserErrors[keyof UpdateUserErrors];
+
+export type UpdateUserResponses = {
+    /**
+     * Successful Response
+     */
+    200: UserInfoKbRole;
+};
+
+export type UpdateUserResponse = UpdateUserResponses[keyof UpdateUserResponses];
+
+export type ResetPasswordData = {
+    body?: never;
+    path: {
+        /**
+         * User Id
+         */
+        user_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/users/{user_id}/reset-password';
+};
+
+export type ResetPasswordErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ResetPasswordError = ResetPasswordErrors[keyof ResetPasswordErrors];
+
+export type ResetPasswordResponses = {
+    /**
+     * Successful Response
+     */
+    200: ReceiptKbRole;
+};
+
+export type ResetPasswordResponse = ResetPasswordResponses[keyof ResetPasswordResponses];
+
+export type ChangePasswordData = {
+    body: ChangePasswordRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/change-password';
+};
+
+export type ChangePasswordErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ChangePasswordError = ChangePasswordErrors[keyof ChangePasswordErrors];
+
+export type ChangePasswordResponses = {
+    /**
+     * Successful Response
+     */
+    200: TokenResponseKbRole;
+};
+
+export type ChangePasswordResponse = ChangePasswordResponses[keyof ChangePasswordResponses];
+
+export type LoginData = {
+    body: LoginRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/login';
+};
+
+export type LoginErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type LoginError = LoginErrors[keyof LoginErrors];
+
+export type LoginResponses = {
+    /**
+     * Successful Response
+     */
+    200: TokenResponseKbRole;
+};
+
+export type LoginResponse = LoginResponses[keyof LoginResponses];
+
+export type LogoutData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/logout';
+};
+
+export type LogoutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type LogoutError = LogoutErrors[keyof LogoutErrors];
+
+export type LogoutResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type LogoutResponse = LogoutResponses[keyof LogoutResponses];
+
+export type GetAuthMeData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/me';
+};
+
+export type GetAuthMeResponses = {
+    /**
+     * Successful Response
+     */
+    200: UserInfoKbRole;
+};
+
+export type GetAuthMeResponse = GetAuthMeResponses[keyof GetAuthMeResponses];
+
+export type RefreshData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/refresh';
+};
+
+export type RefreshErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type RefreshError = RefreshErrors[keyof RefreshErrors];
+
+export type RefreshResponses = {
+    /**
+     * Successful Response
+     */
+    200: TokenResponseKbRole;
+};
+
+export type RefreshResponse = RefreshResponses[keyof RefreshResponses];
+
+export type RegisterByInviteData = {
+    body: RegisterRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/register-by-invite';
+};
+
+export type RegisterByInviteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type RegisterByInviteError = RegisterByInviteErrors[keyof RegisterByInviteErrors];
+
+export type RegisterByInviteResponses = {
+    /**
+     * Successful Response
+     */
+    200: TokenResponseKbRole;
+};
+
+export type RegisterByInviteResponse = RegisterByInviteResponses[keyof RegisterByInviteResponses];
 
 export type GetHealthData = {
     body?: never;

@@ -29,6 +29,64 @@ export type AddCommentOp = {
 };
 
 /**
+ * AuditInfo
+ */
+export type AuditInfo = {
+    /**
+     * Action
+     */
+    action: string;
+    /**
+     * Actor Type
+     */
+    actor_type: string;
+    /**
+     * Actor User Id
+     */
+    actor_user_id: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Details
+     */
+    details: {
+        [key: string]: unknown;
+    };
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Resource Id
+     */
+    resource_id: string | null;
+    /**
+     * Resource Type
+     */
+    resource_type: string;
+    /**
+     * Trace Id
+     */
+    trace_id: string | null;
+    /**
+     * Workspace Id
+     */
+    workspace_id: string | null;
+};
+
+/**
+ * Body_importUsersCsv
+ */
+export type BodyImportUsersCsv = {
+    /**
+     * File
+     */
+    file: Blob | File;
+};
+
+/**
  * CanonicalParagraph
  */
 export type CanonicalParagraph = {
@@ -47,6 +105,20 @@ export type CanonicalParagraph = {
 };
 
 /**
+ * ChangePasswordRequest
+ */
+export type ChangePasswordRequest = {
+    /**
+     * New Password
+     */
+    new_password: string;
+    /**
+     * Old Password
+     */
+    old_password: string;
+};
+
+/**
  * CollabAgentState
  */
 export type CollabAgentState = {
@@ -62,6 +134,125 @@ export type CollabAgentState = {
      * Todos
      */
     todos?: Array<TodoItem>;
+};
+
+/**
+ * CollabInviteInfo
+ */
+export type CollabInviteInfo = {
+    /**
+     * Code
+     */
+    code: string;
+    /**
+     * Expires At
+     */
+    expires_at?: string | null;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Max Uses
+     */
+    max_uses?: number;
+    preset_role: CollabRole;
+    /**
+     * Revoked At
+     */
+    revoked_at: string | null;
+    /**
+     * Target Workspace Id
+     */
+    target_workspace_id: string | null;
+    target_ws_role: WorkspaceRole | null;
+    /**
+     * Used Count
+     */
+    used_count: number;
+};
+
+/**
+ * CollabInviteRequest
+ */
+export type CollabInviteRequest = {
+    /**
+     * Expires At
+     */
+    expires_at?: string | null;
+    /**
+     * Max Uses
+     */
+    max_uses?: number;
+    preset_role: CollabRole;
+    /**
+     * Target Workspace Id
+     */
+    target_workspace_id?: string | null;
+    target_ws_role?: WorkspaceRole | null;
+};
+
+/**
+ * CollabMe
+ */
+export type CollabMe = {
+    /**
+     * Department
+     */
+    department?: string;
+    /**
+     * Display Name
+     */
+    display_name: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Must Change Password
+     */
+    must_change_password: boolean;
+    status: Status;
+    sys_role: CollabRole;
+    /**
+     * Username
+     */
+    username: string;
+    /**
+     * Workspaces
+     */
+    workspaces: Array<WorkspaceInfo>;
+};
+
+export type CollabRole = 'sys_admin' | 'researcher' | 'auditor';
+
+/**
+ * CreateUser[CollabRole]
+ */
+export type CreateUserCollabRole = {
+    /**
+     * Department
+     */
+    department?: string;
+    /**
+     * Display Name
+     */
+    display_name: string;
+    sys_role: CollabRole;
+    /**
+     * Username
+     */
+    username: string;
+};
+
+/**
+ * CreateWorkspace
+ */
+export type CreateWorkspace = {
+    /**
+     * Name
+     */
+    name: string;
 };
 
 /**
@@ -161,6 +352,50 @@ export type DocxInspectResponse = {
 };
 
 /**
+ * ErrorInfo
+ */
+export type ErrorInfo = {
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Level
+     */
+    level: string;
+    /**
+     * Message
+     */
+    message: string;
+    /**
+     * Service
+     */
+    service: string;
+    /**
+     * Stack Trace
+     */
+    stack_trace: string | null;
+    /**
+     * Trace Id
+     */
+    trace_id: string | null;
+};
+
+/**
+ * HTTPValidationError
+ */
+export type HttpValidationError = {
+    /**
+     * Detail
+     */
+    detail?: Array<ValidationError>;
+};
+
+/**
  * HealthResponse
  */
 export type HealthResponse = {
@@ -233,6 +468,147 @@ export type InterruptPayload = {
 };
 
 /**
+ * LoginRequest
+ */
+export type LoginRequest = {
+    /**
+     * Password
+     */
+    password: string;
+    /**
+     * Username
+     */
+    username: string;
+};
+
+/**
+ * MemberInfo
+ */
+export type MemberInfo = {
+    /**
+     * User Id
+     */
+    user_id: string;
+    ws_role: WorkspaceRole;
+};
+
+/**
+ * MemberRole
+ */
+export type MemberRole = {
+    ws_role: WorkspaceRole;
+};
+
+/**
+ * Page[AuditInfo]
+ */
+export type PageAuditInfo = {
+    /**
+     * Items
+     */
+    items: Array<AuditInfo>;
+    /**
+     * Total
+     */
+    total: number;
+};
+
+/**
+ * Page[CollabInviteInfo]
+ */
+export type PageCollabInviteInfo = {
+    /**
+     * Items
+     */
+    items: Array<CollabInviteInfo>;
+    /**
+     * Total
+     */
+    total: number;
+};
+
+/**
+ * Page[ErrorInfo]
+ */
+export type PageErrorInfo = {
+    /**
+     * Items
+     */
+    items: Array<ErrorInfo>;
+    /**
+     * Total
+     */
+    total: number;
+};
+
+/**
+ * Page[UserInfo[CollabRole]]
+ */
+export type PageUserInfoCollabRole = {
+    /**
+     * Items
+     */
+    items: Array<UserInfoCollabRole>;
+    /**
+     * Total
+     */
+    total: number;
+};
+
+/**
+ * PatchUser[CollabRole]
+ */
+export type PatchUserCollabRole = {
+    /**
+     * Department
+     */
+    department?: string | null;
+    /**
+     * Display Name
+     */
+    display_name?: string | null;
+    status?: Status | null;
+    sys_role?: CollabRole | null;
+};
+
+/**
+ * Receipt[CollabRole]
+ */
+export type ReceiptCollabRole = {
+    /**
+     * Initial Password
+     */
+    initial_password: string;
+    user: UserInfoCollabRole;
+};
+
+/**
+ * RegisterRequest
+ */
+export type RegisterRequest = {
+    /**
+     * Department
+     */
+    department?: string;
+    /**
+     * Display Name
+     */
+    display_name: string;
+    /**
+     * Invite Code
+     */
+    invite_code: string;
+    /**
+     * Password
+     */
+    password: string;
+    /**
+     * Username
+     */
+    username: string;
+};
+
+/**
  * ReplaceParagraphOp
  */
 export type ReplaceParagraphOp = {
@@ -254,6 +630,8 @@ export type ReplaceParagraphOp = {
     text: string;
 };
 
+export type Status = 'active' | 'locked' | 'disabled';
+
 /**
  * TodoItem
  */
@@ -272,6 +650,598 @@ export type TodoItem = {
     title: string;
 };
 
+/**
+ * TokenResponse[CollabRole]
+ */
+export type TokenResponseCollabRole = {
+    /**
+     * Access Token
+     */
+    access_token: string;
+    /**
+     * Expires In
+     */
+    expires_in: number;
+    /**
+     * Must Change Password
+     */
+    must_change_password: boolean;
+    /**
+     * Token Type
+     */
+    token_type?: 'bearer';
+    user: UserInfoCollabRole;
+};
+
+/**
+ * UserInfo[CollabRole]
+ */
+export type UserInfoCollabRole = {
+    /**
+     * Department
+     */
+    department?: string;
+    /**
+     * Display Name
+     */
+    display_name: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Must Change Password
+     */
+    must_change_password: boolean;
+    status: Status;
+    sys_role: CollabRole;
+    /**
+     * Username
+     */
+    username: string;
+};
+
+/**
+ * ValidationError
+ */
+export type ValidationError = {
+    /**
+     * Context
+     */
+    ctx?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Input
+     */
+    input?: unknown;
+    /**
+     * Location
+     */
+    loc: Array<string | number>;
+    /**
+     * Message
+     */
+    msg: string;
+    /**
+     * Error Type
+     */
+    type: string;
+};
+
+/**
+ * WorkspaceInfo
+ */
+export type WorkspaceInfo = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Owner Id
+     */
+    owner_id: string;
+    ws_role: WorkspaceRole;
+    /**
+     * Ws Type
+     */
+    ws_type: 'team' | 'personal';
+};
+
+export type WorkspaceRole = 'ws_owner' | 'ws_editor' | 'ws_viewer';
+
+export type ListAuditLogsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Start Time
+         */
+        start_time?: string | null;
+        /**
+         * End Time
+         */
+        end_time?: string | null;
+        /**
+         * Actor User Id
+         */
+        actor_user_id?: string | null;
+        /**
+         * Actor Type
+         */
+        actor_type?: string | null;
+        /**
+         * Action
+         */
+        action?: string | null;
+        /**
+         * Resource Type
+         */
+        resource_type?: string | null;
+        /**
+         * Trace Id
+         */
+        trace_id?: string | null;
+        /**
+         * Page
+         */
+        page?: number;
+        /**
+         * Page Size
+         */
+        page_size?: number;
+    };
+    url: '/api/v1/admin/audit-logs';
+};
+
+export type ListAuditLogsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListAuditLogsError = ListAuditLogsErrors[keyof ListAuditLogsErrors];
+
+export type ListAuditLogsResponses = {
+    /**
+     * Successful Response
+     */
+    200: PageAuditInfo;
+};
+
+export type ListAuditLogsResponse = ListAuditLogsResponses[keyof ListAuditLogsResponses];
+
+export type ListErrorLogsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Service
+         */
+        service?: string | null;
+        /**
+         * Trace Id
+         */
+        trace_id?: string | null;
+        /**
+         * Q
+         */
+        q?: string | null;
+        /**
+         * Page
+         */
+        page?: number;
+        /**
+         * Page Size
+         */
+        page_size?: number;
+    };
+    url: '/api/v1/admin/error-logs';
+};
+
+export type ListErrorLogsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListErrorLogsError = ListErrorLogsErrors[keyof ListErrorLogsErrors];
+
+export type ListErrorLogsResponses = {
+    /**
+     * Successful Response
+     */
+    200: PageErrorInfo;
+};
+
+export type ListErrorLogsResponse = ListErrorLogsResponses[keyof ListErrorLogsResponses];
+
+export type ListInviteCodesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Page
+         */
+        page?: number;
+        /**
+         * Page Size
+         */
+        page_size?: number;
+    };
+    url: '/api/v1/admin/invite-codes';
+};
+
+export type ListInviteCodesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListInviteCodesError = ListInviteCodesErrors[keyof ListInviteCodesErrors];
+
+export type ListInviteCodesResponses = {
+    /**
+     * Successful Response
+     */
+    200: PageCollabInviteInfo;
+};
+
+export type ListInviteCodesResponse = ListInviteCodesResponses[keyof ListInviteCodesResponses];
+
+export type CreateInviteCodeData = {
+    body: CollabInviteRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/invite-codes';
+};
+
+export type CreateInviteCodeErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateInviteCodeError = CreateInviteCodeErrors[keyof CreateInviteCodeErrors];
+
+export type CreateInviteCodeResponses = {
+    /**
+     * Successful Response
+     */
+    200: CollabInviteInfo;
+};
+
+export type CreateInviteCodeResponse = CreateInviteCodeResponses[keyof CreateInviteCodeResponses];
+
+export type RevokeInviteCodeData = {
+    body?: never;
+    path: {
+        /**
+         * Invite Id
+         */
+        invite_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/invite-codes/{invite_id}';
+};
+
+export type RevokeInviteCodeErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type RevokeInviteCodeError = RevokeInviteCodeErrors[keyof RevokeInviteCodeErrors];
+
+export type RevokeInviteCodeResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type RevokeInviteCodeResponse = RevokeInviteCodeResponses[keyof RevokeInviteCodeResponses];
+
+export type ListUsersData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Q
+         */
+        q?: string | null;
+        /**
+         * Page
+         */
+        page?: number;
+        /**
+         * Page Size
+         */
+        page_size?: number;
+    };
+    url: '/api/v1/admin/users';
+};
+
+export type ListUsersErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListUsersError = ListUsersErrors[keyof ListUsersErrors];
+
+export type ListUsersResponses = {
+    /**
+     * Successful Response
+     */
+    200: PageUserInfoCollabRole;
+};
+
+export type ListUsersResponse = ListUsersResponses[keyof ListUsersResponses];
+
+export type CreateUserData = {
+    body: CreateUserCollabRole;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/users';
+};
+
+export type CreateUserErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateUserError = CreateUserErrors[keyof CreateUserErrors];
+
+export type CreateUserResponses = {
+    /**
+     * Successful Response
+     */
+    200: ReceiptCollabRole;
+};
+
+export type CreateUserResponse = CreateUserResponses[keyof CreateUserResponses];
+
+export type ImportUsersCsvData = {
+    body: BodyImportUsersCsv;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/users/import-csv';
+};
+
+export type ImportUsersCsvErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ImportUsersCsvError = ImportUsersCsvErrors[keyof ImportUsersCsvErrors];
+
+export type ImportUsersCsvResponses = {
+    /**
+     * Response Importuserscsv
+     *
+     * Successful Response
+     */
+    200: Array<ReceiptCollabRole>;
+};
+
+export type ImportUsersCsvResponse = ImportUsersCsvResponses[keyof ImportUsersCsvResponses];
+
+export type UpdateUserData = {
+    body: PatchUserCollabRole;
+    path: {
+        /**
+         * User Id
+         */
+        user_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/users/{user_id}';
+};
+
+export type UpdateUserErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateUserError = UpdateUserErrors[keyof UpdateUserErrors];
+
+export type UpdateUserResponses = {
+    /**
+     * Successful Response
+     */
+    200: UserInfoCollabRole;
+};
+
+export type UpdateUserResponse = UpdateUserResponses[keyof UpdateUserResponses];
+
+export type ResetPasswordData = {
+    body?: never;
+    path: {
+        /**
+         * User Id
+         */
+        user_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/users/{user_id}/reset-password';
+};
+
+export type ResetPasswordErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ResetPasswordError = ResetPasswordErrors[keyof ResetPasswordErrors];
+
+export type ResetPasswordResponses = {
+    /**
+     * Successful Response
+     */
+    200: ReceiptCollabRole;
+};
+
+export type ResetPasswordResponse = ResetPasswordResponses[keyof ResetPasswordResponses];
+
+export type ChangePasswordData = {
+    body: ChangePasswordRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/change-password';
+};
+
+export type ChangePasswordErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ChangePasswordError = ChangePasswordErrors[keyof ChangePasswordErrors];
+
+export type ChangePasswordResponses = {
+    /**
+     * Successful Response
+     */
+    200: TokenResponseCollabRole;
+};
+
+export type ChangePasswordResponse = ChangePasswordResponses[keyof ChangePasswordResponses];
+
+export type LoginData = {
+    body: LoginRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/login';
+};
+
+export type LoginErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type LoginError = LoginErrors[keyof LoginErrors];
+
+export type LoginResponses = {
+    /**
+     * Successful Response
+     */
+    200: TokenResponseCollabRole;
+};
+
+export type LoginResponse = LoginResponses[keyof LoginResponses];
+
+export type LogoutData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/logout';
+};
+
+export type LogoutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type LogoutError = LogoutErrors[keyof LogoutErrors];
+
+export type LogoutResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type LogoutResponse = LogoutResponses[keyof LogoutResponses];
+
+export type GetAuthMeData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/me';
+};
+
+export type GetAuthMeResponses = {
+    /**
+     * Successful Response
+     */
+    200: CollabMe;
+};
+
+export type GetAuthMeResponse = GetAuthMeResponses[keyof GetAuthMeResponses];
+
+export type RefreshData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/refresh';
+};
+
+export type RefreshErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type RefreshError = RefreshErrors[keyof RefreshErrors];
+
+export type RefreshResponses = {
+    /**
+     * Successful Response
+     */
+    200: TokenResponseCollabRole;
+};
+
+export type RefreshResponse = RefreshResponses[keyof RefreshResponses];
+
+export type RegisterByInviteData = {
+    body: RegisterRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/register-by-invite';
+};
+
+export type RegisterByInviteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type RegisterByInviteError = RegisterByInviteErrors[keyof RegisterByInviteErrors];
+
+export type RegisterByInviteResponses = {
+    /**
+     * Successful Response
+     */
+    200: TokenResponseCollabRole;
+};
+
+export type RegisterByInviteResponse = RegisterByInviteResponses[keyof RegisterByInviteResponses];
+
 export type GetHealthData = {
     body?: never;
     path?: never;
@@ -287,3 +1257,200 @@ export type GetHealthResponses = {
 };
 
 export type GetHealthResponse = GetHealthResponses[keyof GetHealthResponses];
+
+export type ListWorkspacesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/workspaces';
+};
+
+export type ListWorkspacesResponses = {
+    /**
+     * Response Listworkspaces
+     *
+     * Successful Response
+     */
+    200: Array<WorkspaceInfo>;
+};
+
+export type ListWorkspacesResponse = ListWorkspacesResponses[keyof ListWorkspacesResponses];
+
+export type CreateWorkspaceData = {
+    body: CreateWorkspace;
+    path?: never;
+    query?: never;
+    url: '/api/v1/workspaces';
+};
+
+export type CreateWorkspaceErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateWorkspaceError = CreateWorkspaceErrors[keyof CreateWorkspaceErrors];
+
+export type CreateWorkspaceResponses = {
+    /**
+     * Successful Response
+     */
+    200: WorkspaceInfo;
+};
+
+export type CreateWorkspaceResponse = CreateWorkspaceResponses[keyof CreateWorkspaceResponses];
+
+export type ListMembersData = {
+    body?: never;
+    headers: {
+        /**
+         * X-Workspace-Id
+         */
+        'X-Workspace-ID': string;
+    };
+    path: {
+        /**
+         * Ws Id
+         */
+        ws_id: string;
+    };
+    query?: never;
+    url: '/api/v1/workspaces/{ws_id}/members';
+};
+
+export type ListMembersErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListMembersError = ListMembersErrors[keyof ListMembersErrors];
+
+export type ListMembersResponses = {
+    /**
+     * Response Listmembers
+     *
+     * Successful Response
+     */
+    200: Array<MemberInfo>;
+};
+
+export type ListMembersResponse = ListMembersResponses[keyof ListMembersResponses];
+
+export type AddMemberData = {
+    body: MemberInfo;
+    headers: {
+        /**
+         * X-Workspace-Id
+         */
+        'X-Workspace-ID': string;
+    };
+    path: {
+        /**
+         * Ws Id
+         */
+        ws_id: string;
+    };
+    query?: never;
+    url: '/api/v1/workspaces/{ws_id}/members';
+};
+
+export type AddMemberErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AddMemberError = AddMemberErrors[keyof AddMemberErrors];
+
+export type AddMemberResponses = {
+    /**
+     * Successful Response
+     */
+    200: MemberInfo;
+};
+
+export type AddMemberResponse = AddMemberResponses[keyof AddMemberResponses];
+
+export type RemoveMemberData = {
+    body?: never;
+    headers: {
+        /**
+         * X-Workspace-Id
+         */
+        'X-Workspace-ID': string;
+    };
+    path: {
+        /**
+         * Ws Id
+         */
+        ws_id: string;
+        /**
+         * Member User Id
+         */
+        member_user_id: string;
+    };
+    query?: never;
+    url: '/api/v1/workspaces/{ws_id}/members/{member_user_id}';
+};
+
+export type RemoveMemberErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type RemoveMemberError = RemoveMemberErrors[keyof RemoveMemberErrors];
+
+export type RemoveMemberResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type RemoveMemberResponse = RemoveMemberResponses[keyof RemoveMemberResponses];
+
+export type UpdateMemberData = {
+    body: MemberRole;
+    headers: {
+        /**
+         * X-Workspace-Id
+         */
+        'X-Workspace-ID': string;
+    };
+    path: {
+        /**
+         * Ws Id
+         */
+        ws_id: string;
+        /**
+         * Member User Id
+         */
+        member_user_id: string;
+    };
+    query?: never;
+    url: '/api/v1/workspaces/{ws_id}/members/{member_user_id}';
+};
+
+export type UpdateMemberErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateMemberError = UpdateMemberErrors[keyof UpdateMemberErrors];
+
+export type UpdateMemberResponses = {
+    /**
+     * Successful Response
+     */
+    200: MemberInfo;
+};
+
+export type UpdateMemberResponse = UpdateMemberResponses[keyof UpdateMemberResponses];

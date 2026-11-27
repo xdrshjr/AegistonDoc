@@ -2,7 +2,7 @@ from functools import cache
 from pathlib import Path
 from typing import ClassVar, Literal, Self
 
-from pydantic import model_validator
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -16,6 +16,8 @@ class ServiceSettings(BaseSettings):
     )
     service_name: ClassVar[str]
     app_env: Literal["dev", "prod"] = "dev"
+    bootstrap_admin_username: str = ""
+    bootstrap_admin_password: str = Field(default="", repr=False)
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
     log_dir: Path = Path("./logs")
     collab_server_host: str = "127.0.0.1"

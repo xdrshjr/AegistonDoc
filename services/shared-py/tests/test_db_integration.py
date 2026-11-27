@@ -1,12 +1,7 @@
-import os
-import socket
 from datetime import UTC, datetime
-from pathlib import Path
 from uuid import UUID, uuid4
 
 import pytest
-from alembic import command
-from alembic.config import Config
 from collab_server.models import Workspace, WorkspaceMember
 from shared_py.config import get_collab_settings, get_kb_settings
 from shared_py.db.error_sink import create_db_error_log_sink
@@ -14,31 +9,9 @@ from shared_py.db.models import SystemErrorLog, User
 from shared_py.db.session import DatabaseManager, rls_session_scope
 from shared_py.observability.errors import ErrorLogEntry
 from sqlalchemy import delete, select, text, update
-from sqlalchemy.engine import make_url
 from sqlalchemy.exc import DBAPIError
 
-
-@pytest.fixture(scope="module", autouse=True)
-def migrate_dev_databases() -> None:
-    try:
-        with socket.create_connection(("127.0.0.1", 5432), timeout=2):
-            pass
-    except OSError:
-        if os.getenv("CI") == "true":
-            pytest.skip("Local PostgreSQL unavailable in CI")
-        raise
-
-    for service, settings in [
-        ("collab", get_collab_settings()),
-        ("kb", get_kb_settings()),
-    ]:
-        for url in [settings.database_url, settings.migration_database_url]:
-            target = make_url(url)
-            assert target.host == "127.0.0.1" and target.database == f"{service}_dev"
-        config = Config(
-            Path(__file__).resolve().parents[2] / f"{service}-server/alembic.ini"
-        )
-        command.upgrade(config, "head")
+pytestmark = pytest.mark.usefixtures("integration_databases")
 
 
 @pytest.mark.parametrize("service", ["collab", "kb"])

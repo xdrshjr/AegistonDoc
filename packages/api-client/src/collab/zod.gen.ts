@@ -15,12 +15,66 @@ export const zAddCommentOp = z.object({
 });
 
 /**
+ * AuditInfo
+ */
+export const zAuditInfo = z.object({
+    action: z.string(),
+    actor_type: z.string(),
+    actor_user_id: z.uuid().nullable(),
+    created_at: z.iso.datetime(),
+    details: z.record(z.string(), z.unknown()),
+    id: z.uuid(),
+    resource_id: z.string().nullable(),
+    resource_type: z.string(),
+    trace_id: z.string().nullable(),
+    workspace_id: z.uuid().nullable()
+});
+
+/**
+ * Body_importUsersCsv
+ */
+export const zBodyImportUsersCsv = z.object({
+    file: z.string()
+});
+
+/**
  * CanonicalParagraph
  */
 export const zCanonicalParagraph = z.object({
     para_id: z.string(),
     style_id: z.string().nullish().default(null),
     text: z.string()
+});
+
+/**
+ * ChangePasswordRequest
+ */
+export const zChangePasswordRequest = z.object({
+    new_password: z.string().min(10).max(64).regex(/^(?:(?=[\s\S]*[A-Z])(?=[\s\S]*[a-z])(?=[\s\S]*[0-9])|(?=[\s\S]*[A-Z])(?=[\s\S]*[a-z])(?=[\s\S]*[\x21-\x2f\x3a-\x40\x5b-\x60\x7b-\x7e])|(?=[\s\S]*[A-Z])(?=[\s\S]*[0-9])(?=[\s\S]*[\x21-\x2f\x3a-\x40\x5b-\x60\x7b-\x7e])|(?=[\s\S]*[a-z])(?=[\s\S]*[0-9])(?=[\s\S]*[\x21-\x2f\x3a-\x40\x5b-\x60\x7b-\x7e]))/),
+    old_password: z.string().max(64)
+});
+
+export const zCollabRole = z.enum([
+    'sys_admin',
+    'researcher',
+    'auditor'
+]);
+
+/**
+ * CreateUser[CollabRole]
+ */
+export const zCreateUserCollabRole = z.object({
+    department: z.string().max(128).optional().default(''),
+    display_name: z.string().min(1).max(128),
+    sys_role: zCollabRole,
+    username: z.string().min(1).max(64).regex(/^\S+$/)
+});
+
+/**
+ * CreateWorkspace
+ */
+export const zCreateWorkspace = z.object({
+    name: z.string().min(1).max(128)
 });
 
 /**
@@ -69,6 +123,19 @@ export const zDocxInspectResponse = z.object({
 });
 
 /**
+ * ErrorInfo
+ */
+export const zErrorInfo = z.object({
+    created_at: z.iso.datetime(),
+    id: z.uuid(),
+    level: z.string(),
+    message: z.string(),
+    service: z.string(),
+    stack_trace: z.string().nullable(),
+    trace_id: z.string().nullable()
+});
+
+/**
  * HealthResponse
  */
 export const zHealthResponse = z.object({
@@ -106,6 +173,41 @@ export const zInterruptPayload = z.object({
 });
 
 /**
+ * LoginRequest
+ */
+export const zLoginRequest = z.object({
+    password: z.string().max(64),
+    username: z.string().min(1).max(64).regex(/^\S+$/)
+});
+
+/**
+ * Page[AuditInfo]
+ */
+export const zPageAuditInfo = z.object({
+    items: z.array(zAuditInfo),
+    total: z.int()
+});
+
+/**
+ * Page[ErrorInfo]
+ */
+export const zPageErrorInfo = z.object({
+    items: z.array(zErrorInfo),
+    total: z.int()
+});
+
+/**
+ * RegisterRequest
+ */
+export const zRegisterRequest = z.object({
+    department: z.string().max(128).optional().default(''),
+    display_name: z.string().min(1).max(128),
+    invite_code: z.string(),
+    password: z.string().min(10).max(64).regex(/^(?:(?=[\s\S]*[A-Z])(?=[\s\S]*[a-z])(?=[\s\S]*[0-9])|(?=[\s\S]*[A-Z])(?=[\s\S]*[a-z])(?=[\s\S]*[\x21-\x2f\x3a-\x40\x5b-\x60\x7b-\x7e])|(?=[\s\S]*[A-Z])(?=[\s\S]*[0-9])(?=[\s\S]*[\x21-\x2f\x3a-\x40\x5b-\x60\x7b-\x7e])|(?=[\s\S]*[a-z])(?=[\s\S]*[0-9])(?=[\s\S]*[\x21-\x2f\x3a-\x40\x5b-\x60\x7b-\x7e]))/),
+    username: z.string().min(1).max(64).regex(/^\S+$/)
+});
+
+/**
  * ReplaceParagraphOp
  */
 export const zReplaceParagraphOp = z.object({
@@ -128,6 +230,22 @@ export const zDocOp = z.discriminatedUnion('op', [
 export const zDocxApplyOpsRequest = z.object({
     docx_base64: z.string(),
     ops: z.array(zDocOp)
+});
+
+export const zStatus = z.enum([
+    'active',
+    'locked',
+    'disabled'
+]);
+
+/**
+ * PatchUser[CollabRole]
+ */
+export const zPatchUserCollabRole = z.object({
+    department: z.string().max(128).nullish(),
+    display_name: z.string().min(1).max(128).nullish(),
+    status: zStatus.nullish(),
+    sys_role: zCollabRole.nullish()
 });
 
 /**
@@ -154,6 +272,357 @@ export const zCollabAgentState = z.object({
 });
 
 /**
+ * UserInfo[CollabRole]
+ */
+export const zUserInfoCollabRole = z.object({
+    department: z.string().max(128).optional().default(''),
+    display_name: z.string().min(1).max(128),
+    id: z.uuid(),
+    must_change_password: z.boolean(),
+    status: zStatus,
+    sys_role: zCollabRole,
+    username: z.string().min(1).max(64).regex(/^\S+$/)
+});
+
+/**
+ * Page[UserInfo[CollabRole]]
+ */
+export const zPageUserInfoCollabRole = z.object({
+    items: z.array(zUserInfoCollabRole),
+    total: z.int()
+});
+
+/**
+ * Receipt[CollabRole]
+ */
+export const zReceiptCollabRole = z.object({
+    initial_password: z.string(),
+    user: zUserInfoCollabRole
+});
+
+/**
+ * TokenResponse[CollabRole]
+ */
+export const zTokenResponseCollabRole = z.object({
+    access_token: z.string(),
+    expires_in: z.int(),
+    must_change_password: z.boolean(),
+    token_type: z.literal('bearer').optional().default('bearer'),
+    user: zUserInfoCollabRole
+});
+
+/**
+ * ValidationError
+ */
+export const zValidationError = z.object({
+    ctx: z.record(z.string(), z.unknown()).optional(),
+    input: z.unknown().optional(),
+    loc: z.array(z.union([z.string(), z.int()])),
+    msg: z.string(),
+    type: z.string()
+});
+
+/**
+ * HTTPValidationError
+ */
+export const zHttpValidationError = z.object({
+    detail: z.array(zValidationError).optional()
+});
+
+export const zWorkspaceRole = z.enum([
+    'ws_owner',
+    'ws_editor',
+    'ws_viewer'
+]);
+
+/**
+ * CollabInviteInfo
+ */
+export const zCollabInviteInfo = z.object({
+    code: z.string(),
+    expires_at: z.iso.datetime().nullish(),
+    id: z.uuid(),
+    max_uses: z.int().gte(1).lte(2147483647).optional().default(1),
+    preset_role: zCollabRole,
+    revoked_at: z.iso.datetime().nullable(),
+    target_workspace_id: z.uuid().nullable(),
+    target_ws_role: zWorkspaceRole.nullable(),
+    used_count: z.int()
+});
+
+/**
+ * CollabInviteRequest
+ */
+export const zCollabInviteRequest = z.object({
+    expires_at: z.iso.datetime().nullish(),
+    max_uses: z.int().gte(1).lte(2147483647).optional().default(1),
+    preset_role: zCollabRole,
+    target_workspace_id: z.uuid().nullish(),
+    target_ws_role: zWorkspaceRole.nullish()
+});
+
+/**
+ * MemberInfo
+ */
+export const zMemberInfo = z.object({
+    user_id: z.uuid(),
+    ws_role: zWorkspaceRole
+});
+
+/**
+ * MemberRole
+ */
+export const zMemberRole = z.object({
+    ws_role: zWorkspaceRole
+});
+
+/**
+ * Page[CollabInviteInfo]
+ */
+export const zPageCollabInviteInfo = z.object({
+    items: z.array(zCollabInviteInfo),
+    total: z.int()
+});
+
+/**
+ * WorkspaceInfo
+ */
+export const zWorkspaceInfo = z.object({
+    id: z.uuid(),
+    name: z.string(),
+    owner_id: z.uuid(),
+    ws_role: zWorkspaceRole,
+    ws_type: z.enum(['team', 'personal'])
+});
+
+/**
+ * CollabMe
+ */
+export const zCollabMe = z.object({
+    department: z.string().max(128).optional().default(''),
+    display_name: z.string().min(1).max(128),
+    id: z.uuid(),
+    must_change_password: z.boolean(),
+    status: zStatus,
+    sys_role: zCollabRole,
+    username: z.string().min(1).max(64).regex(/^\S+$/),
+    workspaces: z.array(zWorkspaceInfo)
+});
+
+export const zListAuditLogsQuery = z.object({
+    start_time: z.iso.datetime().nullish(),
+    end_time: z.iso.datetime().nullish(),
+    actor_user_id: z.uuid().nullish(),
+    actor_type: z.string().nullish(),
+    action: z.string().nullish(),
+    resource_type: z.string().nullish(),
+    trace_id: z.string().nullish(),
+    page: z.int().gte(1).optional().default(1),
+    page_size: z.int().gte(1).lte(200).optional().default(50)
+});
+
+/**
+ * Successful Response
+ */
+export const zListAuditLogsResponse = zPageAuditInfo;
+
+export const zListErrorLogsQuery = z.object({
+    service: z.string().nullish(),
+    trace_id: z.string().nullish(),
+    q: z.string().nullish(),
+    page: z.int().gte(1).optional().default(1),
+    page_size: z.int().gte(1).lte(200).optional().default(50)
+});
+
+/**
+ * Successful Response
+ */
+export const zListErrorLogsResponse = zPageErrorInfo;
+
+export const zListInviteCodesQuery = z.object({
+    page: z.int().gte(1).optional().default(1),
+    page_size: z.int().gte(1).lte(200).optional().default(50)
+});
+
+/**
+ * Successful Response
+ */
+export const zListInviteCodesResponse = zPageCollabInviteInfo;
+
+export const zCreateInviteCodeBody = zCollabInviteRequest;
+
+/**
+ * Successful Response
+ */
+export const zCreateInviteCodeResponse = zCollabInviteInfo;
+
+export const zRevokeInviteCodePath = z.object({
+    invite_id: z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zRevokeInviteCodeResponse = z.void();
+
+export const zListUsersQuery = z.object({
+    q: z.string().nullish(),
+    page: z.int().gte(1).optional().default(1),
+    page_size: z.int().gte(1).lte(200).optional().default(50)
+});
+
+/**
+ * Successful Response
+ */
+export const zListUsersResponse = zPageUserInfoCollabRole;
+
+export const zCreateUserBody = zCreateUserCollabRole;
+
+/**
+ * Successful Response
+ */
+export const zCreateUserResponse = zReceiptCollabRole;
+
+export const zImportUsersCsvBody = zBodyImportUsersCsv;
+
+/**
+ * Response Importuserscsv
+ *
+ * Successful Response
+ */
+export const zImportUsersCsvResponse = z.array(zReceiptCollabRole);
+
+export const zUpdateUserBody = zPatchUserCollabRole;
+
+export const zUpdateUserPath = z.object({
+    user_id: z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zUpdateUserResponse = zUserInfoCollabRole;
+
+export const zResetPasswordPath = z.object({
+    user_id: z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zResetPasswordResponse = zReceiptCollabRole;
+
+export const zChangePasswordBody = zChangePasswordRequest;
+
+/**
+ * Successful Response
+ */
+export const zChangePasswordResponse = zTokenResponseCollabRole;
+
+export const zLoginBody = zLoginRequest;
+
+/**
+ * Successful Response
+ */
+export const zLoginResponse = zTokenResponseCollabRole;
+
+/**
+ * Successful Response
+ */
+export const zLogoutResponse = z.void();
+
+/**
+ * Successful Response
+ */
+export const zGetAuthMeResponse = zCollabMe;
+
+/**
+ * Successful Response
+ */
+export const zRefreshResponse = zTokenResponseCollabRole;
+
+export const zRegisterByInviteBody = zRegisterRequest;
+
+/**
+ * Successful Response
+ */
+export const zRegisterByInviteResponse = zTokenResponseCollabRole;
+
+/**
  * Successful Response
  */
 export const zGetHealthResponse = zHealthResponse;
+
+/**
+ * Response Listworkspaces
+ *
+ * Successful Response
+ */
+export const zListWorkspacesResponse = z.array(zWorkspaceInfo);
+
+export const zCreateWorkspaceBody = zCreateWorkspace;
+
+/**
+ * Successful Response
+ */
+export const zCreateWorkspaceResponse = zWorkspaceInfo;
+
+export const zListMembersHeaders = z.object({
+    'X-Workspace-ID': z.uuid()
+});
+
+export const zListMembersPath = z.object({
+    ws_id: z.uuid()
+});
+
+/**
+ * Response Listmembers
+ *
+ * Successful Response
+ */
+export const zListMembersResponse = z.array(zMemberInfo);
+
+export const zAddMemberBody = zMemberInfo;
+
+export const zAddMemberHeaders = z.object({
+    'X-Workspace-ID': z.uuid()
+});
+
+export const zAddMemberPath = z.object({
+    ws_id: z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zAddMemberResponse = zMemberInfo;
+
+export const zRemoveMemberHeaders = z.object({
+    'X-Workspace-ID': z.uuid()
+});
+
+export const zRemoveMemberPath = z.object({
+    ws_id: z.uuid(),
+    member_user_id: z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zRemoveMemberResponse = z.void();
+
+export const zUpdateMemberBody = zMemberRole;
+
+export const zUpdateMemberHeaders = z.object({
+    'X-Workspace-ID': z.uuid()
+});
+
+export const zUpdateMemberPath = z.object({
+    ws_id: z.uuid(),
+    member_user_id: z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zUpdateMemberResponse = zMemberInfo;

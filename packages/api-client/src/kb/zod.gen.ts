@@ -3,6 +3,50 @@
 import * as z from 'zod';
 
 /**
+ * AuditInfo
+ */
+export const zAuditInfo = z.object({
+    action: z.string(),
+    actor_type: z.string(),
+    actor_user_id: z.uuid().nullable(),
+    created_at: z.iso.datetime(),
+    details: z.record(z.string(), z.unknown()),
+    id: z.uuid(),
+    resource_id: z.string().nullable(),
+    resource_type: z.string(),
+    trace_id: z.string().nullable(),
+    workspace_id: z.uuid().nullable()
+});
+
+/**
+ * Body_importUsersCsv
+ */
+export const zBodyImportUsersCsv = z.object({
+    file: z.string()
+});
+
+/**
+ * ChangePasswordRequest
+ */
+export const zChangePasswordRequest = z.object({
+    new_password: z.string().min(10).max(64).regex(/^(?:(?=[\s\S]*[A-Z])(?=[\s\S]*[a-z])(?=[\s\S]*[0-9])|(?=[\s\S]*[A-Z])(?=[\s\S]*[a-z])(?=[\s\S]*[\x21-\x2f\x3a-\x40\x5b-\x60\x7b-\x7e])|(?=[\s\S]*[A-Z])(?=[\s\S]*[0-9])(?=[\s\S]*[\x21-\x2f\x3a-\x40\x5b-\x60\x7b-\x7e])|(?=[\s\S]*[a-z])(?=[\s\S]*[0-9])(?=[\s\S]*[\x21-\x2f\x3a-\x40\x5b-\x60\x7b-\x7e]))/),
+    old_password: z.string().max(64)
+});
+
+/**
+ * ErrorInfo
+ */
+export const zErrorInfo = z.object({
+    created_at: z.iso.datetime(),
+    id: z.uuid(),
+    level: z.string(),
+    message: z.string(),
+    service: z.string(),
+    stack_trace: z.string().nullable(),
+    trace_id: z.string().nullable()
+});
+
+/**
  * HealthResponse
  */
 export const zHealthResponse = z.object({
@@ -10,6 +54,300 @@ export const zHealthResponse = z.object({
     status: z.literal('ok').optional().default('ok'),
     version: z.string()
 });
+
+export const zKbRole = z.enum([
+    'kb_admin',
+    'kb_editor',
+    'kb_viewer'
+]);
+
+/**
+ * CreateUser[KbRole]
+ */
+export const zCreateUserKbRole = z.object({
+    department: z.string().max(128).optional().default(''),
+    display_name: z.string().min(1).max(128),
+    sys_role: zKbRole,
+    username: z.string().min(1).max(64).regex(/^\S+$/)
+});
+
+/**
+ * InviteInfo[KbRole]
+ */
+export const zInviteInfoKbRole = z.object({
+    code: z.string(),
+    expires_at: z.iso.datetime().nullish(),
+    id: z.uuid(),
+    max_uses: z.int().gte(1).lte(2147483647).optional().default(1),
+    preset_role: zKbRole,
+    revoked_at: z.iso.datetime().nullable(),
+    used_count: z.int()
+});
+
+/**
+ * InviteRequest[KbRole]
+ */
+export const zInviteRequestKbRole = z.object({
+    expires_at: z.iso.datetime().nullish(),
+    max_uses: z.int().gte(1).lte(2147483647).optional().default(1),
+    preset_role: zKbRole
+});
+
+/**
+ * LoginRequest
+ */
+export const zLoginRequest = z.object({
+    password: z.string().max(64),
+    username: z.string().min(1).max(64).regex(/^\S+$/)
+});
+
+/**
+ * Page[AuditInfo]
+ */
+export const zPageAuditInfo = z.object({
+    items: z.array(zAuditInfo),
+    total: z.int()
+});
+
+/**
+ * Page[ErrorInfo]
+ */
+export const zPageErrorInfo = z.object({
+    items: z.array(zErrorInfo),
+    total: z.int()
+});
+
+/**
+ * Page[InviteInfo[KbRole]]
+ */
+export const zPageInviteInfoKbRole = z.object({
+    items: z.array(zInviteInfoKbRole),
+    total: z.int()
+});
+
+/**
+ * RegisterRequest
+ */
+export const zRegisterRequest = z.object({
+    department: z.string().max(128).optional().default(''),
+    display_name: z.string().min(1).max(128),
+    invite_code: z.string(),
+    password: z.string().min(10).max(64).regex(/^(?:(?=[\s\S]*[A-Z])(?=[\s\S]*[a-z])(?=[\s\S]*[0-9])|(?=[\s\S]*[A-Z])(?=[\s\S]*[a-z])(?=[\s\S]*[\x21-\x2f\x3a-\x40\x5b-\x60\x7b-\x7e])|(?=[\s\S]*[A-Z])(?=[\s\S]*[0-9])(?=[\s\S]*[\x21-\x2f\x3a-\x40\x5b-\x60\x7b-\x7e])|(?=[\s\S]*[a-z])(?=[\s\S]*[0-9])(?=[\s\S]*[\x21-\x2f\x3a-\x40\x5b-\x60\x7b-\x7e]))/),
+    username: z.string().min(1).max(64).regex(/^\S+$/)
+});
+
+export const zStatus = z.enum([
+    'active',
+    'locked',
+    'disabled'
+]);
+
+/**
+ * PatchUser[KbRole]
+ */
+export const zPatchUserKbRole = z.object({
+    department: z.string().max(128).nullish(),
+    display_name: z.string().min(1).max(128).nullish(),
+    status: zStatus.nullish(),
+    sys_role: zKbRole.nullish()
+});
+
+/**
+ * UserInfo[KbRole]
+ */
+export const zUserInfoKbRole = z.object({
+    department: z.string().max(128).optional().default(''),
+    display_name: z.string().min(1).max(128),
+    id: z.uuid(),
+    must_change_password: z.boolean(),
+    status: zStatus,
+    sys_role: zKbRole,
+    username: z.string().min(1).max(64).regex(/^\S+$/)
+});
+
+/**
+ * Page[UserInfo[KbRole]]
+ */
+export const zPageUserInfoKbRole = z.object({
+    items: z.array(zUserInfoKbRole),
+    total: z.int()
+});
+
+/**
+ * Receipt[KbRole]
+ */
+export const zReceiptKbRole = z.object({
+    initial_password: z.string(),
+    user: zUserInfoKbRole
+});
+
+/**
+ * TokenResponse[KbRole]
+ */
+export const zTokenResponseKbRole = z.object({
+    access_token: z.string(),
+    expires_in: z.int(),
+    must_change_password: z.boolean(),
+    token_type: z.literal('bearer').optional().default('bearer'),
+    user: zUserInfoKbRole
+});
+
+/**
+ * ValidationError
+ */
+export const zValidationError = z.object({
+    ctx: z.record(z.string(), z.unknown()).optional(),
+    input: z.unknown().optional(),
+    loc: z.array(z.union([z.string(), z.int()])),
+    msg: z.string(),
+    type: z.string()
+});
+
+/**
+ * HTTPValidationError
+ */
+export const zHttpValidationError = z.object({
+    detail: z.array(zValidationError).optional()
+});
+
+export const zListAuditLogsQuery = z.object({
+    start_time: z.iso.datetime().nullish(),
+    end_time: z.iso.datetime().nullish(),
+    actor_user_id: z.uuid().nullish(),
+    actor_type: z.string().nullish(),
+    action: z.string().nullish(),
+    resource_type: z.string().nullish(),
+    trace_id: z.string().nullish(),
+    page: z.int().gte(1).optional().default(1),
+    page_size: z.int().gte(1).lte(200).optional().default(50)
+});
+
+/**
+ * Successful Response
+ */
+export const zListAuditLogsResponse = zPageAuditInfo;
+
+export const zListErrorLogsQuery = z.object({
+    service: z.string().nullish(),
+    trace_id: z.string().nullish(),
+    q: z.string().nullish(),
+    page: z.int().gte(1).optional().default(1),
+    page_size: z.int().gte(1).lte(200).optional().default(50)
+});
+
+/**
+ * Successful Response
+ */
+export const zListErrorLogsResponse = zPageErrorInfo;
+
+export const zListInviteCodesQuery = z.object({
+    page: z.int().gte(1).optional().default(1),
+    page_size: z.int().gte(1).lte(200).optional().default(50)
+});
+
+/**
+ * Successful Response
+ */
+export const zListInviteCodesResponse = zPageInviteInfoKbRole;
+
+export const zCreateInviteCodeBody = zInviteRequestKbRole;
+
+/**
+ * Successful Response
+ */
+export const zCreateInviteCodeResponse = zInviteInfoKbRole;
+
+export const zRevokeInviteCodePath = z.object({
+    invite_id: z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zRevokeInviteCodeResponse = z.void();
+
+export const zListUsersQuery = z.object({
+    q: z.string().nullish(),
+    page: z.int().gte(1).optional().default(1),
+    page_size: z.int().gte(1).lte(200).optional().default(50)
+});
+
+/**
+ * Successful Response
+ */
+export const zListUsersResponse = zPageUserInfoKbRole;
+
+export const zCreateUserBody = zCreateUserKbRole;
+
+/**
+ * Successful Response
+ */
+export const zCreateUserResponse = zReceiptKbRole;
+
+export const zImportUsersCsvBody = zBodyImportUsersCsv;
+
+/**
+ * Response Importuserscsv
+ *
+ * Successful Response
+ */
+export const zImportUsersCsvResponse = z.array(zReceiptKbRole);
+
+export const zUpdateUserBody = zPatchUserKbRole;
+
+export const zUpdateUserPath = z.object({
+    user_id: z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zUpdateUserResponse = zUserInfoKbRole;
+
+export const zResetPasswordPath = z.object({
+    user_id: z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zResetPasswordResponse = zReceiptKbRole;
+
+export const zChangePasswordBody = zChangePasswordRequest;
+
+/**
+ * Successful Response
+ */
+export const zChangePasswordResponse = zTokenResponseKbRole;
+
+export const zLoginBody = zLoginRequest;
+
+/**
+ * Successful Response
+ */
+export const zLoginResponse = zTokenResponseKbRole;
+
+/**
+ * Successful Response
+ */
+export const zLogoutResponse = z.void();
+
+/**
+ * Successful Response
+ */
+export const zGetAuthMeResponse = zUserInfoKbRole;
+
+/**
+ * Successful Response
+ */
+export const zRefreshResponse = zTokenResponseKbRole;
+
+export const zRegisterByInviteBody = zRegisterRequest;
+
+/**
+ * Successful Response
+ */
+export const zRegisterByInviteResponse = zTokenResponseKbRole;
 
 /**
  * Successful Response

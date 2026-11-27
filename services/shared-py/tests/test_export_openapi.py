@@ -31,4 +31,19 @@ def test_collab_openapi_exports_stream_and_sidecar_contracts() -> None:
             "add_comment": "#/components/schemas/AddCommentOp",
         },
     }
-    assert documents["kb"]["components"]["schemas"].keys() == {"HealthResponse"}
+    kb = documents["kb"]["components"]["schemas"]
+    assert {
+        "HealthResponse",
+        "LoginRequest",
+        "RegisterRequest",
+        "ChangePasswordRequest",
+        "AuditInfo",
+        "ErrorInfo",
+        "KbRole",
+    } <= kb.keys()
+    assert "WorkspaceInfo" not in kb
+    for document in documents.values():
+        password = document["components"]["schemas"]["RegisterRequest"]["properties"][
+            "password"
+        ]
+        assert (password["minLength"], password["maxLength"]) == (10, 64)
