@@ -10,6 +10,7 @@ from shared_py import (
     configure_observability,
     get_kb_settings,
 )
+from shared_py.db.error_sink import database_lifespan
 from shared_py.observability.middleware import traced_server_error
 
 
@@ -21,7 +22,9 @@ def create_app(settings: KbSettings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
         app.state.tracer = configure_observability(config)
-        yield
+        async with database_lifespan(config.database_url, service) as db:
+            app.state.db = db
+            yield
 
     app = FastAPI(title=service, version=service_version, lifespan=lifespan)
     app.add_exception_handler(500, traced_server_error)

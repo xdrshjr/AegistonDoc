@@ -13,6 +13,9 @@ dependencies = [
     "opentelemetry-exporter-otlp-proto-http",
     "openinference-instrumentation-langchain",
     "langchain-core",
+    "sqlalchemy[asyncio]>=2.0,<3",
+    "asyncpg>=0.32.0",
+    "alembic>=1.20.1",
 ]
 
 [project.scripts]

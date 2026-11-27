@@ -1,5 +1,6 @@
 import asyncio
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import AsyncGenerator, Awaitable, Callable, Mapping
+from contextlib import asynccontextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import datetime
@@ -23,7 +24,24 @@ class ErrorLogEntry:
 type ErrorLogSink = Callable[[ErrorLogEntry], Awaitable[None]]
 _sink: ErrorLogSink | None = None
 _writing = ContextVar("writing_error_log", default=False)
-_tasks: set[asyncio.Task[None]] = set()
+_defaults: dict[str, ErrorLogSink] = {}
+_tasks: dict[asyncio.Task[None], ErrorLogSink] = {}
+
+
+@asynccontextmanager
+async def default_error_log_sink(
+    service: str, sink: ErrorLogSink
+) -> AsyncGenerator[None]:
+    if _sink is not None:
+        yield
+        return
+    _defaults[service] = sink
+    try:
+        yield
+    finally:
+        if _defaults.get(service) is sink:
+            del _defaults[service]
+        await asyncio.gather(*(task for task, owner in _tasks.items() if owner is sink))
 
 
 def register_error_log_sink(sink: ErrorLogSink) -> None:
@@ -48,7 +66,8 @@ async def _write(sink: ErrorLogSink, entry: ErrorLogEntry) -> None:
 
 
 def schedule_error(event: Mapping[str, Any]) -> None:
-    if _sink is None or _writing.get():
+    sink = _sink or _defaults.get(event["service"])
+    if sink is None or _writing.get():
         return
     try:
         loop = asyncio.get_running_loop()
@@ -66,6 +85,6 @@ def schedule_error(event: Mapping[str, Any]) -> None:
         context=dict(event),
         created_at=datetime.fromisoformat(event["timestamp"]),
     )
-    task = loop.create_task(_write(_sink, entry))
-    _tasks.add(task)
-    task.add_done_callback(_tasks.discard)
+    task = loop.create_task(_write(sink, entry))
+    _tasks[task] = sink
+    task.add_done_callback(_tasks.__delitem__)
