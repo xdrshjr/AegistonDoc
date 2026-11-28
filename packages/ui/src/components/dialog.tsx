@@ -1,4 +1,5 @@
 import { Dialog as Primitive } from "@base-ui/react/dialog"
+import type { ComponentProps } from "react"
 import { cn } from "cn"
 export const Dialog = Primitive.Root
 export const DialogTrigger = Primitive.Trigger
@@ -9,11 +10,11 @@ export function DialogContent({
 }: Omit<Primitive.Popup.Props, "className"> & { className?: string }) {
   return (
     <Primitive.Portal>
-      <Primitive.Backdrop className="fixed inset-0 z-50 bg-black/50" />
+      <Primitive.Backdrop className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[3px]" />
       <Primitive.Popup
         data-slot="dialog-content"
         className={cn(
-          "fixed left-1/2 top-1/2 z-50 grid max-h-[90dvh] w-[min(28rem,90vw)] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-auto rounded-xl border bg-background p-6 shadow-lg",
+          "fixed left-1/2 top-1/2 z-50 grid max-h-[90dvh] w-[min(28rem,90vw)] -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-[10px] border border-[var(--line-panel)] bg-popover p-0 text-popover-foreground shadow-[var(--shadow-modal)] [&:not(:has(>[data-slot^=dialog-header],>[data-slot^=dialog-body],>[data-slot^=dialog-footer]))]:gap-3 [&:not(:has(>[data-slot^=dialog-header],>[data-slot^=dialog-body],>[data-slot^=dialog-footer]))]:p-5",
           className,
         )}
         {...props}
@@ -28,7 +29,7 @@ export function DialogTitle({
   return (
     <Primitive.Title
       data-slot="dialog-title"
-      className={cn("text-lg font-semibold", className)}
+      className={cn("text-[13.5px] font-medium", className)}
       {...props}
     />
   )
@@ -40,7 +41,34 @@ export function DialogDescription({
   return (
     <Primitive.Description
       data-slot="dialog-description"
-      className={cn("text-sm text-muted-foreground", className)}
+      className={cn("text-[12px] text-muted-foreground", className)}
+      {...props}
+    />
+  )
+}
+
+export function DialogHeader({ className, ...props }: ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="dialog-header"
+      className={cn("border-b border-[var(--line-subtle)] px-5 py-3.5", className)}
+      {...props}
+    />
+  )
+}
+
+export function DialogBody({ className, ...props }: ComponentProps<"div">) {
+  return <div data-slot="dialog-body" className={cn("px-5 py-4", className)} {...props} />
+}
+
+export function DialogFooter({ className, ...props }: ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="dialog-footer"
+      className={cn(
+        "flex items-center justify-end gap-2 border-t border-[var(--line-subtle)] bg-[var(--bg-subtle)] px-5 py-3",
+        className,
+      )}
       {...props}
     />
   )

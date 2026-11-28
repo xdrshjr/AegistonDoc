@@ -8,7 +8,10 @@ export function TabsList({
   return (
     <Primitive.List
       data-slot="tabs-list"
-      className={cn("inline-flex gap-1 rounded-md bg-muted p-1", className)}
+      className={cn(
+        "inline-flex items-center gap-0.5 rounded-[7px] border border-[var(--line-subtle)] bg-[var(--bg-hover)] p-0.5",
+        className,
+      )}
       {...props}
     />
   )
@@ -21,7 +24,7 @@ export function TabsTrigger({
     <Primitive.Tab
       data-slot="tabs-trigger"
       className={cn(
-        "rounded px-3 py-1 text-sm data-active:bg-background data-active:shadow-sm focus-visible:ring-2",
+        "inline-flex h-6 items-center justify-center gap-1.5 rounded-[5px] px-2.5 text-[12px] font-medium text-muted-foreground transition-all data-active:bg-[var(--bg-elevated)] data-active:text-foreground data-active:shadow-[0_1px_2px_rgba(0,0,0,0.08),0_0_0_1px_var(--line-subtle)] focus-visible:ring-2 focus-visible:ring-ring/50",
         className,
       )}
       {...props}
@@ -35,7 +38,7 @@ export function TabsContent({
   return (
     <Primitive.Panel
       data-slot="tabs-content"
-      className={cn("mt-3 outline-none focus-visible:ring-2", className)}
+      className={cn("mt-3 outline-none focus-visible:ring-2 focus-visible:ring-ring/50", className)}
       {...props}
     />
   )

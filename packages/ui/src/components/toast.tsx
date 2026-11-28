@@ -17,11 +17,11 @@ function Toaster() {
           <Toast.Root
             key={toast.id}
             toast={toast}
-            className="rounded-lg border bg-popover p-3 text-popover-foreground shadow-lg data-limited:hidden"
+            className="rounded-[7px] border border-border bg-popover px-3 py-2 text-[12px] text-popover-foreground shadow-[var(--shadow-modal)] data-limited:hidden"
           >
             <Toast.Content>
               <Toast.Title className="font-medium" />
-              <Toast.Description className="text-sm text-muted-foreground" />
+              <Toast.Description className="text-[12px] text-muted-foreground" />
             </Toast.Content>
             <Toast.Close className="mt-1 text-xs">关闭</Toast.Close>
           </Toast.Root>

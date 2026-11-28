@@ -1,19 +1,44 @@
+import { useState } from "react"
 import { Button } from "@workspace/ui/components/button"
+import { Icons } from "@workspace/ui/components/icons"
+import {
+  SidebarLayout,
+  Sidebar,
+  SidebarHeader,
+  SidebarInset,
+  WorkbenchTopbar,
+  AppBrandBadge,
+} from "@workspace/ui/components/sidebar"
+import { ThemeCycleButton } from "@workspace/ui/components/theme-provider"
 
 export function App() {
+  const [collapsed, setCollapsed] = useState(false)
   return (
-    <div className="flex min-h-svh p-6">
-      <div className="flex max-w-md min-w-0 flex-col gap-4 text-sm leading-loose">
-        <div>
-          <h1 className="font-medium">Project ready!</h1>
-          <p>You may now add components and start building.</p>
-          <p>We&apos;ve already added the button component for you.</p>
-          <Button className="mt-2">Button</Button>
-        </div>
-        <div className="text-muted-foreground font-mono text-xs">
-          (Press <kbd>d</kbd> to toggle dark mode)
-        </div>
-      </div>
-    </div>
+    <SidebarLayout>
+      <Sidebar collapsed={collapsed} id="workspace-sidebar" aria-label="学术知识库构建与服务平台">
+        <SidebarHeader className="justify-start">
+          <AppBrandBadge>K</AppBrandBadge>
+          {!collapsed && <span className="truncate font-medium">学术知识库构建与服务平台</span>}
+        </SidebarHeader>
+      </Sidebar>
+      <SidebarInset>
+        <WorkbenchTopbar>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={collapsed ? "展开侧栏" : "折叠侧栏"}
+              aria-expanded={!collapsed}
+              aria-controls="workspace-sidebar"
+              onClick={() => setCollapsed(!collapsed)}
+            >
+              <Icons.Sidebar />
+            </Button>
+            <h1 className="text-[12.5px] font-medium">工作台</h1>
+          </div>
+          <ThemeCycleButton />
+        </WorkbenchTopbar>
+      </SidebarInset>
+    </SidebarLayout>
   )
 }

@@ -12,7 +12,7 @@ export function DropdownMenuContent({
         <Primitive.Popup
           data-slot="dropdown-menu-content"
           className={cn(
-            "min-w-36 rounded-md border bg-popover p-1 text-popover-foreground shadow-md",
+            "min-w-36 rounded-[8px] border border-[var(--line-panel)] bg-popover p-1 text-popover-foreground shadow-[var(--shadow-modal)]",
             className,
           )}
           {...props}
@@ -29,7 +29,7 @@ export function DropdownMenuItem({
     <Primitive.Item
       data-slot="dropdown-menu-item"
       className={cn(
-        "rounded px-2 py-1.5 text-sm data-highlighted:bg-accent data-disabled:opacity-50",
+        "rounded-[5px] px-2.5 py-1.5 text-[12px] data-highlighted:bg-[var(--bg-hover)] data-disabled:opacity-50",
         className,
       )}
       {...props}

@@ -44,12 +44,12 @@ export function FormField<T extends FieldValues, N extends FieldPath<T>, Output 
         "aria-describedby": describedBy || undefined,
       })}
       {description && (
-        <p id={id + "-description"} className="text-sm text-muted-foreground">
+        <p id={id + "-description"} className="text-[11.5px] text-muted-foreground">
           {description}
         </p>
       )}
       {error?.message && (
-        <p id={id + "-error"} role="alert" className="text-sm text-destructive">
+        <p id={id + "-error"} role="alert" className="text-[11.5px] text-destructive">
           {error.message}
         </p>
       )}
