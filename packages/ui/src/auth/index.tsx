@@ -7,7 +7,7 @@ const AuthContext = createContext<AuthClient | null>(null)
 export function AuthProvider({ client, children }: { client: AuthClient; children: ReactNode }) {
   return <AuthContext.Provider value={client}>{children}</AuthContext.Provider>
 }
-function useAuthClient() {
+export function useAuthClient() {
   const client = useContext(AuthContext)
   if (!client) throw new Error("权限守卫需要 AuthProvider")
   return client

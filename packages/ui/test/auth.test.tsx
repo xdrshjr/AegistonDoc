@@ -3,6 +3,7 @@ import { act, cleanup, render, screen } from "@testing-library/react"
 import { afterEach, expect, it, vi } from "vitest"
 import { MemoryRouter, Route, Routes, useLocation } from "react-router"
 import { createAuthStore, type Session } from "@workspace/api-client/auth"
+import { client as transport } from "@workspace/api-client/collab/client"
 import { AuthProvider, PermissionGate, ProtectedRoute, SysRoleGuard } from "../src/auth"
 
 afterEach(cleanup)
@@ -26,6 +27,7 @@ function harness() {
     },
   }
   const client = {
+    client: transport,
     store,
     bootstrapAuthSession: vi.fn(async () => {}),
     ensureFreshAccessToken: vi.fn(async () => "t"),

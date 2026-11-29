@@ -55,6 +55,7 @@ export function setupApiClient(client: Client, store = useAuthStore) {
     return http.request(config)
   })
   return {
+    client,
     store,
     async bootstrapAuthSession() {
       if (store.getState().bootstrapped) return
