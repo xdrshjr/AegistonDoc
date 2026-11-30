@@ -40,3 +40,24 @@ export function Formula({ latex, displayMode = true }: { latex: string; displayM
     </div>
   )
 }
+
+export function GroundedAnswer({ answer }: { answer: string }) {
+  const blocks = answer.split(
+    /(\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|\\begin\{equation\}[\s\S]*?\\end\{equation\})/,
+  )
+  return (
+    <div className="space-y-2 font-serif leading-relaxed break-words">
+      {blocks.map((block, index) =>
+        index % 2 === 1 ? (
+          <Formula key={index} latex={block} />
+        ) : (
+          block.trim() && (
+            <p key={index} className="whitespace-pre-wrap">
+              {block.trim()}
+            </p>
+          )
+        ),
+      )}
+    </div>
+  )
+}

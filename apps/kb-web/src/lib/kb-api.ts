@@ -16,6 +16,7 @@ const progress = { dot: "amber", ring: "progress" } as const
 const pending = { dot: "muted", ring: "warning" } as const
 const blocked = { dot: "rose", ring: "blocked" } as const
 const statusStyles = {
+  ok: done,
   succeeded: done,
   parsed: done,
   approved: done,
@@ -25,6 +26,7 @@ const statusStyles = {
   pending,
   open: pending,
   partial: { dot: "amber", ring: "warning" },
+  unconfigured: { dot: "amber", ring: "warning" },
   failed: blocked,
   rejected: blocked,
   dismissed: blocked,

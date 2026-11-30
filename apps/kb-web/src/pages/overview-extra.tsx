@@ -65,6 +65,20 @@ export function OverviewExtra() {
             <Link to="/graph" className="inline-flex items-center gap-2 hover:text-primary">
               <Icons.Graph /> 知识图谱与溯源 <Icons.ChevronRight />
             </Link>
+            <Link to="/retrieve" className="inline-flex items-center gap-2 hover:text-primary">
+              <Icons.Search /> 混合检索与冲突测试 <Icons.ChevronRight />
+            </Link>
+            <Link to="/eval" className="inline-flex items-center gap-2 hover:text-primary">
+              <Icons.Chart /> Ragas 量化评测看板 <Icons.ChevronRight />
+            </Link>
+            <PermissionGate allowSysRoles={["kb_admin"]}>
+              <Link
+                to="/admin/service-keys"
+                className="inline-flex items-center gap-2 hover:text-primary"
+              >
+                <Icons.Key /> 跨系统 Service API Key <Icons.ChevronRight />
+              </Link>
+            </PermissionGate>
             <PermissionGate allowSysRoles={kbEditors}>
               <Link to="/crawl" className="inline-flex items-center gap-2 hover:text-primary">
                 <Icons.Upload /> 采集与批量上传 <Icons.ChevronRight />

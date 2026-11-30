@@ -8,6 +8,9 @@ import { OverviewExtra } from "./pages/overview-extra"
 import { ReviewPage } from "./pages/review-page"
 
 const GraphPage = lazy(async () => ({ default: (await import("./pages/graph-page")).GraphPage }))
+const RetrievePage = lazy(() => import("./pages/retrieve-page"))
+const EvalPage = lazy(() => import("./pages/eval-page"))
+const ServiceKeysPage = lazy(() => import("./pages/service-keys-page"))
 
 const routes = [
   {
@@ -32,6 +35,40 @@ const routes = [
     element: (
       <Suspense fallback={<QueryStatus pending error={null} />}>
         <GraphPage />
+      </Suspense>
+    ),
+  },
+  {
+    path: "/retrieve",
+    label: "混合检索与冲突测试",
+    icon: Icons.Search,
+    allowSysRoles: kbReaders,
+    element: (
+      <Suspense fallback={<QueryStatus pending error={null} />}>
+        <RetrievePage />
+      </Suspense>
+    ),
+  },
+  {
+    path: "/eval",
+    label: "Ragas 量化评测看板",
+    icon: Icons.Chart,
+    allowSysRoles: kbReaders,
+    element: (
+      <Suspense fallback={<QueryStatus pending error={null} />}>
+        <EvalPage />
+      </Suspense>
+    ),
+  },
+  {
+    path: "/admin/service-keys",
+    label: "跨系统 Service API Key",
+    icon: Icons.Key,
+    group: "admin",
+    allowSysRoles: ["kb_admin"],
+    element: (
+      <Suspense fallback={<QueryStatus pending error={null} />}>
+        <ServiceKeysPage />
       </Suspense>
     ),
   },
