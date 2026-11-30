@@ -28,6 +28,7 @@ export function Logs({ audit }: { audit: boolean }) {
     queryFn: async () => (await sdk.listErrorLogs({ ...options, query })).data,
   })
   const list = audit ? audits : errors
+  const detailErrorSummary = detail && "details" in detail ? detail.details.error_summary : null
   function clearFilters() {
     setFilters({})
     setPage(1)
@@ -69,28 +70,43 @@ export function Logs({ audit }: { audit: boolean }) {
         onResetFilters={clearFilters}
       />
       {audit
-        ? audits.data?.items.map((a) => (
-            <ListRow
-              key={a.id}
-              className="flex-wrap gap-3 font-mono text-[13px] leading-[20px] tabular-nums"
-            >
-              <time className="text-[12px] leading-[18px] text-muted-foreground">
-                {a.created_at}
-              </time>
-              <Chip>{a.actor_type}</Chip>
-              <strong className="font-medium">{a.action}</strong>
-              <span>
-                {a.resource_type} {a.resource_id}
-              </span>
-              <span className="text-[12px] leading-[18px] text-muted-foreground">
-                {["prompt_tokens", "completion_tokens", "total_tokens", "latency_ms"]
-                  .filter((k) => a.details[k] != null)
-                  .map((k) => k + " " + String(a.details[k]))
-                  .join(" · ")}
-              </span>
-              <Action onClick={() => setDetail(a)}>{a.trace_id ?? "审计详情"}</Action>
-            </ListRow>
-          ))
+        ? audits.data?.items.map((a) => {
+            const { model_name: modelName, status, error_summary: errorSummary } = a.details
+            return (
+              <ListRow
+                key={a.id}
+                className="flex-wrap gap-3 font-mono text-[13px] leading-[20px] tabular-nums"
+              >
+                <time className="text-[12px] leading-[18px] text-muted-foreground">
+                  {a.created_at}
+                </time>
+                <Chip>{a.actor_type}</Chip>
+                <strong className="font-medium">{a.action}</strong>
+                <span>
+                  {a.resource_type} {a.resource_id}
+                </span>
+                {modelName != null && <span>{String(modelName)}</span>}
+                {status != null && (
+                  <Chip dot={Number(status) >= 400 ? "rose" : "emerald"}>{String(status)}</Chip>
+                )}
+                <span className="text-[12px] leading-[18px] text-muted-foreground">
+                  {["prompt_tokens", "completion_tokens", "total_tokens", "latency_ms"]
+                    .filter((k) => a.details[k] != null)
+                    .map((k) => k + " " + String(a.details[k]))
+                    .join(" · ")}
+                </span>
+                {typeof errorSummary === "string" && errorSummary && (
+                  <span
+                    className="max-w-full truncate text-status-danger sm:max-w-80"
+                    title={errorSummary}
+                  >
+                    {errorSummary}
+                  </span>
+                )}
+                <Action onClick={() => setDetail(a)}>{a.trace_id ?? "审计详情"}</Action>
+              </ListRow>
+            )
+          })
         : errors.data?.items.map((e) => (
             <ListRow key={e.id} className="p-0">
               <button
@@ -120,6 +136,11 @@ export function Logs({ audit }: { audit: boolean }) {
           <p className="break-all font-mono text-[13px] leading-[20px]">
             {detail.trace_id ?? "无 trace_id"}
           </p>
+          {typeof detailErrorSummary === "string" && detailErrorSummary && (
+            <p className="rounded-[6px] bg-status-danger-bg p-3 text-status-danger wrap-anywhere whitespace-pre-wrap">
+              {detailErrorSummary}
+            </p>
+          )}
           <pre className="overflow-auto rounded-[6px] bg-secondary p-3 font-mono text-[13px] leading-[20px] whitespace-pre-wrap">
             {"details" in detail
               ? JSON.stringify(detail.details, null, 2)

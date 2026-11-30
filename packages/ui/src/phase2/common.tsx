@@ -95,6 +95,12 @@ export function errorText(error: unknown): string {
     NO_SUPPORTED_FILES: "没有找到支持的 PDF、Markdown 或文本文件",
     KB_DOCUMENT_PARSING: "文献正在解析，请稍后重试",
     KB_PARSE_DISPATCH_FAILED: "无法派发文献解析任务",
+    KB_EMBEDDING_SPACE_IN_USE: "当前知识库已存在切片向量，修改或删除向量空间前须先完成重建",
+    KB_EMBEDDING_UNCONFIGURED: "Embedding 槽位未配置或已停用",
+    KB_EMBEDDING_MODEL_MISMATCH: "当前 Embedding 模型与库内已有向量模型不一致，请先重建向量",
+    KB_EMBEDDING_FAILED: "Embedding 模型调用失败",
+    KB_CHUNK_CONTENT_EMPTY: "切片正文为空，无法生成向量",
+    KB_CHUNK_REEMBED_CONFLICT: "切片在重算期间已变更，请刷新后重试",
     CRAWL_RUN_NOT_RETRYABLE: "当前采集任务无法重跑",
     CRAWL_DISPATCH_FAILED: "无法派发采集任务",
   }

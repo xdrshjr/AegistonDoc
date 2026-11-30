@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { expect, it } from "vitest"
-import { screen, waitFor } from "@testing-library/react"
+import { fireEvent, screen, waitFor, within } from "@testing-library/react"
 import { App } from "../src/App"
 import {
   mount,
@@ -45,13 +45,22 @@ it("admits kb administrators to account management", async () => {
 it("protects locked embeddings, preserves the key on unlock, and inspects PGroonga errors", async () => {
   const admin = session("kb_admin")
   let locked = true
+  let batchSize = 10
+  const baseUrl = "http://127.0.0.1:8000/v1"
   const slot = () => ({
     slot_key: "embedding",
     slot_type: "embedding",
     provider: "vllm",
     model_name: "bge-m3",
+    base_url: baseUrl,
     has_api_key: true,
-    extra_config: { dimensions: 1024, locked, other: "keep" },
+    extra_config: {
+      dimensions: 1024,
+      batch_size: batchSize,
+      send_dimensions: false,
+      locked,
+      other: "keep",
+    },
   })
   const { calls } = mount(
     <App />,
@@ -59,9 +68,12 @@ it("protects locked embeddings, preserves the key on unlock, and inspects PGroon
     "/admin/models",
     (c) => {
       if (c.path === "auth/me") return admin.user
+      if (c.path === "kb/embedding-space")
+        return { embedding_model_counts: { "bge-m3": 5, "bge-base": 2 }, missing_count: 1 }
       if (c.path.endsWith("/test")) return { ok: true, latency_ms: 8, detail: "就绪" }
       if (c.method === "put") {
         locked = false
+        batchSize = (c.body as { extra_config: { batch_size: number } }).extra_config.batch_size
         return slot()
       }
       if (c.path.endsWith("error-logs"))
@@ -84,18 +96,51 @@ it("protects locked embeddings, preserves the key on unlock, and inspects PGroon
     admin,
   )
   await screen.findByText("向量空间已锁死")
+  await screen.findByText("已有向量切片 7 条 · bge-m3、bge-base")
   expect(screen.getByRole<HTMLButtonElement>("button", { name: "删除" }).disabled).toBe(true)
   expect(screen.getByText("1024 维")).toBeTruthy()
+  expect(screen.getByText("批大小 10")).toBeTruthy()
+  expect(screen.getByText("不透传维度")).toBeTruthy()
+  expect(screen.getByTitle(baseUrl).textContent).toBe(baseUrl)
   click("编辑")
   await screen.findByRole("dialog")
   expect(screen.getByLabelText<HTMLInputElement>("向量维度").readOnly).toBe(true)
-  screen.getByRole("switch", { name: "锁死向量空间防误改" }).click()
+  expect(screen.getByLabelText<HTMLSelectElement>("供应商").disabled).toBe(true)
+  expect(screen.getByLabelText<HTMLInputElement>("服务地址 (base_url)").readOnly).toBe(true)
+  const sendDimensions = screen.getByRole("switch", {
+    name: "请求体透传 dimensions 参数",
+  })
+  expect(sendDimensions.getAttribute("aria-disabled")).toBe("true")
+  fireEvent.click(sendDimensions)
+  expect(sendDimensions.getAttribute("aria-checked")).toBe("false")
+  const batch = screen.getByLabelText<HTMLInputElement>("单批文本数")
+  expect(batch.readOnly).toBe(false)
+  expect(batch.disabled).toBe(false)
+  fill("单批文本数", "6")
+  fireEvent.click(screen.getByRole("switch", { name: "锁死向量空间防误改" }))
+  expect(screen.getByLabelText<HTMLSelectElement>("供应商").disabled).toBe(true)
   click("保存槽位")
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+  await screen.findByText("批大小 6")
   expect(screen.getByRole<HTMLButtonElement>("button", { name: "删除" }).disabled).toBe(false)
   const write = calls.find((c) => c.method === "put")?.body
-  expect(write).toMatchObject({ extra_config: { dimensions: 1024, locked: false, other: "keep" } })
+  expect(write).toMatchObject({
+    provider: "vllm",
+    base_url: baseUrl,
+    extra_config: {
+      dimensions: 1024,
+      batch_size: 6,
+      send_dimensions: false,
+      locked: false,
+      other: "keep",
+    },
+  })
   expect(write).not.toHaveProperty("api_key")
+  click("编辑")
+  await screen.findByRole("dialog")
+  expect(screen.getByLabelText<HTMLSelectElement>("供应商").disabled).toBe(false)
+  expect(screen.getByLabelText<HTMLSelectElement>("槽位类型").disabled).toBe(true)
+  click("关闭")
   click("探活")
   await screen.findByText("8 ms · 就绪")
   tab("异常堆栈 (PGroonga)")
@@ -104,4 +149,135 @@ it("protects locked embeddings, preserves the key on unlock, and inspects PGroon
   screen.getByRole("button", { name: /解析失败/ }).click()
   await screen.findByRole("dialog", { name: "堆栈现场" })
   expect(screen.getByText("Frame: parser")).toBeTruthy()
+})
+
+it("defaults new embedding slots to a locked 1024-dimensional space and guides provider setup", async () => {
+  const admin = session("kb_admin")
+  const { calls } = mount(
+    <App />,
+    "kb",
+    "/admin/models",
+    (c) => {
+      if (c.path === "auth/me") return admin.user
+      if (c.path === "kb/embedding-space") return null
+      if (c.method === "put") return c.body
+      return []
+    },
+    admin,
+  )
+  click("新增槽位")
+  click("embedding")
+  const lock = () => screen.getByRole("switch", { name: "锁死向量空间防误改" })
+  expect(lock().getAttribute("aria-checked")).toBe("true")
+  expect(screen.getByLabelText<HTMLInputElement>("单批文本数").value).toBe("10")
+  const dimensions = screen.getByLabelText<HTMLInputElement>("向量维度")
+  expect(dimensions.value).toBe("1024")
+  expect(dimensions.readOnly).toBe(true)
+  expect(screen.queryByText(/其他标识不会自动生效/)).toBeNull()
+  fill("槽位标识 (slot_key)", "embedding_backup")
+  expect(screen.getByText(/其他标识不会自动生效/)).toBeTruthy()
+
+  fireEvent.click(lock())
+  fill("槽位类型", "chat")
+  expect(screen.queryByLabelText("单批文本数")).toBeNull()
+  fill("槽位类型", "embedding")
+  expect(lock().getAttribute("aria-checked")).toBe("true")
+
+  const address = screen.getByLabelText<HTMLInputElement>("服务地址 (base_url)")
+  expect(address.placeholder).toContain("需包含 /v1")
+  fill("供应商", "dashscope")
+  expect(address.placeholder).toContain("https://dashscope.aliyuncs.com/compatible-mode/v1")
+  const sendDimensions = screen.getByRole("switch", { name: "请求体透传 dimensions 参数" })
+  expect(sendDimensions.getAttribute("aria-checked")).toBe("true")
+  fill("模型名称", "text-embedding-v4")
+  click("保存槽位")
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+  expect(calls.find((c) => c.method === "put")).toMatchObject({
+    path: "admin/model-slots/embedding_backup",
+    body: {
+      provider: "dashscope",
+      slot_type: "embedding",
+      extra_config: { dimensions: 1024, batch_size: 10, send_dimensions: true, locked: true },
+    },
+  })
+})
+
+it("probes slots independently when vector space statistics are unavailable", async () => {
+  const admin = session("kb_admin")
+  const { calls } = mount(
+    <App />,
+    "kb",
+    "/admin/models",
+    (c) => {
+      if (c.path === "auth/me") return admin.user
+      if (c.path === "kb/embedding-space") return failure(503, "SERVICE_UNAVAILABLE")
+      if (c.path.endsWith("/test")) {
+        const { slot_key } = c.body as { slot_key: string }
+        return slot_key === "embedding"
+          ? { ok: true, latency_ms: 8, detail: "就绪" }
+          : { ok: false, latency_ms: 12, detail: "上游服务不可用" }
+      }
+      return [
+        { slot_key: "embedding", slot_type: "embedding", provider: "vllm", model_name: "bge-m3" },
+        { slot_key: "reranker", slot_type: "rerank", provider: "vllm", model_name: "bge-reranker" },
+      ]
+    },
+    admin,
+  )
+  const [embeddingProbe, rerankerProbe] = await screen.findAllByRole<HTMLButtonElement>("button", {
+    name: "探活",
+  })
+  fireEvent.click(embeddingProbe!)
+  expect(screen.getByRole<HTMLButtonElement>("button", { name: "探活中…" }).disabled).toBe(true)
+  expect(rerankerProbe!.disabled).toBe(false)
+  fireEvent.click(rerankerProbe!)
+  expect(screen.getAllByRole("button", { name: "探活中…" })).toHaveLength(2)
+  await screen.findByText("8 ms · 就绪")
+  await screen.findByText("12 ms · 上游服务不可用")
+  expect(screen.getAllByRole("button", { name: "探活" })).toHaveLength(2)
+  expect(calls.filter((c) => c.path.endsWith("/test")).map((c) => c.body)).toEqual([
+    { slot_key: "embedding" },
+    { slot_key: "reranker" },
+  ])
+})
+
+it("shows the upstream model, failure status, and error summary in model audits", async () => {
+  const admin = session("kb_admin")
+  const summary = "batch size is invalid, it should not be larger than 10"
+  mount(
+    <App />,
+    "kb",
+    "/admin/models",
+    (c) => {
+      if (c.path === "auth/me") return admin.user
+      if (c.path === "kb/embedding-space") return null
+      if (c.path.endsWith("audit-logs"))
+        return {
+          items: [
+            {
+              id: "audit",
+              actor_type: "service",
+              action: "model.request",
+              resource_type: "slot",
+              trace_id: "trace-embedding",
+              created_at: "2026-11-30",
+              details: { model_name: "text-embedding-v4", status: 400, error_summary: summary },
+            },
+          ],
+          total: 1,
+        }
+      return []
+    },
+    admin,
+  )
+  tab("操作与计量审计")
+  await screen.findByText("text-embedding-v4")
+  const status = screen.getByText("400")
+  expect(status.querySelector<HTMLElement>('[data-slot="badge-dot"]')?.style.background).toBe(
+    "var(--status-danger)",
+  )
+  expect(screen.getByTitle(summary).textContent).toBe(summary)
+  click("trace-embedding")
+  const dialog = await screen.findByRole("dialog", { name: "链路与审计详情" })
+  expect(within(dialog).getByText(summary)).toBeTruthy()
 })

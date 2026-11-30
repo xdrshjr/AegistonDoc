@@ -30,15 +30,23 @@ function Toggle({
   label,
   value,
   change,
+  disabled,
 }: {
   label: string
   value: boolean
   change: (v: boolean) => void
+  disabled?: boolean
 }) {
   return (
     <div className="flex items-center justify-between text-[13px] leading-[20px]">
       {label}
-      <Switch aria-label={label} checked={value} onCheckedChange={change} />
+      <Switch
+        aria-label={label}
+        checked={value}
+        onCheckedChange={change}
+        disabled={disabled}
+        className="data-disabled:opacity-50"
+      />
     </div>
   )
 }
@@ -49,14 +57,22 @@ function SlotDialog({ slot, close }: { slot?: Slot; close: () => void }) {
     action = useAction(),
     [key, setKey] = useState(slot?.slot_key ?? ""),
     [type, setType] = useState<kb.KbSlotType>(slot?.slot_type ?? "chat"),
+    [provider, setProvider] = useState(slot?.provider ?? "openai_compatible"),
     [enabled, enable] = useState(slot?.enabled ?? true),
     [thinking, think] = useState(slot?.extra_config?.enable_thinking === true),
+    [sendDimensions, setSendDimensions] = useState(slot?.extra_config?.send_dimensions !== false),
     [locked, lock] = useState(slot?.extra_config?.locked === true)
   const protectedSlot = slot?.slot_type === "embedding" && slot.extra_config?.locked === true
   const presets: Record<string, kb.KbSlotType> =
     domain === "collab"
       ? { agent_main: "chat", agent_reviewer: "chat", chat_fast: "chat" }
       : { embedding: "embedding", reranker: "rerank", kg_extract: "chat", vision_vl: "vl" }
+
+  function changeType(nextType: kb.KbSlotType) {
+    setType(nextType)
+    if (!slot && type !== "embedding" && nextType === "embedding") lock(true)
+  }
+
   return (
     <Modal
       title={slot ? "编辑槽位" : "新增槽位"}
@@ -74,12 +90,19 @@ function SlotDialog({ slot, close }: { slot?: Slot; close: () => void }) {
             const extra = { ...slot?.extra_config }
             if (type === "chat") extra.enable_thinking = thinking
             if (type === "embedding") {
-              extra.dimensions = Number(f.get("dimensions"))
+              extra.dimensions = domain === "kb" ? 1024 : Number(f.get("dimensions"))
+              extra.batch_size = Number(f.get("batch_size"))
+              extra.send_dimensions = sendDimensions
               extra.locked = locked
+            } else {
+              delete extra.dimensions
+              delete extra.batch_size
+              delete extra.send_dimensions
+              delete extra.locked
             }
             const apiKey = String(f.get("api_key") ?? ""),
               body = {
-                provider: zProvider.parse(f.get("provider")),
+                provider,
                 model_name: String(f.get("model_name")),
                 base_url: String(f.get("base_url")),
                 ...(apiKey ? { api_key: apiKey } : {}),
@@ -108,6 +131,11 @@ function SlotDialog({ slot, close }: { slot?: Slot; close: () => void }) {
             readOnly={!!slot}
           />
         </Field>
+        {domain === "kb" && type === "embedding" && key.trim() && key.trim() !== "embedding" && (
+          <p className="rounded-[6px] bg-status-warning-bg px-3 py-2 text-[13px] text-status-warning">
+            知识库解析与检索固定读取 <code>slot_key = embedding</code> 槽位，其他标识不会自动生效。
+          </p>
+        )}
         {!slot && (
           <div className="flex flex-wrap gap-1.5">
             {Object.entries(presets).map(([k, t]) => (
@@ -116,7 +144,7 @@ function SlotDialog({ slot, close }: { slot?: Slot; close: () => void }) {
                 variant="surface"
                 onClick={() => {
                   setKey(k)
-                  setType(t)
+                  changeType(t)
                 }}
               >
                 {k}
@@ -127,15 +155,20 @@ function SlotDialog({ slot, close }: { slot?: Slot; close: () => void }) {
         <div className="grid grid-cols-2 gap-3">
           <Field label="槽位类型">
             <Select
-              disabled={domain === "collab" || protectedSlot}
+              disabled={domain === "collab" || slot?.slot_type === "embedding"}
               value={type}
-              onChange={(e) => setType(zKbSlotType.parse(e.target.value))}
+              onChange={(e) => changeType(zKbSlotType.parse(e.target.value))}
             >
               <Choices items={domain === "kb" ? zKbSlotType.options : ["chat"]} />
             </Select>
           </Field>
           <Field label="供应商">
-            <Select name="provider" defaultValue={slot?.provider ?? "openai_compatible"}>
+            <Select
+              name="provider"
+              value={provider}
+              disabled={protectedSlot}
+              onChange={(e) => setProvider(zProvider.parse(e.target.value))}
+            >
               <Choices items={zProvider.options} />
             </Select>
           </Field>
@@ -150,7 +183,17 @@ function SlotDialog({ slot, close }: { slot?: Slot; close: () => void }) {
           />
         </Field>
         <Field label="服务地址 (base_url)">
-          <Input name="base_url" maxLength={512} defaultValue={slot?.base_url} />
+          <Input
+            name="base_url"
+            maxLength={512}
+            defaultValue={slot?.base_url}
+            readOnly={protectedSlot}
+            placeholder={
+              provider === "dashscope"
+                ? "留空使用默认 https://dashscope.aliyuncs.com/compatible-mode/v1"
+                : "例如 http://127.0.0.1:8000/v1（需包含 /v1）"
+            }
+          />
         </Field>
         <Field label={slot ? "API 密钥（留空保留原密钥）" : "API 密钥（可选）"}>
           <Input name="api_key" type="password" autoComplete="new-password" />
@@ -190,13 +233,47 @@ function SlotDialog({ slot, close }: { slot?: Slot; close: () => void }) {
                 min={1}
                 name="dimensions"
                 className="font-mono tabular-nums"
-                readOnly={protectedSlot}
-                defaultValue={Number(slot?.extra_config?.dimensions ?? 1024)}
+                readOnly={domain === "kb" || protectedSlot}
+                defaultValue={
+                  domain === "kb" ? 1024 : Number(slot?.extra_config?.dimensions ?? 1024)
+                }
               />
             </Field>
+            {domain === "kb" && (
+              <p className="text-[12px] leading-[18px] text-muted-foreground">
+                知识库切片向量列固定为 1024 维（<code>vector(1024)</code>
+                ），所有入库与检索向量必须为 1024 维。
+              </p>
+            )}
+            <Field label="单批文本数">
+              <Input
+                required
+                type="number"
+                min={1}
+                max={256}
+                step={1}
+                name="batch_size"
+                className="font-mono tabular-nums"
+                defaultValue={Number(slot?.extra_config?.batch_size ?? 10)}
+              />
+            </Field>
+            <p className="text-[12px] leading-[18px] text-muted-foreground">
+              单次 Embedding 请求最多携带的切片条数（百炼 <code>text-embedding-v4</code> 上限
+              10）；与上方「并发上限」（同时进行的 HTTP 请求数）相互独立。
+            </p>
+            <Toggle
+              label="请求体透传 dimensions 参数"
+              value={sendDimensions}
+              change={setSendDimensions}
+              disabled={protectedSlot}
+            />
+            <p className="text-[12px] leading-[18px] text-muted-foreground">
+              百炼 <code>text-embedding-v4</code> 等支持降维的模型需开启；部分原生 1024
+              维本地模型可关闭。
+            </p>
             <Toggle label="锁死向量空间防误改" value={locked} change={lock} />
             <p className="text-[12px] leading-[18px] text-muted-foreground">
-              修改模型名称、维度或删除槽位前，须先关闭向量锁并保存。
+              修改供应商、服务地址、模型名称、维度透传配置或删除槽位前，须先关闭向量锁并保存。
             </p>
           </>
         )}
@@ -223,13 +300,37 @@ function Slots({
   const { domain, options, sdk } = useDomain(),
     cache = useQueryClient(),
     action = useAction(),
-    [probes, setProbes] = useState<Record<string, kb.ProbeResultKbSlotType>>({}),
+    [probing, setProbing] = useState<Record<string, boolean>>({}),
+    [probes, setProbes] = useState<
+      Record<string, { result: kb.ProbeResultKbSlotType } | { error: unknown }>
+    >({}),
     [removing, remove] = useState<Slot | null>(null)
   const slots = useQuery({
     queryKey: ["slots", domain],
     queryFn: async () => (await sdk.listModelSlots(options)).data,
   })
+  const embeddingSpace = useQuery({
+    queryKey: ["kb-embedding-space"],
+    enabled: domain === "kb",
+    retry: false,
+    queryFn: async () => (await kb.getKbEmbeddingSpace(options)).data ?? null,
+  })
+  const modelCounts = Object.entries(embeddingSpace.data?.embedding_model_counts ?? {})
+  const embeddedChunkCount = modelCounts.reduce((total, [, count]) => total + count, 0)
   const largestCapacity = Math.max(1, ...(slots.data ?? []).map((s) => s.max_concurrency ?? 8))
+
+  async function probeSlot(slotKey: string) {
+    setProbing((prev) => ({ ...prev, [slotKey]: true }))
+    try {
+      const { data } = await sdk.testModelSlot({ ...options, body: { slot_key: slotKey } })
+      setProbes((prev) => ({ ...prev, [slotKey]: { result: data } }))
+    } catch (error) {
+      setProbes((prev) => ({ ...prev, [slotKey]: { error } }))
+    } finally {
+      setProbing((prev) => ({ ...prev, [slotKey]: false }))
+    }
+  }
+
   return (
     <>
       <ListGroupHeader>
@@ -238,6 +339,12 @@ function Slots({
         </IconSlot>
         模型路由槽位 <span className="font-mono tabular-nums">{slots.data?.length}</span>
       </ListGroupHeader>
+      {domain === "kb" && embeddedChunkCount > 0 && (
+        <p className="border-b border-[var(--line-subtle)] px-4 py-2 text-[13px] text-muted-foreground">
+          已有向量切片 {embeddedChunkCount} 条 ·{" "}
+          {modelCounts.map(([model]) => model || "未记录模型").join("、")}
+        </p>
+      )}
       <Feedback error={action.error} />
       <QueryStatus
         pending={slots.isPending}
@@ -258,6 +365,11 @@ function Slots({
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <Chip mono>{s.provider}</Chip>
+              {s.base_url && (
+                <Chip mono title={s.base_url}>
+                  <span className="max-w-40 truncate">{s.base_url}</span>
+                </Chip>
+              )}
               <Chip mono>{s.slot_type}</Chip>
               <Chip dot={s.has_api_key ? "emerald" : "muted"}>
                 {s.has_api_key ? "已配置密钥" : "免密或本地"}
@@ -270,6 +382,8 @@ function Slots({
               {s.slot_type === "embedding" && (
                 <>
                   <Chip mono>{String(s.extra_config?.dimensions ?? "—")} 维</Chip>
+                  <Chip mono>批大小 {String(s.extra_config?.batch_size ?? 10)}</Chip>
+                  {s.extra_config?.send_dimensions === false && <Chip>不透传维度</Chip>}
                   {locked && (
                     <Chip dot="amber">
                       <Icons.Lock />
@@ -293,26 +407,16 @@ function Slots({
               <Chip dot={(s.enabled ?? true) ? "emerald" : "muted"}>
                 {(s.enabled ?? true) ? "启用" : "停用"}
               </Chip>
-              {probe && (
-                <Chip mono dot={probe.ok ? "emerald" : "rose"}>
-                  {probe.latency_ms} ms · {probe.detail}
+              {probe && "result" in probe && (
+                <Chip mono dot={probe.result.ok ? "emerald" : "rose"}>
+                  {probe.result.latency_ms} ms · {probe.result.detail}
                 </Chip>
               )}
+              {probe && "error" in probe && <Feedback error={probe.error} />}
               {writable && (
                 <div className="flex items-center gap-1">
-                  <Action
-                    disabled={action.busy}
-                    onClick={() =>
-                      void action.run(async () => {
-                        const { data } = await sdk.testModelSlot({
-                          ...options,
-                          body: { slot_key: s.slot_key },
-                        })
-                        setProbes((prev) => ({ ...prev, [s.slot_key]: data }))
-                      })
-                    }
-                  >
-                    探活
+                  <Action disabled={probing[s.slot_key]} onClick={() => void probeSlot(s.slot_key)}>
+                    {probing[s.slot_key] ? "探活中…" : "探活"}
                   </Action>
                   <Action onClick={() => edit(s)}>编辑</Action>
                   <span title={locked ? "请先解锁并保存" : undefined}>
