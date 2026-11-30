@@ -22,3 +22,16 @@ def test_celery_env_config_and_default_pool_on_linux(
         assert app.conf.broker_url == "redis://localhost:6380/3"
         assert app.conf.result_backend == "redis://localhost:6380/4"
         assert app.conf.worker_pool == "prefork"
+
+
+def test_beat_and_queues():
+    with create_celery_app() as app:
+        assert app.conf.beat_schedule["kb-dispatch-due-sources"] == {
+            "task": "kb_workers.crawl.dispatch_due_sources",
+            "schedule": 60.0,
+        }
+        assert app.conf.task_routes["kb_workers.crawl.*"]["queue"] == "kb.crawl"
+        assert app.conf.task_routes["kb_workers.parse.*"]["queue"] == "kb.parse"
+        assert app.conf.task_acks_late and app.conf.enable_utc
+        assert {"kb.crawl", "kb.parse"} <= app.amqp.queues.keys()
+        assert app.conf.imports == ("kb_workers.tasks",)

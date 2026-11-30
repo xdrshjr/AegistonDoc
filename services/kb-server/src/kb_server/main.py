@@ -28,7 +28,9 @@ from shared_py.model_slots import KbSlotType
 from shared_py.observability.middleware import traced_server_error
 from shared_py.storage_routes import local_storage_router
 
+from .crawl_routes import crawl_router
 from .service_keys import service_key_router
+from .task_dispatcher import CeleryTaskDispatcher
 
 
 def create_app(settings: KbSettings | None = None) -> FastAPI:
@@ -51,7 +53,12 @@ def create_app(settings: KbSettings | None = None) -> FastAPI:
                     app.state.model_hub = ModelHub(
                         config, db.session_factory, cache, upstream
                     )
-                    yield
+                    dispatcher = CeleryTaskDispatcher(config)
+                    app.state.task_dispatcher = dispatcher
+                    try:
+                        yield
+                    finally:
+                        dispatcher.app.close()
 
     app = FastAPI(title=service, version=service_version, lifespan=lifespan)
     app.add_exception_handler(500, traced_server_error)
@@ -64,6 +71,7 @@ def create_app(settings: KbSettings | None = None) -> FastAPI:
     app.include_router(local_storage_router())
     app.include_router(admin_router(KbRole, app.state.admin_role, False))
     app.include_router(service_key_router())
+    app.include_router(crawl_router())
     app.add_middleware(ObservabilityMiddleware, settings=config)
 
     @app.get(

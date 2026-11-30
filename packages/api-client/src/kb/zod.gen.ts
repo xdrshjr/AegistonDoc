@@ -33,6 +33,26 @@ export const zChangePasswordRequest = z.object({
     old_password: z.string().max(64)
 });
 
+export const zDocType = z.enum([
+    'paper',
+    'datasheet',
+    'manual',
+    'book',
+    'report',
+    'standard',
+    'other'
+]);
+
+/**
+ * Body_uploadKbDocuments
+ */
+export const zBodyUploadKbDocuments = z.object({
+    doc_type: zDocType.optional().default('paper'),
+    files: z.array(z.string()),
+    published_year: z.int().nullish(),
+    venue: z.string().max(256).optional().default('')
+});
+
 /**
  * ErrorInfo
  */
@@ -53,6 +73,64 @@ export const zHealthResponse = z.object({
     service: z.string(),
     status: z.literal('ok').optional().default('ok'),
     version: z.string()
+});
+
+/**
+ * KbCrawlRunInfo
+ */
+export const zKbCrawlRunInfo = z.object({
+    celery_task_id: z.string().nullable(),
+    created_at: z.iso.datetime(),
+    deduped_count: z.int(),
+    error_message: z.string().nullable(),
+    failed_count: z.int(),
+    fetched_count: z.int(),
+    finished_at: z.iso.datetime().nullable(),
+    id: z.uuid(),
+    ingested_count: z.int(),
+    source_id: z.uuid().nullable(),
+    started_at: z.iso.datetime().nullable(),
+    stats: z.record(z.string(), z.unknown()),
+    status: z.string(),
+    trigger_type: z.string(),
+    triggered_by_id: z.uuid().nullable()
+});
+
+/**
+ * KbDocumentInfo
+ */
+export const zKbDocumentInfo = z.object({
+    authors: z.array(z.string()),
+    crawl_run_id: z.uuid().nullable(),
+    created_at: z.iso.datetime(),
+    doc_type: z.string(),
+    doi: z.string().nullable(),
+    external_id: z.string().nullable(),
+    file_name: z.string(),
+    id: z.uuid(),
+    mime_type: z.string(),
+    parse_status: z.string(),
+    provenance: z.record(z.string(), z.unknown()),
+    published_year: z.int().nullable(),
+    review_status: z.string(),
+    sha256: z.string(),
+    source_id: z.uuid().nullable(),
+    source_url: z.string(),
+    title: z.string(),
+    venue: z.string()
+});
+
+/**
+ * BatchUploadResponse
+ */
+export const zBatchUploadResponse = z.object({
+    deduped_count: z.int(),
+    documents: z.array(zKbDocumentInfo),
+    errors: z.array(z.string()),
+    failed_count: z.int(),
+    fetched_count: z.int(),
+    ingested_count: z.int(),
+    run: zKbCrawlRunInfo
 });
 
 export const zKbRole = z.enum([
@@ -130,6 +208,32 @@ export const zPageErrorInfo = z.object({
 export const zPageInviteInfoKbRole = z.object({
     items: z.array(zInviteInfoKbRole),
     total: z.int()
+});
+
+/**
+ * Page[KbCrawlRunInfo]
+ */
+export const zPageKbCrawlRunInfo = z.object({
+    items: z.array(zKbCrawlRunInfo),
+    total: z.int()
+});
+
+/**
+ * Page[KbDocumentInfo]
+ */
+export const zPageKbDocumentInfo = z.object({
+    items: z.array(zKbDocumentInfo),
+    total: z.int()
+});
+
+/**
+ * PresignedUrl
+ */
+export const zPresignedUrl = z.object({
+    expires_at: z.iso.datetime(),
+    headers: z.record(z.string(), z.string()).optional(),
+    method: z.enum(['GET', 'PUT']),
+    url: z.string()
 });
 
 /**
@@ -249,6 +353,54 @@ export const zSlotWriteKbSlotType = z.object({
     timeout_seconds: z.int().gt(0).optional().default(120)
 });
 
+export const zSourceType = z.enum([
+    'openalex',
+    'arxiv',
+    'crossref',
+    'aminer',
+    'crawlee',
+    'batch_upload'
+]);
+
+/**
+ * CreateKbSource
+ */
+export const zCreateKbSource = z.object({
+    base_url: z.string().max(512).optional().default(''),
+    config: z.record(z.string(), z.unknown()).optional(),
+    cron_expr: z.string().max(64).nullish(),
+    enabled: z.boolean().optional().default(true),
+    name: z.string().min(1).max(128),
+    rate_limit_rpm: z.int().gte(1).lte(6000).optional().default(30),
+    source_type: zSourceType
+});
+
+/**
+ * KbSourceInfo
+ */
+export const zKbSourceInfo = z.object({
+    base_url: z.string().max(512).optional().default(''),
+    config: z.record(z.string(), z.unknown()).optional(),
+    created_at: z.iso.datetime(),
+    created_by_id: z.uuid().nullable(),
+    cron_expr: z.string().max(64).nullish(),
+    enabled: z.boolean().optional().default(true),
+    id: z.uuid(),
+    last_run_at: z.iso.datetime().nullable(),
+    name: z.string().min(1).max(128),
+    rate_limit_rpm: z.int().gte(1).lte(6000).optional().default(30),
+    source_type: zSourceType,
+    updated_at: z.iso.datetime()
+});
+
+/**
+ * Page[KbSourceInfo]
+ */
+export const zPageKbSourceInfo = z.object({
+    items: z.array(zKbSourceInfo),
+    total: z.int()
+});
+
 export const zStatus = z.enum([
     'active',
     'locked',
@@ -263,6 +415,17 @@ export const zPatchUserKbRole = z.object({
     display_name: z.string().min(1).max(128).nullish(),
     status: zStatus.nullish(),
     sys_role: zKbRole.nullish()
+});
+
+/**
+ * UpdateKbSource
+ */
+export const zUpdateKbSource = z.object({
+    base_url: z.string().max(512).nullish(),
+    config: z.record(z.string(), z.unknown()).nullish(),
+    cron_expr: z.string().max(64).nullish(),
+    enabled: z.boolean().nullish(),
+    rate_limit_rpm: z.int().gte(1).lte(6000).nullish()
 });
 
 /**
@@ -551,3 +714,100 @@ export const zRegisterByInviteResponse = zTokenResponseKbRole;
  * Successful Response
  */
 export const zGetHealthResponse = zHealthResponse;
+
+export const zListKbCrawlRunsQuery = z.object({
+    source_id: z.uuid().nullish(),
+    status: z.string().nullish(),
+    page: z.int().gte(1).optional().default(1),
+    page_size: z.int().gte(1).lte(200).optional().default(50)
+});
+
+/**
+ * Successful Response
+ */
+export const zListKbCrawlRunsResponse = zPageKbCrawlRunInfo;
+
+export const zRetryKbCrawlRunPath = z.object({
+    run_id: z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zRetryKbCrawlRunResponse = zKbCrawlRunInfo;
+
+export const zListKbDocumentsQuery = z.object({
+    q: z.string().nullish(),
+    doc_type: zDocType.nullish(),
+    parse_status: z.string().nullish(),
+    review_status: z.string().nullish(),
+    page: z.int().gte(1).optional().default(1),
+    page_size: z.int().gte(1).lte(200).optional().default(50)
+});
+
+/**
+ * Successful Response
+ */
+export const zListKbDocumentsResponse = zPageKbDocumentInfo;
+
+export const zUploadKbDocumentsBody = zBodyUploadKbDocuments;
+
+/**
+ * Successful Response
+ */
+export const zUploadKbDocumentsResponse = zBatchUploadResponse;
+
+export const zGetKbDocumentDownloadUrlPath = z.object({
+    doc_id: z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zGetKbDocumentDownloadUrlResponse = zPresignedUrl;
+
+export const zListKbSourcesQuery = z.object({
+    page: z.int().gte(1).optional().default(1),
+    page_size: z.int().gte(1).lte(200).optional().default(50)
+});
+
+/**
+ * Successful Response
+ */
+export const zListKbSourcesResponse = zPageKbSourceInfo;
+
+export const zCreateKbSourceBody = zCreateKbSource;
+
+/**
+ * Successful Response
+ */
+export const zCreateKbSourceResponse = zKbSourceInfo;
+
+export const zDeleteKbSourcePath = z.object({
+    source_id: z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zDeleteKbSourceResponse = z.void();
+
+export const zUpdateKbSourceBody = zUpdateKbSource;
+
+export const zUpdateKbSourcePath = z.object({
+    source_id: z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zUpdateKbSourceResponse = zKbSourceInfo;
+
+export const zTriggerKbSourceCrawlPath = z.object({
+    source_id: z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zTriggerKbSourceCrawlResponse = zKbCrawlRunInfo;

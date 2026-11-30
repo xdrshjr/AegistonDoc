@@ -4,8 +4,8 @@ import { type DefaultError, type InfiniteData, infiniteQueryOptions, queryOption
 import type { AxiosError } from 'axios';
 
 import { client } from '../client.gen';
-import { changePassword, createInviteCode, createServiceApiKey, createUser, deleteModelSlot, getAuthMe, getHealth, importUsersCsv, listAuditLogs, listErrorLogs, listInviteCodes, listModelSlots, listServiceApiKeys, listUsers, login, logout, type Options, putModelSlot, refresh, registerByInvite, resetPassword, revokeInviteCode, revokeServiceApiKey, rotateServiceApiKey, testModelSlot, updateUser } from '../sdk.gen';
-import type { ChangePasswordData, ChangePasswordError, ChangePasswordResponse, CreateInviteCodeData, CreateInviteCodeError, CreateInviteCodeResponse, CreateServiceApiKeyData, CreateServiceApiKeyError, CreateServiceApiKeyResponse, CreateUserData, CreateUserError, CreateUserResponse, DeleteModelSlotData, DeleteModelSlotError, DeleteModelSlotResponse, GetAuthMeData, GetAuthMeResponse, GetHealthData, GetHealthResponse, ImportUsersCsvData, ImportUsersCsvError, ImportUsersCsvResponse, ListAuditLogsData, ListAuditLogsError, ListAuditLogsResponse, ListErrorLogsData, ListErrorLogsError, ListErrorLogsResponse, ListInviteCodesData, ListInviteCodesError, ListInviteCodesResponse, ListModelSlotsData, ListModelSlotsResponse, ListServiceApiKeysData, ListServiceApiKeysError, ListServiceApiKeysResponse, ListUsersData, ListUsersError, ListUsersResponse, LoginData, LoginError, LoginResponse, LogoutData, LogoutError, LogoutResponse, PutModelSlotData, PutModelSlotError, PutModelSlotResponse, RefreshData, RefreshError, RefreshResponse, RegisterByInviteData, RegisterByInviteError, RegisterByInviteResponse, ResetPasswordData, ResetPasswordError, ResetPasswordResponse, RevokeInviteCodeData, RevokeInviteCodeError, RevokeInviteCodeResponse, RevokeServiceApiKeyData, RevokeServiceApiKeyError, RevokeServiceApiKeyResponse, RotateServiceApiKeyData, RotateServiceApiKeyError, RotateServiceApiKeyResponse, TestModelSlotData, TestModelSlotError, TestModelSlotResponse, UpdateUserData, UpdateUserError, UpdateUserResponse } from '../types.gen';
+import { changePassword, createInviteCode, createKbSource, createServiceApiKey, createUser, deleteKbSource, deleteModelSlot, getAuthMe, getHealth, getKbDocumentDownloadUrl, importUsersCsv, listAuditLogs, listErrorLogs, listInviteCodes, listKbCrawlRuns, listKbDocuments, listKbSources, listModelSlots, listServiceApiKeys, listUsers, login, logout, type Options, putModelSlot, refresh, registerByInvite, resetPassword, retryKbCrawlRun, revokeInviteCode, revokeServiceApiKey, rotateServiceApiKey, testModelSlot, triggerKbSourceCrawl, updateKbSource, updateUser, uploadKbDocuments } from '../sdk.gen';
+import type { ChangePasswordData, ChangePasswordError, ChangePasswordResponse, CreateInviteCodeData, CreateInviteCodeError, CreateInviteCodeResponse, CreateKbSourceData, CreateKbSourceError, CreateKbSourceResponse, CreateServiceApiKeyData, CreateServiceApiKeyError, CreateServiceApiKeyResponse, CreateUserData, CreateUserError, CreateUserResponse, DeleteKbSourceData, DeleteKbSourceError, DeleteKbSourceResponse, DeleteModelSlotData, DeleteModelSlotError, DeleteModelSlotResponse, GetAuthMeData, GetAuthMeResponse, GetHealthData, GetHealthResponse, GetKbDocumentDownloadUrlData, GetKbDocumentDownloadUrlError, GetKbDocumentDownloadUrlResponse, ImportUsersCsvData, ImportUsersCsvError, ImportUsersCsvResponse, ListAuditLogsData, ListAuditLogsError, ListAuditLogsResponse, ListErrorLogsData, ListErrorLogsError, ListErrorLogsResponse, ListInviteCodesData, ListInviteCodesError, ListInviteCodesResponse, ListKbCrawlRunsData, ListKbCrawlRunsError, ListKbCrawlRunsResponse, ListKbDocumentsData, ListKbDocumentsError, ListKbDocumentsResponse, ListKbSourcesData, ListKbSourcesError, ListKbSourcesResponse, ListModelSlotsData, ListModelSlotsResponse, ListServiceApiKeysData, ListServiceApiKeysError, ListServiceApiKeysResponse, ListUsersData, ListUsersError, ListUsersResponse, LoginData, LoginError, LoginResponse, LogoutData, LogoutError, LogoutResponse, PutModelSlotData, PutModelSlotError, PutModelSlotResponse, RefreshData, RefreshError, RefreshResponse, RegisterByInviteData, RegisterByInviteError, RegisterByInviteResponse, ResetPasswordData, ResetPasswordError, ResetPasswordResponse, RetryKbCrawlRunData, RetryKbCrawlRunError, RetryKbCrawlRunResponse, RevokeInviteCodeData, RevokeInviteCodeError, RevokeInviteCodeResponse, RevokeServiceApiKeyData, RevokeServiceApiKeyError, RevokeServiceApiKeyResponse, RotateServiceApiKeyData, RotateServiceApiKeyError, RotateServiceApiKeyResponse, TestModelSlotData, TestModelSlotError, TestModelSlotResponse, TriggerKbSourceCrawlData, TriggerKbSourceCrawlError, TriggerKbSourceCrawlResponse, UpdateKbSourceData, UpdateKbSourceError, UpdateKbSourceResponse, UpdateUserData, UpdateUserError, UpdateUserResponse, UploadKbDocumentsData, UploadKbDocumentsError, UploadKbDocumentsResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseURL' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -651,3 +651,267 @@ export const getHealthOptions = (options?: Options<GetHealthData>) => queryOptio
     },
     queryKey: getHealthQueryKey(options)
 });
+
+export const listKbCrawlRunsQueryKey = (options?: Options<ListKbCrawlRunsData>) => createQueryKey('listKbCrawlRuns', options);
+
+/**
+ * Runs
+ */
+export const listKbCrawlRunsOptions = (options?: Options<ListKbCrawlRunsData>) => queryOptions<ListKbCrawlRunsResponse, AxiosError<ListKbCrawlRunsError>, ListKbCrawlRunsResponse, ReturnType<typeof listKbCrawlRunsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listKbCrawlRuns({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listKbCrawlRunsQueryKey(options)
+});
+
+export const listKbCrawlRunsInfiniteQueryKey = (options?: Options<ListKbCrawlRunsData>): QueryKey<Options<ListKbCrawlRunsData>> => createQueryKey('listKbCrawlRuns', options, true);
+
+/**
+ * Runs
+ */
+export const listKbCrawlRunsInfiniteOptions = (options?: Options<ListKbCrawlRunsData>) => {
+    const opts = infiniteQueryOptions<ListKbCrawlRunsResponse, AxiosError<ListKbCrawlRunsError>, InfiniteData<ListKbCrawlRunsResponse>, QueryKey<Options<ListKbCrawlRunsData>>, number | Pick<QueryKey<Options<ListKbCrawlRunsData>>[0], 'body' | 'headers' | 'path' | 'query'>>(
+    // @ts-ignore
+    {
+        queryFn: async ({ pageParam, queryKey, signal }) => {
+            // @ts-ignore
+            const page: Pick<QueryKey<Options<ListKbCrawlRunsData>>[0], 'body' | 'headers' | 'path' | 'query'> = typeof pageParam === 'object' ? pageParam : {
+                query: {
+                    page: pageParam
+                }
+            };
+            const params = createInfiniteParams(queryKey, page);
+            const { data } = await listKbCrawlRuns({
+                ...options,
+                ...params,
+                signal,
+                throwOnError: true
+            });
+            return data;
+        },
+        queryKey: listKbCrawlRunsInfiniteQueryKey(options)
+    });
+    return opts as Omit<typeof opts, 'initialData'>;
+};
+
+/**
+ * Retry
+ */
+export const retryKbCrawlRunMutation = (options?: Partial<Options<RetryKbCrawlRunData>>): UseMutationOptions<RetryKbCrawlRunResponse, AxiosError<RetryKbCrawlRunError>, Options<RetryKbCrawlRunData>> => {
+    const mutationOptions: UseMutationOptions<RetryKbCrawlRunResponse, AxiosError<RetryKbCrawlRunError>, Options<RetryKbCrawlRunData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await retryKbCrawlRun({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const listKbDocumentsQueryKey = (options?: Options<ListKbDocumentsData>) => createQueryKey('listKbDocuments', options);
+
+/**
+ * Documents
+ */
+export const listKbDocumentsOptions = (options?: Options<ListKbDocumentsData>) => queryOptions<ListKbDocumentsResponse, AxiosError<ListKbDocumentsError>, ListKbDocumentsResponse, ReturnType<typeof listKbDocumentsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listKbDocuments({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listKbDocumentsQueryKey(options)
+});
+
+export const listKbDocumentsInfiniteQueryKey = (options?: Options<ListKbDocumentsData>): QueryKey<Options<ListKbDocumentsData>> => createQueryKey('listKbDocuments', options, true);
+
+/**
+ * Documents
+ */
+export const listKbDocumentsInfiniteOptions = (options?: Options<ListKbDocumentsData>) => {
+    const opts = infiniteQueryOptions<ListKbDocumentsResponse, AxiosError<ListKbDocumentsError>, InfiniteData<ListKbDocumentsResponse>, QueryKey<Options<ListKbDocumentsData>>, number | Pick<QueryKey<Options<ListKbDocumentsData>>[0], 'body' | 'headers' | 'path' | 'query'>>(
+    // @ts-ignore
+    {
+        queryFn: async ({ pageParam, queryKey, signal }) => {
+            // @ts-ignore
+            const page: Pick<QueryKey<Options<ListKbDocumentsData>>[0], 'body' | 'headers' | 'path' | 'query'> = typeof pageParam === 'object' ? pageParam : {
+                query: {
+                    page: pageParam
+                }
+            };
+            const params = createInfiniteParams(queryKey, page);
+            const { data } = await listKbDocuments({
+                ...options,
+                ...params,
+                signal,
+                throwOnError: true
+            });
+            return data;
+        },
+        queryKey: listKbDocumentsInfiniteQueryKey(options)
+    });
+    return opts as Omit<typeof opts, 'initialData'>;
+};
+
+/**
+ * Upload
+ */
+export const uploadKbDocumentsMutation = (options?: Partial<Options<UploadKbDocumentsData>>): UseMutationOptions<UploadKbDocumentsResponse, AxiosError<UploadKbDocumentsError>, Options<UploadKbDocumentsData>> => {
+    const mutationOptions: UseMutationOptions<UploadKbDocumentsResponse, AxiosError<UploadKbDocumentsError>, Options<UploadKbDocumentsData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await uploadKbDocuments({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const getKbDocumentDownloadUrlQueryKey = (options: Options<GetKbDocumentDownloadUrlData>) => createQueryKey('getKbDocumentDownloadUrl', options);
+
+/**
+ * Download
+ */
+export const getKbDocumentDownloadUrlOptions = (options: Options<GetKbDocumentDownloadUrlData>) => queryOptions<GetKbDocumentDownloadUrlResponse, AxiosError<GetKbDocumentDownloadUrlError>, GetKbDocumentDownloadUrlResponse, ReturnType<typeof getKbDocumentDownloadUrlQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getKbDocumentDownloadUrl({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getKbDocumentDownloadUrlQueryKey(options)
+});
+
+export const listKbSourcesQueryKey = (options?: Options<ListKbSourcesData>) => createQueryKey('listKbSources', options);
+
+/**
+ * Sources
+ */
+export const listKbSourcesOptions = (options?: Options<ListKbSourcesData>) => queryOptions<ListKbSourcesResponse, AxiosError<ListKbSourcesError>, ListKbSourcesResponse, ReturnType<typeof listKbSourcesQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listKbSources({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listKbSourcesQueryKey(options)
+});
+
+export const listKbSourcesInfiniteQueryKey = (options?: Options<ListKbSourcesData>): QueryKey<Options<ListKbSourcesData>> => createQueryKey('listKbSources', options, true);
+
+/**
+ * Sources
+ */
+export const listKbSourcesInfiniteOptions = (options?: Options<ListKbSourcesData>) => {
+    const opts = infiniteQueryOptions<ListKbSourcesResponse, AxiosError<ListKbSourcesError>, InfiniteData<ListKbSourcesResponse>, QueryKey<Options<ListKbSourcesData>>, number | Pick<QueryKey<Options<ListKbSourcesData>>[0], 'body' | 'headers' | 'path' | 'query'>>(
+    // @ts-ignore
+    {
+        queryFn: async ({ pageParam, queryKey, signal }) => {
+            // @ts-ignore
+            const page: Pick<QueryKey<Options<ListKbSourcesData>>[0], 'body' | 'headers' | 'path' | 'query'> = typeof pageParam === 'object' ? pageParam : {
+                query: {
+                    page: pageParam
+                }
+            };
+            const params = createInfiniteParams(queryKey, page);
+            const { data } = await listKbSources({
+                ...options,
+                ...params,
+                signal,
+                throwOnError: true
+            });
+            return data;
+        },
+        queryKey: listKbSourcesInfiniteQueryKey(options)
+    });
+    return opts as Omit<typeof opts, 'initialData'>;
+};
+
+/**
+ * Create
+ */
+export const createKbSourceMutation = (options?: Partial<Options<CreateKbSourceData>>): UseMutationOptions<CreateKbSourceResponse, AxiosError<CreateKbSourceError>, Options<CreateKbSourceData>> => {
+    const mutationOptions: UseMutationOptions<CreateKbSourceResponse, AxiosError<CreateKbSourceError>, Options<CreateKbSourceData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await createKbSource({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Delete
+ */
+export const deleteKbSourceMutation = (options?: Partial<Options<DeleteKbSourceData>>): UseMutationOptions<DeleteKbSourceResponse, AxiosError<DeleteKbSourceError>, Options<DeleteKbSourceData>> => {
+    const mutationOptions: UseMutationOptions<DeleteKbSourceResponse, AxiosError<DeleteKbSourceError>, Options<DeleteKbSourceData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await deleteKbSource({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Update
+ */
+export const updateKbSourceMutation = (options?: Partial<Options<UpdateKbSourceData>>): UseMutationOptions<UpdateKbSourceResponse, AxiosError<UpdateKbSourceError>, Options<UpdateKbSourceData>> => {
+    const mutationOptions: UseMutationOptions<UpdateKbSourceResponse, AxiosError<UpdateKbSourceError>, Options<UpdateKbSourceData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await updateKbSource({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Trigger
+ */
+export const triggerKbSourceCrawlMutation = (options?: Partial<Options<TriggerKbSourceCrawlData>>): UseMutationOptions<TriggerKbSourceCrawlResponse, AxiosError<TriggerKbSourceCrawlError>, Options<TriggerKbSourceCrawlData>> => {
+    const mutationOptions: UseMutationOptions<TriggerKbSourceCrawlResponse, AxiosError<TriggerKbSourceCrawlError>, Options<TriggerKbSourceCrawlData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await triggerKbSourceCrawl({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};

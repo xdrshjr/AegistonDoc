@@ -53,6 +53,37 @@ export type AuditInfo = {
 };
 
 /**
+ * BatchUploadResponse
+ */
+export type BatchUploadResponse = {
+    /**
+     * Deduped Count
+     */
+    deduped_count: number;
+    /**
+     * Documents
+     */
+    documents: Array<KbDocumentInfo>;
+    /**
+     * Errors
+     */
+    errors: Array<string>;
+    /**
+     * Failed Count
+     */
+    failed_count: number;
+    /**
+     * Fetched Count
+     */
+    fetched_count: number;
+    /**
+     * Ingested Count
+     */
+    ingested_count: number;
+    run: KbCrawlRunInfo;
+};
+
+/**
  * Body_importUsersCsv
  */
 export type BodyImportUsersCsv = {
@@ -60,6 +91,25 @@ export type BodyImportUsersCsv = {
      * File
      */
     file: Blob | File;
+};
+
+/**
+ * Body_uploadKbDocuments
+ */
+export type BodyUploadKbDocuments = {
+    doc_type?: DocType;
+    /**
+     * Files
+     */
+    files: Array<Blob | File>;
+    /**
+     * Published Year
+     */
+    published_year?: number | null;
+    /**
+     * Venue
+     */
+    venue?: string;
 };
 
 /**
@@ -74,6 +124,39 @@ export type ChangePasswordRequest = {
      * Old Password
      */
     old_password: string;
+};
+
+/**
+ * CreateKbSource
+ */
+export type CreateKbSource = {
+    /**
+     * Base Url
+     */
+    base_url?: string;
+    /**
+     * Config
+     */
+    config?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Cron Expr
+     */
+    cron_expr?: string | null;
+    /**
+     * Enabled
+     */
+    enabled?: boolean;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Rate Limit Rpm
+     */
+    rate_limit_rpm?: number;
+    source_type: SourceType;
 };
 
 /**
@@ -120,6 +203,8 @@ export type CreateUserKbRole = {
      */
     username: string;
 };
+
+export type DocType = 'paper' | 'datasheet' | 'manual' | 'book' | 'report' | 'standard' | 'other';
 
 /**
  * ErrorInfo
@@ -229,9 +314,210 @@ export type InviteRequestKbRole = {
     preset_role: KbRole;
 };
 
+/**
+ * KbCrawlRunInfo
+ */
+export type KbCrawlRunInfo = {
+    /**
+     * Celery Task Id
+     */
+    celery_task_id: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Deduped Count
+     */
+    deduped_count: number;
+    /**
+     * Error Message
+     */
+    error_message: string | null;
+    /**
+     * Failed Count
+     */
+    failed_count: number;
+    /**
+     * Fetched Count
+     */
+    fetched_count: number;
+    /**
+     * Finished At
+     */
+    finished_at: string | null;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Ingested Count
+     */
+    ingested_count: number;
+    /**
+     * Source Id
+     */
+    source_id: string | null;
+    /**
+     * Started At
+     */
+    started_at: string | null;
+    /**
+     * Stats
+     */
+    stats: {
+        [key: string]: unknown;
+    };
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Trigger Type
+     */
+    trigger_type: string;
+    /**
+     * Triggered By Id
+     */
+    triggered_by_id: string | null;
+};
+
+/**
+ * KbDocumentInfo
+ */
+export type KbDocumentInfo = {
+    /**
+     * Authors
+     */
+    authors: Array<string>;
+    /**
+     * Crawl Run Id
+     */
+    crawl_run_id: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Doc Type
+     */
+    doc_type: string;
+    /**
+     * Doi
+     */
+    doi: string | null;
+    /**
+     * External Id
+     */
+    external_id: string | null;
+    /**
+     * File Name
+     */
+    file_name: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Mime Type
+     */
+    mime_type: string;
+    /**
+     * Parse Status
+     */
+    parse_status: string;
+    /**
+     * Provenance
+     */
+    provenance: {
+        [key: string]: unknown;
+    };
+    /**
+     * Published Year
+     */
+    published_year: number | null;
+    /**
+     * Review Status
+     */
+    review_status: string;
+    /**
+     * Sha256
+     */
+    sha256: string;
+    /**
+     * Source Id
+     */
+    source_id: string | null;
+    /**
+     * Source Url
+     */
+    source_url: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Venue
+     */
+    venue: string;
+};
+
 export type KbRole = 'kb_admin' | 'kb_editor' | 'kb_viewer';
 
 export type KbSlotType = 'embedding' | 'rerank' | 'chat' | 'vl';
+
+/**
+ * KbSourceInfo
+ */
+export type KbSourceInfo = {
+    /**
+     * Base Url
+     */
+    base_url?: string;
+    /**
+     * Config
+     */
+    config?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Created By Id
+     */
+    created_by_id: string | null;
+    /**
+     * Cron Expr
+     */
+    cron_expr?: string | null;
+    /**
+     * Enabled
+     */
+    enabled?: boolean;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Last Run At
+     */
+    last_run_at: string | null;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Rate Limit Rpm
+     */
+    rate_limit_rpm?: number;
+    source_type: SourceType;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
 
 /**
  * LoginRequest
@@ -290,6 +576,48 @@ export type PageInviteInfoKbRole = {
 };
 
 /**
+ * Page[KbCrawlRunInfo]
+ */
+export type PageKbCrawlRunInfo = {
+    /**
+     * Items
+     */
+    items: Array<KbCrawlRunInfo>;
+    /**
+     * Total
+     */
+    total: number;
+};
+
+/**
+ * Page[KbDocumentInfo]
+ */
+export type PageKbDocumentInfo = {
+    /**
+     * Items
+     */
+    items: Array<KbDocumentInfo>;
+    /**
+     * Total
+     */
+    total: number;
+};
+
+/**
+ * Page[KbSourceInfo]
+ */
+export type PageKbSourceInfo = {
+    /**
+     * Items
+     */
+    items: Array<KbSourceInfo>;
+    /**
+     * Total
+     */
+    total: number;
+};
+
+/**
  * Page[ServiceApiKeyInfo]
  */
 export type PageServiceApiKeyInfo = {
@@ -331,6 +659,30 @@ export type PatchUserKbRole = {
     display_name?: string | null;
     status?: Status | null;
     sys_role?: KbRole | null;
+};
+
+/**
+ * PresignedUrl
+ */
+export type PresignedUrl = {
+    /**
+     * Expires At
+     */
+    expires_at: string;
+    /**
+     * Headers
+     */
+    headers?: {
+        [key: string]: string;
+    };
+    /**
+     * Method
+     */
+    method: 'GET' | 'PUT';
+    /**
+     * Url
+     */
+    url: string;
 };
 
 /**
@@ -552,6 +904,8 @@ export type SlotWriteKbSlotType = {
     timeout_seconds?: number;
 };
 
+export type SourceType = 'openalex' | 'arxiv' | 'crossref' | 'aminer' | 'crawlee' | 'batch_upload';
+
 export type Status = 'active' | 'locked' | 'disabled';
 
 /**
@@ -575,6 +929,34 @@ export type TokenResponseKbRole = {
      */
     token_type?: 'bearer';
     user: UserInfoKbRole;
+};
+
+/**
+ * UpdateKbSource
+ */
+export type UpdateKbSource = {
+    /**
+     * Base Url
+     */
+    base_url?: string | null;
+    /**
+     * Config
+     */
+    config?: {
+        [key: string]: unknown;
+    } | null;
+    /**
+     * Cron Expr
+     */
+    cron_expr?: string | null;
+    /**
+     * Enabled
+     */
+    enabled?: boolean | null;
+    /**
+     * Rate Limit Rpm
+     */
+    rate_limit_rpm?: number | null;
 };
 
 /**
@@ -1400,3 +1782,329 @@ export type GetHealthResponses = {
 };
 
 export type GetHealthResponse = GetHealthResponses[keyof GetHealthResponses];
+
+export type ListKbCrawlRunsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Source Id
+         */
+        source_id?: string | null;
+        /**
+         * Status
+         */
+        status?: string | null;
+        /**
+         * Page
+         */
+        page?: number;
+        /**
+         * Page Size
+         */
+        page_size?: number;
+    };
+    url: '/api/v1/kb/crawl-runs';
+};
+
+export type ListKbCrawlRunsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListKbCrawlRunsError = ListKbCrawlRunsErrors[keyof ListKbCrawlRunsErrors];
+
+export type ListKbCrawlRunsResponses = {
+    /**
+     * Successful Response
+     */
+    200: PageKbCrawlRunInfo;
+};
+
+export type ListKbCrawlRunsResponse = ListKbCrawlRunsResponses[keyof ListKbCrawlRunsResponses];
+
+export type RetryKbCrawlRunData = {
+    body?: never;
+    path: {
+        /**
+         * Run Id
+         */
+        run_id: string;
+    };
+    query?: never;
+    url: '/api/v1/kb/crawl-runs/{run_id}/retry';
+};
+
+export type RetryKbCrawlRunErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type RetryKbCrawlRunError = RetryKbCrawlRunErrors[keyof RetryKbCrawlRunErrors];
+
+export type RetryKbCrawlRunResponses = {
+    /**
+     * Successful Response
+     */
+    202: KbCrawlRunInfo;
+};
+
+export type RetryKbCrawlRunResponse = RetryKbCrawlRunResponses[keyof RetryKbCrawlRunResponses];
+
+export type ListKbDocumentsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Q
+         */
+        q?: string | null;
+        /**
+         * Doc Type
+         */
+        doc_type?: DocType | null;
+        /**
+         * Parse Status
+         */
+        parse_status?: string | null;
+        /**
+         * Review Status
+         */
+        review_status?: string | null;
+        /**
+         * Page
+         */
+        page?: number;
+        /**
+         * Page Size
+         */
+        page_size?: number;
+    };
+    url: '/api/v1/kb/documents';
+};
+
+export type ListKbDocumentsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListKbDocumentsError = ListKbDocumentsErrors[keyof ListKbDocumentsErrors];
+
+export type ListKbDocumentsResponses = {
+    /**
+     * Successful Response
+     */
+    200: PageKbDocumentInfo;
+};
+
+export type ListKbDocumentsResponse = ListKbDocumentsResponses[keyof ListKbDocumentsResponses];
+
+export type UploadKbDocumentsData = {
+    body: BodyUploadKbDocuments;
+    path?: never;
+    query?: never;
+    url: '/api/v1/kb/documents/upload';
+};
+
+export type UploadKbDocumentsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UploadKbDocumentsError = UploadKbDocumentsErrors[keyof UploadKbDocumentsErrors];
+
+export type UploadKbDocumentsResponses = {
+    /**
+     * Successful Response
+     */
+    201: BatchUploadResponse;
+};
+
+export type UploadKbDocumentsResponse = UploadKbDocumentsResponses[keyof UploadKbDocumentsResponses];
+
+export type GetKbDocumentDownloadUrlData = {
+    body?: never;
+    path: {
+        /**
+         * Doc Id
+         */
+        doc_id: string;
+    };
+    query?: never;
+    url: '/api/v1/kb/documents/{doc_id}/download-url';
+};
+
+export type GetKbDocumentDownloadUrlErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetKbDocumentDownloadUrlError = GetKbDocumentDownloadUrlErrors[keyof GetKbDocumentDownloadUrlErrors];
+
+export type GetKbDocumentDownloadUrlResponses = {
+    /**
+     * Successful Response
+     */
+    200: PresignedUrl;
+};
+
+export type GetKbDocumentDownloadUrlResponse = GetKbDocumentDownloadUrlResponses[keyof GetKbDocumentDownloadUrlResponses];
+
+export type ListKbSourcesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Page
+         */
+        page?: number;
+        /**
+         * Page Size
+         */
+        page_size?: number;
+    };
+    url: '/api/v1/kb/sources';
+};
+
+export type ListKbSourcesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListKbSourcesError = ListKbSourcesErrors[keyof ListKbSourcesErrors];
+
+export type ListKbSourcesResponses = {
+    /**
+     * Successful Response
+     */
+    200: PageKbSourceInfo;
+};
+
+export type ListKbSourcesResponse = ListKbSourcesResponses[keyof ListKbSourcesResponses];
+
+export type CreateKbSourceData = {
+    body: CreateKbSource;
+    path?: never;
+    query?: never;
+    url: '/api/v1/kb/sources';
+};
+
+export type CreateKbSourceErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateKbSourceError = CreateKbSourceErrors[keyof CreateKbSourceErrors];
+
+export type CreateKbSourceResponses = {
+    /**
+     * Successful Response
+     */
+    201: KbSourceInfo;
+};
+
+export type CreateKbSourceResponse = CreateKbSourceResponses[keyof CreateKbSourceResponses];
+
+export type DeleteKbSourceData = {
+    body?: never;
+    path: {
+        /**
+         * Source Id
+         */
+        source_id: string;
+    };
+    query?: never;
+    url: '/api/v1/kb/sources/{source_id}';
+};
+
+export type DeleteKbSourceErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteKbSourceError = DeleteKbSourceErrors[keyof DeleteKbSourceErrors];
+
+export type DeleteKbSourceResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteKbSourceResponse = DeleteKbSourceResponses[keyof DeleteKbSourceResponses];
+
+export type UpdateKbSourceData = {
+    body: UpdateKbSource;
+    path: {
+        /**
+         * Source Id
+         */
+        source_id: string;
+    };
+    query?: never;
+    url: '/api/v1/kb/sources/{source_id}';
+};
+
+export type UpdateKbSourceErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateKbSourceError = UpdateKbSourceErrors[keyof UpdateKbSourceErrors];
+
+export type UpdateKbSourceResponses = {
+    /**
+     * Successful Response
+     */
+    200: KbSourceInfo;
+};
+
+export type UpdateKbSourceResponse = UpdateKbSourceResponses[keyof UpdateKbSourceResponses];
+
+export type TriggerKbSourceCrawlData = {
+    body?: never;
+    path: {
+        /**
+         * Source Id
+         */
+        source_id: string;
+    };
+    query?: never;
+    url: '/api/v1/kb/sources/{source_id}/trigger';
+};
+
+export type TriggerKbSourceCrawlErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type TriggerKbSourceCrawlError = TriggerKbSourceCrawlErrors[keyof TriggerKbSourceCrawlErrors];
+
+export type TriggerKbSourceCrawlResponses = {
+    /**
+     * Successful Response
+     */
+    202: KbCrawlRunInfo;
+};
+
+export type TriggerKbSourceCrawlResponse = TriggerKbSourceCrawlResponses[keyof TriggerKbSourceCrawlResponses];

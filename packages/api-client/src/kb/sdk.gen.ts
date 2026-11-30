@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { ChangePasswordData, ChangePasswordErrors, ChangePasswordResponses, CreateInviteCodeData, CreateInviteCodeErrors, CreateInviteCodeResponses, CreateServiceApiKeyData, CreateServiceApiKeyErrors, CreateServiceApiKeyResponses, CreateUserData, CreateUserErrors, CreateUserResponses, DeleteModelSlotData, DeleteModelSlotErrors, DeleteModelSlotResponses, GetAuthMeData, GetAuthMeResponses, GetHealthData, GetHealthResponses, ImportUsersCsvData, ImportUsersCsvErrors, ImportUsersCsvResponses, ListAuditLogsData, ListAuditLogsErrors, ListAuditLogsResponses, ListErrorLogsData, ListErrorLogsErrors, ListErrorLogsResponses, ListInviteCodesData, ListInviteCodesErrors, ListInviteCodesResponses, ListModelSlotsData, ListModelSlotsResponses, ListServiceApiKeysData, ListServiceApiKeysErrors, ListServiceApiKeysResponses, ListUsersData, ListUsersErrors, ListUsersResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, PutModelSlotData, PutModelSlotErrors, PutModelSlotResponses, RefreshData, RefreshErrors, RefreshResponses, RegisterByInviteData, RegisterByInviteErrors, RegisterByInviteResponses, ResetPasswordData, ResetPasswordErrors, ResetPasswordResponses, RevokeInviteCodeData, RevokeInviteCodeErrors, RevokeInviteCodeResponses, RevokeServiceApiKeyData, RevokeServiceApiKeyErrors, RevokeServiceApiKeyResponses, RotateServiceApiKeyData, RotateServiceApiKeyErrors, RotateServiceApiKeyResponses, TestModelSlotData, TestModelSlotErrors, TestModelSlotResponses, UpdateUserData, UpdateUserErrors, UpdateUserResponses } from './types.gen';
+import type { ChangePasswordData, ChangePasswordErrors, ChangePasswordResponses, CreateInviteCodeData, CreateInviteCodeErrors, CreateInviteCodeResponses, CreateKbSourceData, CreateKbSourceErrors, CreateKbSourceResponses, CreateServiceApiKeyData, CreateServiceApiKeyErrors, CreateServiceApiKeyResponses, CreateUserData, CreateUserErrors, CreateUserResponses, DeleteKbSourceData, DeleteKbSourceErrors, DeleteKbSourceResponses, DeleteModelSlotData, DeleteModelSlotErrors, DeleteModelSlotResponses, GetAuthMeData, GetAuthMeResponses, GetHealthData, GetHealthResponses, GetKbDocumentDownloadUrlData, GetKbDocumentDownloadUrlErrors, GetKbDocumentDownloadUrlResponses, ImportUsersCsvData, ImportUsersCsvErrors, ImportUsersCsvResponses, ListAuditLogsData, ListAuditLogsErrors, ListAuditLogsResponses, ListErrorLogsData, ListErrorLogsErrors, ListErrorLogsResponses, ListInviteCodesData, ListInviteCodesErrors, ListInviteCodesResponses, ListKbCrawlRunsData, ListKbCrawlRunsErrors, ListKbCrawlRunsResponses, ListKbDocumentsData, ListKbDocumentsErrors, ListKbDocumentsResponses, ListKbSourcesData, ListKbSourcesErrors, ListKbSourcesResponses, ListModelSlotsData, ListModelSlotsResponses, ListServiceApiKeysData, ListServiceApiKeysErrors, ListServiceApiKeysResponses, ListUsersData, ListUsersErrors, ListUsersResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, PutModelSlotData, PutModelSlotErrors, PutModelSlotResponses, RefreshData, RefreshErrors, RefreshResponses, RegisterByInviteData, RegisterByInviteErrors, RegisterByInviteResponses, ResetPasswordData, ResetPasswordErrors, ResetPasswordResponses, RetryKbCrawlRunData, RetryKbCrawlRunErrors, RetryKbCrawlRunResponses, RevokeInviteCodeData, RevokeInviteCodeErrors, RevokeInviteCodeResponses, RevokeServiceApiKeyData, RevokeServiceApiKeyErrors, RevokeServiceApiKeyResponses, RotateServiceApiKeyData, RotateServiceApiKeyErrors, RotateServiceApiKeyResponses, TestModelSlotData, TestModelSlotErrors, TestModelSlotResponses, TriggerKbSourceCrawlData, TriggerKbSourceCrawlErrors, TriggerKbSourceCrawlResponses, UpdateKbSourceData, UpdateKbSourceErrors, UpdateKbSourceResponses, UpdateUserData, UpdateUserErrors, UpdateUserResponses, UploadKbDocumentsData, UploadKbDocumentsErrors, UploadKbDocumentsResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -298,5 +298,117 @@ export const registerByInvite = <ThrowOnError extends boolean = false>(options: 
 export const getHealth = <ThrowOnError extends boolean = false>(options?: Options<GetHealthData, ThrowOnError>): RequestResult<GetHealthResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetHealthResponses, unknown, ThrowOnError>({
     responseType: 'json',
     url: '/api/v1/healthz',
+    ...options
+});
+
+/**
+ * Runs
+ */
+export const listKbCrawlRuns = <ThrowOnError extends boolean = false>(options?: Options<ListKbCrawlRunsData, ThrowOnError>): RequestResult<ListKbCrawlRunsResponses, ListKbCrawlRunsErrors, ThrowOnError> => (options?.client ?? client).get<ListKbCrawlRunsResponses, ListKbCrawlRunsErrors, ThrowOnError>({
+    responseType: 'json',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/kb/crawl-runs',
+    ...options
+});
+
+/**
+ * Retry
+ */
+export const retryKbCrawlRun = <ThrowOnError extends boolean = false>(options: Options<RetryKbCrawlRunData, ThrowOnError>): RequestResult<RetryKbCrawlRunResponses, RetryKbCrawlRunErrors, ThrowOnError> => (options.client ?? client).post<RetryKbCrawlRunResponses, RetryKbCrawlRunErrors, ThrowOnError>({
+    responseType: 'json',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/kb/crawl-runs/{run_id}/retry',
+    ...options
+});
+
+/**
+ * Documents
+ */
+export const listKbDocuments = <ThrowOnError extends boolean = false>(options?: Options<ListKbDocumentsData, ThrowOnError>): RequestResult<ListKbDocumentsResponses, ListKbDocumentsErrors, ThrowOnError> => (options?.client ?? client).get<ListKbDocumentsResponses, ListKbDocumentsErrors, ThrowOnError>({
+    responseType: 'json',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/kb/documents',
+    ...options
+});
+
+/**
+ * Upload
+ */
+export const uploadKbDocuments = <ThrowOnError extends boolean = false>(options: Options<UploadKbDocumentsData, ThrowOnError>): RequestResult<UploadKbDocumentsResponses, UploadKbDocumentsErrors, ThrowOnError> => (options.client ?? client).post<UploadKbDocumentsResponses, UploadKbDocumentsErrors, ThrowOnError>({
+    ...formDataBodySerializer,
+    responseType: 'json',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/kb/documents/upload',
+    ...options,
+    headers: {
+        'Content-Type': null,
+        ...options.headers
+    }
+});
+
+/**
+ * Download
+ */
+export const getKbDocumentDownloadUrl = <ThrowOnError extends boolean = false>(options: Options<GetKbDocumentDownloadUrlData, ThrowOnError>): RequestResult<GetKbDocumentDownloadUrlResponses, GetKbDocumentDownloadUrlErrors, ThrowOnError> => (options.client ?? client).get<GetKbDocumentDownloadUrlResponses, GetKbDocumentDownloadUrlErrors, ThrowOnError>({
+    responseType: 'json',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/kb/documents/{doc_id}/download-url',
+    ...options
+});
+
+/**
+ * Sources
+ */
+export const listKbSources = <ThrowOnError extends boolean = false>(options?: Options<ListKbSourcesData, ThrowOnError>): RequestResult<ListKbSourcesResponses, ListKbSourcesErrors, ThrowOnError> => (options?.client ?? client).get<ListKbSourcesResponses, ListKbSourcesErrors, ThrowOnError>({
+    responseType: 'json',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/kb/sources',
+    ...options
+});
+
+/**
+ * Create
+ */
+export const createKbSource = <ThrowOnError extends boolean = false>(options: Options<CreateKbSourceData, ThrowOnError>): RequestResult<CreateKbSourceResponses, CreateKbSourceErrors, ThrowOnError> => (options.client ?? client).post<CreateKbSourceResponses, CreateKbSourceErrors, ThrowOnError>({
+    responseType: 'json',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/kb/sources',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete
+ */
+export const deleteKbSource = <ThrowOnError extends boolean = false>(options: Options<DeleteKbSourceData, ThrowOnError>): RequestResult<DeleteKbSourceResponses, DeleteKbSourceErrors, ThrowOnError> => (options.client ?? client).delete<DeleteKbSourceResponses, DeleteKbSourceErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/kb/sources/{source_id}',
+    ...options
+});
+
+/**
+ * Update
+ */
+export const updateKbSource = <ThrowOnError extends boolean = false>(options: Options<UpdateKbSourceData, ThrowOnError>): RequestResult<UpdateKbSourceResponses, UpdateKbSourceErrors, ThrowOnError> => (options.client ?? client).patch<UpdateKbSourceResponses, UpdateKbSourceErrors, ThrowOnError>({
+    responseType: 'json',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/kb/sources/{source_id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Trigger
+ */
+export const triggerKbSourceCrawl = <ThrowOnError extends boolean = false>(options: Options<TriggerKbSourceCrawlData, ThrowOnError>): RequestResult<TriggerKbSourceCrawlResponses, TriggerKbSourceCrawlErrors, ThrowOnError> => (options.client ?? client).post<TriggerKbSourceCrawlResponses, TriggerKbSourceCrawlErrors, ThrowOnError>({
+    responseType: 'json',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/kb/sources/{source_id}/trigger',
     ...options
 });
