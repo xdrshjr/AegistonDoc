@@ -7,6 +7,7 @@ import { client as kbClient } from "@workspace/api-client/kb/client"
 import { AuthProvider } from "@workspace/ui/auth"
 import { ThemeProvider } from "@workspace/ui/components/theme-provider"
 import "@workspace/ui/globals.css"
+import "katex/dist/katex.min.css"
 import { App } from "./App"
 const store = createAuthStore()
 const auth = setupApiClient(kbClient, store)

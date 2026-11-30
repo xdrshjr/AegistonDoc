@@ -64,6 +64,19 @@ export function errorText(error: unknown): string {
     LAST_OWNER: "需要保留至少一位空间所有者",
     ALREADY_MEMBER: "该成员已在空间内",
     INVALID_CSV: "CSV 文件格式无效",
+    KB_SOURCE_NAME_EXISTS: "该采集源名称已存在",
+    KB_SOURCE_NOT_FOUND: "采集源不存在",
+    KB_GLOSSARY_TERM_EXISTS: "该规范词已存在",
+    KB_DOCUMENT_NOT_FOUND: "文献不存在",
+    INVALID_ZIP: "无法读取 ZIP 压缩包",
+    INVALID_ZIP_PATH: "ZIP 包含不安全的文件路径",
+    INVALID_PDF: "PDF 文件格式无效",
+    UPLOAD_TOO_LARGE: "上传文件数量或大小超出限制",
+    NO_SUPPORTED_FILES: "没有找到支持的 PDF、Markdown 或文本文件",
+    KB_DOCUMENT_PARSING: "文献正在解析，请稍后重试",
+    KB_PARSE_DISPATCH_FAILED: "无法派发文献解析任务",
+    CRAWL_RUN_NOT_RETRYABLE: "当前采集任务无法重跑",
+    CRAWL_DISPATCH_FAILED: "无法派发采集任务",
   }
   const detail = payload.message ?? payload.detail
   const message = Array.isArray(detail)
@@ -72,6 +85,20 @@ export function errorText(error: unknown): string {
       ? detail
       : undefined
   if (typeof code === "string") return [code, known[code], message].filter(Boolean).join(" · ")
+  const issues = record(error).issues
+  if (Array.isArray(issues) && issues.length > 0) {
+    const formatted = issues
+      .map((issue) => {
+        const item = record(issue)
+        const path = Array.isArray(item.path) ? item.path.join(".") : ""
+        return [path, typeof item.message === "string" ? item.message : ""]
+          .filter(Boolean)
+          .join(" ")
+      })
+      .filter(Boolean)
+      .join(" · ")
+    if (formatted) return formatted
+  }
   return message ?? (error instanceof Error ? error.message : "请求失败，请重试")
 }
 export function Feedback({ error }: { error: unknown }) {

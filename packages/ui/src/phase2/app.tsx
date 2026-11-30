@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react"
+import { Fragment, useEffect, useState, type ComponentType, type ReactNode } from "react"
+import type { AuthUser } from "@workspace/api-client/auth"
 import { Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from "react-router"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { PermissionGate, ProtectedRoute, SysRoleGuard, useAuthClient } from "../auth"
@@ -8,6 +9,7 @@ import {
   SidebarHeader,
   SidebarInset,
   SidebarFooter,
+  SidebarGroup,
   SidebarGroupLabel,
   SidebarNav,
   WorkbenchTopbar,
@@ -36,7 +38,17 @@ import {
   useLogout,
   type Domain,
 } from "./common"
-function Shell() {
+export type WorkbenchNavItem = {
+  path: string
+  label: string
+  group?: "workspace" | "admin"
+  icon: ComponentType<{ size?: number; className?: string }>
+  allowSysRoles?: readonly AuthUser["sys_role"][]
+}
+
+export type WorkbenchExtraRoute = WorkbenchNavItem & { element: ReactNode }
+
+function Shell({ extraRoutes }: { extraRoutes: readonly WorkbenchExtraRoute[] }) {
   const { domain, options, sdk, store } = useDomain(),
     user = store((s) => s.user),
     version = store((s) => s.sessionVersion),
@@ -78,17 +90,39 @@ function Shell() {
   const spaces = user?.workspaces ?? [],
     space = spaces.find((w) => w.id === wsId),
     admin = user?.sys_role === (domain === "collab" ? "sys_admin" : "kb_admin")
-  const routes = [
+  const routes: WorkbenchNavItem[] = [
     {
       path: "/",
       label: domain === "collab" ? "协同工作台" : "知识库工作台",
       icon: domain === "collab" ? Icons.Doc : Icons.Graph,
     },
-    ...(admin ? [{ path: "/admin/users", label: "成员账号与受控邀请码", icon: Icons.Users }] : []),
-    ...(admin || user?.sys_role === "auditor"
-      ? [{ path: "/admin/models", label: "ModelHub 路由与合规审计", icon: Icons.Cpu }]
-      : []),
+    ...extraRoutes.filter(
+      (r) => !r.allowSysRoles || (user && r.allowSysRoles.includes(user.sys_role)),
+    ),
   ]
+  if (admin)
+    routes.push({
+      path: "/admin/users",
+      label: "成员账号与受控邀请码",
+      icon: Icons.Users,
+      group: "admin",
+    })
+  if (admin || user?.sys_role === "auditor")
+    routes.push({
+      path: "/admin/models",
+      label: "ModelHub 路由与合规审计",
+      icon: Icons.Cpu,
+      group: "admin",
+    })
+  const groups = extraRoutes.length
+    ? [
+        { label: "工作台", items: routes.filter((r) => r.group !== "admin") },
+        { label: "系统治理", items: routes.filter((r) => r.group === "admin") },
+      ]
+    : [{ label: "工作台", items: routes }]
+  const NavGroup = extraRoutes.length ? SidebarGroup : Fragment
+  const current = routes.find((r) => r.path === location.pathname)
+  const workspaceRoute = current && current.group !== "admin"
   const brand = (
     <>
       <AppBrandBadge>{domain === "collab" ? "C" : "K"}</AppBrandBadge>
@@ -134,19 +168,25 @@ function Shell() {
           )}
         </SidebarHeader>
         <SidebarNav>
-          {!collapsed && <SidebarGroupLabel>工作台</SidebarGroupLabel>}
-          {routes.map((r) => (
-            <NavLink
-              end
-              key={r.path}
-              to={r.path}
-              title={r.label}
-              className="flex h-7 items-center gap-2 rounded-[6px] px-2 text-[12.5px] font-medium text-muted-foreground hover:bg-accent aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-foreground"
-            >
-              <r.icon />
-              {!collapsed && r.label}
-            </NavLink>
-          ))}
+          {groups
+            .filter((g) => g.items.length)
+            .map((g) => (
+              <NavGroup key={g.label}>
+                {!collapsed && <SidebarGroupLabel>{g.label}</SidebarGroupLabel>}
+                {g.items.map((r) => (
+                  <NavLink
+                    end
+                    key={r.path}
+                    to={r.path}
+                    title={r.label}
+                    className="flex h-7 items-center gap-2 rounded-[6px] px-2 text-[12.5px] font-medium text-muted-foreground hover:bg-accent aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-foreground"
+                  >
+                    <r.icon />
+                    {!collapsed && r.label}
+                  </NavLink>
+                ))}
+              </NavGroup>
+            ))}
         </SidebarNav>
         <SidebarFooter>
           <AvatarCircle text={user?.display_name.slice(0, 2) ?? ""} />
@@ -173,13 +213,9 @@ function Shell() {
             >
               <Icons.Sidebar />
             </Action>
-            <span className="text-muted-foreground">
-              {location.pathname === "/" ? "工作台" : "系统治理"}
-            </span>
+            <span className="text-muted-foreground">{workspaceRoute ? "工作台" : "系统治理"}</span>
             <Icons.ChevronRight />
-            <h1 className="font-medium">
-              {routes.find((r) => r.path === location.pathname)?.label ?? "权限检查"}
-            </h1>
+            <h1 className="font-medium">{current?.label ?? "权限检查"}</h1>
           </div>
           <Action variant="surface" onClick={() => command(true)}>
             <Icons.Search />
@@ -233,7 +269,15 @@ function Shell() {
     </SidebarLayout>
   )
 }
-export function WorkbenchApp({ domain }: { domain: Domain }) {
+export function WorkbenchApp({
+  domain,
+  extraRoutes = [],
+  homeExtra,
+}: {
+  domain: Domain
+  extraRoutes?: readonly WorkbenchExtraRoute[]
+  homeExtra?: ReactNode
+}) {
   const { store } = useAuthClient()
   const cache = useQueryClient()
   useEffect(
@@ -250,8 +294,16 @@ export function WorkbenchApp({ domain }: { domain: Domain }) {
         <Route path="/login" element={<LoginPage />} />
         <Route element={<ProtectedRoute />}>
           <Route path="/force-change-password" element={<ChangePage />} />
-          <Route element={<Shell />}>
-            <Route index element={<Home />} />
+          <Route element={<Shell extraRoutes={extraRoutes} />}>
+            <Route
+              index
+              element={
+                <>
+                  <Home />
+                  {homeExtra}
+                </>
+              }
+            />
             <Route element={<SysRoleGuard allow={[admin]} />}>
               <Route path="/admin/users" element={<UsersPage />} />
             </Route>
@@ -264,6 +316,19 @@ export function WorkbenchApp({ domain }: { domain: Domain }) {
             >
               <Route path="/admin/models" element={<ModelsPage />} />
             </Route>
+            {extraRoutes.map(({ path, element, allowSysRoles }) => (
+              <Route
+                key={path}
+                path={path}
+                element={
+                  allowSysRoles ? (
+                    <SysRoleGuard allow={allowSysRoles}>{element}</SysRoleGuard>
+                  ) : (
+                    element
+                  )
+                }
+              />
+            ))}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Route>

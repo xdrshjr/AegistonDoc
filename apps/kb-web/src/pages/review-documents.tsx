@@ -1,0 +1,319 @@
+import { useEffect, useRef, useState } from "react"
+import { Link, useSearchParams } from "react-router"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
+import {
+  getKbDocumentDetail,
+  getKbDocumentDownloadUrl,
+  listKbDocuments,
+  reviewKbDocument,
+  triggerKbDocumentParse,
+  type DocType,
+} from "@workspace/api-client/kb"
+import { zDocType, zReviewDocument, zReviewStatus } from "@workspace/api-client/kb/zod"
+import { Icons } from "@workspace/ui/components/icons"
+import { Input } from "@workspace/ui/components/input"
+import { ListGroupHeader, MetricStrip, TableCell, TableRow } from "@workspace/ui/components/table"
+import { Textarea } from "@workspace/ui/components/textarea"
+import {
+  Action,
+  Chip,
+  Feedback,
+  Field,
+  PageControls,
+  QueryStatus,
+  useAction,
+} from "@workspace/ui/phase2/common"
+import { Filter, FormDialog, KbTable, Metric, ReviewWrite, Status } from "../components/kb-controls"
+import { fieldText, numeric, pageSize, storageUrl, useKbOptions } from "../lib/kb-api"
+import { Chunks } from "./review-chunks"
+
+const parseStatuses = ["pending", "parsing", "parsed", "failed"]
+type Decision = "approved" | "rejected"
+
+function DocumentDetail({ id }: { id: string }) {
+  const options = useKbOptions()
+  const cache = useQueryClient()
+  const action = useAction()
+  const [taskId, setTaskId] = useState<string>()
+  const [download, setDownload] = useState<string>()
+  const [decision, setDecision] = useState<Decision>()
+  const previousStatus = useRef<string>(undefined)
+  const scope = { ...options, path: { doc_id: id } }
+  const doc = useQuery({
+    queryKey: ["kb", "documents", "detail", id],
+    queryFn: async ({ signal }) => (await getKbDocumentDetail({ ...scope, signal })).data,
+    refetchInterval: ({ state }) => {
+      const status = state.data?.parse_status
+      return status === "parsing" || (taskId && status === "pending") ? 3000 : false
+    },
+  })
+  const status = doc.data?.parse_status
+  useEffect(() => {
+    const previous = previousStatus.current
+    previousStatus.current = status
+    if (
+      (previous === "pending" || previous === "parsing") &&
+      (status === "parsed" || status === "failed")
+    ) {
+      void cache.invalidateQueries({ queryKey: ["kb", "documents", "list"] })
+      void cache.invalidateQueries({ queryKey: ["kb", "documents", "chunks", id] })
+    }
+  }, [cache, id, status])
+  const refresh = () => cache.invalidateQueries({ queryKey: ["kb", "documents"] })
+  const data = doc.data
+  if (!data) return <QueryStatus pending={doc.isPending} error={doc.error} />
+  return (
+    <section aria-label="文献详情" className="min-w-0">
+      <ListGroupHeader>
+        <Icons.Doc />
+        <h2 className="min-w-0 truncate font-serif" title={data.title}>
+          {data.title}
+        </h2>
+        <span className="ml-auto shrink-0">
+          <Status value={data.parse_status} />
+        </span>
+      </ListGroupHeader>
+      <QueryStatus pending={false} error={doc.error} />
+      {(data.authors.length > 0 || data.venue || data.published_year) && (
+        <p className="border-b border-[var(--line-subtle)] px-5 py-2 font-serif text-muted-foreground">
+          {[data.authors.join("、"), data.venue].filter(Boolean).join(" · ")}
+          {data.published_year && <span className={numeric}> {data.published_year}</span>}
+        </p>
+      )}
+      <MetricStrip className="auto-cols-[minmax(8rem,1fr)] overflow-x-auto">
+        <Metric label="切片">{data.chunk_count}</Metric>
+        <Metric label="三元组">{data.triple_count}</Metric>
+        <Metric label="未裁决冲突">{data.open_conflict_count}</Metric>
+        <Metric label="页数">{data.page_count}</Metric>
+        <Metric label="SHA-256">
+          <span className={numeric} title={data.sha256}>
+            {data.sha256.slice(0, 12)}…
+          </span>
+        </Metric>
+      </MetricStrip>
+      <div className="flex flex-wrap items-center gap-2 border-b border-[var(--line-subtle)] px-5 py-2">
+        <Action
+          disabled={action.busy}
+          onClick={() =>
+            void action.run(async () => {
+              setDownload(undefined)
+              const { data: url } = await getKbDocumentDownloadUrl(scope)
+              const href = storageUrl(url.url)
+              setDownload(href)
+              window.open(href, "_blank", "noopener,noreferrer")
+            })
+          }
+        >
+          <Icons.Download /> 下载原文
+        </Action>
+        {download && (
+          <a
+            href={download}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-primary hover:underline"
+          >
+            打开原文链接
+          </a>
+        )}
+        <ReviewWrite>
+          <Action
+            variant="surface"
+            disabled={
+              action.busy ||
+              data.parse_status === "parsing" ||
+              (!!taskId && data.parse_status === "pending")
+            }
+            onClick={() =>
+              void action.run(async () => {
+                const { data: dispatch } = await triggerKbDocumentParse(scope)
+                setTaskId(dispatch.celery_task_id)
+                await refresh()
+              })
+            }
+          >
+            触发解析
+          </Action>
+          <Action disabled={action.busy} onClick={() => setDecision("approved")}>
+            审核通过
+          </Action>
+          <Action disabled={action.busy} onClick={() => setDecision("rejected")}>
+            驳回
+          </Action>
+        </ReviewWrite>
+        <Status value={data.review_status} />
+        <Action className="ml-auto" disabled={doc.isFetching} onClick={() => void refresh()}>
+          <Icons.Refresh /> 刷新文献
+        </Action>
+      </div>
+      {taskId && (
+        <p role="status" className="px-5 py-2 text-muted-foreground">
+          已派发解析任务 <span className={numeric}>{taskId}</span>
+        </p>
+      )}
+      <Feedback error={action.error} />
+      {decision && (
+        <ReviewWrite>
+          <FormDialog
+            title={decision === "approved" ? "审核通过文献" : "驳回文献"}
+            submit="确认审核"
+            close={() => setDecision(undefined)}
+            save={async (fields) => {
+              const body = zReviewDocument.parse({
+                review_status: decision,
+                change_reason: fieldText(fields, "change_reason").trim(),
+              })
+              await reviewKbDocument({ ...scope, body })
+              await refresh()
+            }}
+          >
+            <Field label="变更原因">
+              <Textarea name="change_reason" maxLength={256} />
+            </Field>
+          </FormDialog>
+        </ReviewWrite>
+      )}
+      <Chunks documentId={id} />
+    </section>
+  )
+}
+
+export function Documents() {
+  const options = useKbOptions()
+  const [params, setParams] = useSearchParams()
+  const selected = params.get("document")
+  const [q, setSearch] = useState("")
+  const [type, setType] = useState<DocType>()
+  const [parseStatus, setParseStatus] = useState<string>()
+  const [reviewStatus, setReviewStatus] = useState<string>()
+  const [page, setPage] = useState(1)
+  const query = {
+    q: q.trim() || undefined,
+    doc_type: type,
+    parse_status: parseStatus,
+    review_status: reviewStatus,
+    page,
+    page_size: pageSize,
+  }
+  const documents = useQuery({
+    queryKey: ["kb", "documents", "list", query],
+    queryFn: async ({ signal }) => (await listKbDocuments({ ...options, signal, query })).data,
+  })
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-2 border-b border-[var(--line-subtle)] px-5 py-2">
+        <Input
+          aria-label="PGroonga 文献关键词"
+          placeholder="搜索文献关键词（PGroonga）"
+          className="w-60"
+          type="search"
+          value={q}
+          onChange={(event) => {
+            setSearch(event.target.value)
+            setPage(1)
+          }}
+        />
+        <Filter
+          label="文献类型"
+          items={zDocType.options}
+          value={type}
+          change={(value) => {
+            setType(value)
+            setPage(1)
+          }}
+        />
+        <Filter
+          label="解析状态"
+          items={parseStatuses}
+          value={parseStatus}
+          change={(value) => {
+            setParseStatus(value)
+            setPage(1)
+          }}
+        />
+        <Filter
+          label="文献审核状态"
+          items={zReviewStatus.options}
+          value={reviewStatus}
+          change={(value) => {
+            setReviewStatus(value)
+            setPage(1)
+          }}
+        />
+      </div>
+      <div className={selected ? "grid xl:grid-cols-[minmax(22rem,2fr)_minmax(0,3fr)]" : ""}>
+        <section
+          aria-label="文献列表"
+          className={
+            selected ? "min-w-0 border-b border-border xl:border-r xl:border-b-0" : "min-w-0"
+          }
+        >
+          <ListGroupHeader>
+            文献列表 <span className={numeric}>{documents.data?.total}</span>
+          </ListGroupHeader>
+          <QueryStatus
+            pending={documents.isPending}
+            error={documents.error}
+            empty={documents.data?.items.length === 0}
+          />
+          {!!documents.data?.items.length && (
+            <KbTable label="文献" columns={["标题", "类型", "刊物与年份", "解析", "审核"]}>
+              {documents.data.items.map((doc) => {
+                const search = new URLSearchParams(params)
+                search.set("document", doc.id)
+                return (
+                  <TableRow
+                    key={doc.id}
+                    className={selected === doc.id ? "bg-[var(--bg-subtle)]" : undefined}
+                  >
+                    <TableCell>
+                      <Link
+                        to={{ search: search.toString() }}
+                        aria-current={selected === doc.id ? "true" : undefined}
+                        className="font-medium hover:text-primary aria-[current=true]:text-primary"
+                      >
+                        {doc.title}
+                      </Link>
+                    </TableCell>
+                    <TableCell>
+                      <Chip dot="muted">{doc.doc_type}</Chip>
+                    </TableCell>
+                    <TableCell>
+                      <span className="font-serif">{doc.venue || "—"}</span>{" "}
+                      <span className={numeric}>{doc.published_year}</span>
+                    </TableCell>
+                    <TableCell>
+                      <Status value={doc.parse_status} />
+                    </TableCell>
+                    <TableCell>
+                      <Status value={doc.review_status} />
+                    </TableCell>
+                  </TableRow>
+                )
+              })}
+            </KbTable>
+          )}
+          <PageControls page={page} total={documents.data?.total ?? 0} change={setPage} />
+        </section>
+        {selected && (
+          <div className="min-w-0">
+            <div className="flex justify-end border-b border-[var(--line-subtle)] px-5 py-1">
+              <Action
+                onClick={() =>
+                  setParams((current) => {
+                    const next = new URLSearchParams(current)
+                    next.delete("document")
+                    return next
+                  })
+                }
+              >
+                关闭文献详情
+              </Action>
+            </div>
+            <DocumentDetail key={selected} id={selected} />
+          </div>
+        )}
+      </div>
+    </>
+  )
+}

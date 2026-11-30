@@ -1,0 +1,555 @@
+// @vitest-environment jsdom
+import { expect, it } from "vitest"
+import { fireEvent, screen, waitFor, within } from "@testing-library/react"
+import type {
+  KbConflictInfo,
+  KbCrawlRunInfo,
+  KbDocumentChunkInfo,
+  KbDocumentDetail,
+  KbGlossaryTermInfo,
+  KbSourceInfo,
+  KbTripleInfo,
+} from "@workspace/api-client/kb"
+import {
+  click,
+  empty,
+  fill,
+  mount,
+  session,
+  tab,
+  type Call,
+  type Handler,
+} from "../../../packages/ui/test/workbench-harness"
+import { App } from "../src/App"
+import { storageUrl } from "../src/lib/kb-api"
+
+const at = "2026-11-30T08:00:00Z"
+const sourceId = "00000000-0000-4000-8000-000000000001"
+const runId = "00000000-0000-4000-8000-000000000002"
+const docId = "00000000-0000-4000-8000-000000000003"
+const chunkId = "00000000-0000-4000-8000-000000000004"
+const figureId = "00000000-0000-4000-8000-000000000005"
+const tripleId = "00000000-0000-4000-8000-000000000006"
+const termId = "00000000-0000-4000-8000-000000000007"
+const conflictId = "00000000-0000-4000-8000-000000000008"
+const tableId = "00000000-0000-4000-8000-000000000009"
+const documentPath = "kb/documents/" + docId
+const chunkPath = "kb/chunks/" + chunkId
+const triplePath = "kb/triples/" + tripleId
+const resolvePath = "kb/conflicts/" + conflictId + "/resolve"
+
+const source: KbSourceInfo = {
+  id: sourceId,
+  name: "Crossref Signal",
+  source_type: "crossref",
+  base_url: "https://example.test",
+  cron_expr: "0 3 * * *",
+  rate_limit_rpm: 30,
+  config: {},
+  enabled: true,
+  created_by_id: null,
+  last_run_at: at,
+  created_at: at,
+  updated_at: at,
+}
+const run: KbCrawlRunInfo = {
+  id: runId,
+  source_id: sourceId,
+  status: "failed",
+  trigger_type: "scheduled",
+  celery_task_id: "celery-crossref-44",
+  error_message: "上游请求超时",
+  stats: {},
+  triggered_by_id: null,
+  started_at: at,
+  finished_at: at,
+  created_at: at,
+  fetched_count: 5,
+  ingested_count: 2,
+  deduped_count: 1,
+  failed_count: 2,
+}
+const document: KbDocumentDetail = {
+  id: docId,
+  title: "接收机信噪比研究",
+  doc_type: "paper",
+  authors: ["陈砚"],
+  venue: "Signal Processing",
+  published_year: 2026,
+  doi: null,
+  external_id: null,
+  source_url: "",
+  source_id: sourceId,
+  crawl_run_id: runId,
+  file_name: "receiver.pdf",
+  mime_type: "application/pdf",
+  sha256: "abcdef1234567890",
+  parse_status: "parsed",
+  review_status: "pending",
+  page_count: 3,
+  chunk_count: 3,
+  triple_count: 1,
+  open_conflict_count: 1,
+  version: 1,
+  provenance: {},
+  created_at: at,
+  updated_at: at,
+}
+const formula: KbDocumentChunkInfo = {
+  id: chunkId,
+  document_id: docId,
+  chunk_index: 0,
+  content_type: "formula",
+  section_path: "2. 噪声模型",
+  content: "信噪比公式",
+  latex_content: "$$x^2 + y^2$$",
+  structured_data: {},
+  page_no: 3,
+  bbox: [25, 90, 490, 140],
+  figure_oss_key: null,
+  has_embedding: true,
+  embedding_model: "bge-m3",
+  version: 1,
+}
+const table: KbDocumentChunkInfo = {
+  ...formula,
+  id: tableId,
+  chunk_index: 1,
+  content_type: "table",
+  page_no: 2,
+  latex_content: null,
+  structured_data: {
+    headers: ["参数", "观测值"],
+    rows: [["信噪比", "18.5 dB"]],
+    continued_pages: [2, 3],
+  },
+}
+const figure: KbDocumentChunkInfo = {
+  ...formula,
+  id: figureId,
+  chunk_index: 2,
+  content_type: "figure",
+  latex_content: null,
+  bbox: [25, 150, 490, 275],
+  figure_oss_key: "kb/figures/receiver.png",
+  structured_data: {
+    vl_summary: { title: "接收链路", chart_type: "框图", summary: "框图包含滤波器" },
+  },
+}
+const triple: KbTripleInfo = {
+  id: tripleId,
+  subject_name: "接收机",
+  subject_type: "Device",
+  predicate: "ACHIEVES",
+  object_name: "信噪比",
+  object_type: "Metric",
+  metric_value: "18.5",
+  metric_unit: "dB",
+  condition: "25 °C",
+  confidence: 0.94,
+  document_id: docId,
+  chunk_id: chunkId,
+  page_no: 3,
+  bbox: [25, 90, 490, 140],
+  age_edge_id: null,
+  review_status: "pending",
+  reviewed_by_id: null,
+  version: 1,
+}
+const term: KbGlossaryTermInfo = {
+  id: termId,
+  canonical_name: "信噪比",
+  aliases: ["SNR", "Signal-to-Noise Ratio"],
+  category: "metric",
+  unit: "dB",
+  description: "信号与噪声的比率",
+  review_status: "approved",
+  updated_by_id: null,
+}
+const conflict: KbConflictInfo = {
+  id: conflictId,
+  subject_name: "接收机",
+  predicate: "ACHIEVES",
+  metric_key: "receiver.snr",
+  triple_a_id: tripleId,
+  triple_b_id: tripleId,
+  value_a: "18.5 dB",
+  value_b: "21.0 dB",
+  severity: "high",
+  resolution_status: "open",
+  resolution_note: "",
+  resolved_by_id: null,
+  resolved_at: null,
+}
+
+function asRole(
+  role: "kb_admin" | "kb_editor" | "kb_viewer",
+  path: string,
+  handle: Handler = () => empty,
+) {
+  const initial = session(role)
+  return mount(
+    <App />,
+    "kb",
+    path,
+    (call) => (call.path === "auth/me" ? initial.user : handle(call)),
+    initial,
+  )
+}
+
+function page<T>(...items: T[]) {
+  return { items, total: items.length }
+}
+
+function crawlAdminRequest(call: Call) {
+  return call.path.startsWith("kb/sources") || call.path.startsWith("kb/crawl-runs")
+}
+
+function request(calls: Call[], method: string, path: string) {
+  return calls.find((call) => call.method === method && call.path === path)
+}
+
+function absentButtons(...names: string[]) {
+  for (const name of names) expect(screen.queryByRole("button", { name })).toBeNull()
+}
+
+function reviewHandler(): Handler {
+  let doc = { ...document }
+  let chunk = { ...formula }
+  let currentTriple = { ...triple }
+  let terms = [term]
+  let currentConflict = { ...conflict }
+  return ({ method, path, body }) => {
+    if (path === documentPath + "/parse") {
+      doc = { ...doc, parse_status: "parsing" }
+      return { document_id: docId, celery_task_id: "parse-345" }
+    }
+    if (path === documentPath + "/review") {
+      doc = { ...doc, ...(body as { review_status: string }) }
+      return doc
+    }
+    if (path === chunkPath && method === "patch") {
+      chunk = { ...chunk, ...(body as Pick<KbDocumentChunkInfo, "latex_content">), version: 2 }
+      return chunk
+    }
+    if (path === triplePath && method === "patch") {
+      currentTriple = {
+        ...currentTriple,
+        ...(body as Pick<KbTripleInfo, "review_status">),
+        age_edge_id: "age-22",
+      }
+      return currentTriple
+    }
+    if (path === "kb/glossary" && method === "post") {
+      const added = { ...term, ...(body as Partial<KbGlossaryTermInfo>), id: "term-created" }
+      terms = [...terms, added]
+      return added
+    }
+    if (path === resolvePath) {
+      currentConflict = {
+        ...currentConflict,
+        ...(body as Pick<KbConflictInfo, "resolution_status" | "resolution_note">),
+      }
+      return currentConflict
+    }
+    if (path === "kb/documents") return page(doc)
+    if (path === documentPath) return doc
+    if (path === documentPath + "/chunks") return page(chunk, table, figure)
+    if (path === documentPath + "/download-url")
+      return { url: "/api/v1/storage/signed/kb%2Fdocs%2Freceiver.pdf?exp=9999999999&sig=test" }
+    if (path === "kb/chunks/" + figureId + "/figure-url")
+      return { url: "/api/v1/storage/signed/kb%2Ffigures%2Freceiver.png?exp=9999999999&sig=test" }
+    if (path === "kb/versions")
+      return page({
+        id: "version-1",
+        version_no: 1,
+        created_at: at,
+        change_reason: "初始抽取",
+        snapshot: { latex_content: formula.latex_content },
+      })
+    if (path === "kb/triples") return page(currentTriple)
+    if (path === "kb/glossary") return page(...terms)
+    if (path === "kb/conflicts") return page(currentConflict)
+    return empty
+  }
+}
+
+it("adds role-filtered overview entry points, breadcrumbs and command navigation", async () => {
+  asRole("kb_viewer", "/", reviewHandler())
+  const shortcuts = screen.getByRole("region", { name: "知识库快捷入口" })
+  expect(within(shortcuts).getByRole("link", { name: "文献与知识审核" }).getAttribute("href")).toBe(
+    "/review",
+  )
+  expect(within(shortcuts).queryByRole("link", { name: "采集与批量上传" })).toBeNull()
+  await within(shortcuts).findAllByText("1")
+  fireEvent.keyDown(window, { key: "k", ctrlKey: true })
+  const dialog = await screen.findByRole("dialog")
+  expect(within(dialog).queryByRole("button", { name: "采集与批量上传" })).toBeNull()
+  click("文献与知识审核")
+  await screen.findByRole("heading", { name: "文献与知识审核" })
+  expect(screen.getByTestId("location").textContent).toBe("/review")
+})
+
+it("blocks viewers from the crawl route without starting admin requests", async () => {
+  const { calls } = asRole("kb_viewer", "/crawl")
+  await screen.findByText("403 无访问权限")
+  expect(screen.queryByRole("link", { name: "采集与批量上传" })).toBeNull()
+  expect(calls.some(crawlAdminRequest)).toBe(false)
+})
+
+it("shows editors only the upload workflow and makes zero admin requests", async () => {
+  const { calls } = asRole("kb_editor", "/crawl")
+  await screen.findByRole("tab", { name: "PDF / ZIP 批量上传" })
+  expect(screen.queryByRole("tab", { name: "采集源与调度" })).toBeNull()
+  expect(screen.queryByRole("tab", { name: "采集任务监控" })).toBeNull()
+  expect(calls.some(crawlAdminRequest)).toBe(false)
+})
+
+it("lets administrators change the schedule, validate and create sources, dispatch and retry runs", async () => {
+  let rows = [{ ...source }]
+  let runs = [run]
+  const { calls } = asRole("kb_admin", "/crawl", ({ method, path, body }) => {
+    if (path === "kb/sources" && method === "post") {
+      const added = { ...source, ...(body as Partial<KbSourceInfo>), id: "source-created" }
+      rows = [...rows, added]
+      return added
+    }
+    if (path === "kb/sources") return page(...rows)
+    if (path === "kb/sources/" + sourceId && method === "patch") {
+      rows[0] = { ...rows[0], ...(body as { enabled: boolean }) }
+      return rows[0]
+    }
+    if (path === "kb/sources/" + sourceId + "/trigger") return run
+    if (path === "kb/crawl-runs/" + runId + "/retry") {
+      runs = [{ ...run, status: "pending", celery_task_id: "celery-crossref-retry" }]
+      return runs[0]
+    }
+    if (path === "kb/crawl-runs") return page(...runs)
+    return empty
+  })
+  await screen.findByText(source.name)
+  const enabled = screen.getByRole("switch", { name: source.name + " 启用" })
+  fireEvent.click(enabled)
+  await waitFor(() => expect(enabled.getAttribute("aria-checked")).toBe("false"))
+  expect(request(calls, "patch", "kb/sources/" + sourceId)?.body).toEqual({ enabled: false })
+
+  click("新建采集源")
+  await screen.findByRole("dialog", { name: "新建采集源" })
+  fill("采集源名称", "arXiv DSP")
+  fill("采集源类型", "arxiv")
+  fill("基础 URL", "https://example.test/arxiv")
+  fill("Cron 表达式（UTC）", "15 4 * * 1")
+  fill("速率限制（RPM）", "42")
+  fill("采集配置（JSON）", "[]")
+  click("保存")
+  await screen.findByText("采集配置必须是 JSON 对象")
+  expect(request(calls, "post", "kb/sources")).toBeUndefined()
+  fill("采集配置（JSON）", '{"query":"signal"}')
+  click("保存")
+  await screen.findByText("arXiv DSP")
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+  expect(request(calls, "post", "kb/sources")?.body).toEqual({
+    name: "arXiv DSP",
+    source_type: "arxiv",
+    base_url: "https://example.test/arxiv",
+    cron_expr: "15 4 * * 1",
+    rate_limit_rpm: 42,
+    config: { query: "signal" },
+    enabled: true,
+  })
+
+  fireEvent.click(
+    within(screen.getByRole("row", { name: /Crossref Signal/ })).getByRole("button", {
+      name: "立即触发",
+    }),
+  )
+  await screen.findByText("上游请求超时")
+  expect(request(calls, "post", "kb/sources/" + sourceId + "/trigger")).toBeDefined()
+  expect(screen.getByRole("tab", { name: "采集任务监控" }).getAttribute("aria-selected")).toBe(
+    "true",
+  )
+  click("重跑任务")
+  await screen.findByText("celery-crossref-retry")
+  expect(request(calls, "post", "kb/crawl-runs/" + runId + "/retry")).toBeDefined()
+  expect(
+    calls.filter((call) => call.method === "get" && call.path === "kb/crawl-runs"),
+  ).toHaveLength(2)
+})
+
+it("uploads PDF and ZIP as multipart and links the new document directly to review", async () => {
+  const review = reviewHandler()
+  const { calls } = asRole("kb_editor", "/crawl", (call) => {
+    if (call.path === "kb/documents/upload")
+      return {
+        ...run,
+        fetched_count: 4,
+        ingested_count: 1,
+        deduped_count: 2,
+        failed_count: 1,
+        run,
+        documents: [document],
+        errors: ["invalid.pdf · INVALID_PDF"],
+      }
+    return review(call)
+  })
+  const pdf = new File(["pdf"], "receiver.pdf", { type: "application/pdf" })
+  const zip = new File(["zip"], "models.zip", { type: "application/zip" })
+  const fileInput = screen.getByLabelText<HTMLInputElement>("批量上传文件")
+  fireEvent.change(fileInput, { target: { files: [pdf, zip] } })
+  fill("文献类型", "report")
+  fill("刊物 / 来源", "Signal Lab")
+  fill("发表年份", "2026")
+  fireEvent.submit(fileInput.form!)
+  const result = await screen.findByRole("region", { name: "本次上传结果" })
+  expect(within(result).getByText("新增入库数").parentElement?.textContent).toBe("新增入库数1")
+  expect(within(result).getByText("SHA-256 / MinHash 去重数").parentElement?.textContent).toBe(
+    "SHA-256 / MinHash 去重数2",
+  )
+  expect(within(result).getByText("invalid.pdf · INVALID_PDF")).toBeTruthy()
+  const body = request(calls, "post", "kb/documents/upload")?.body
+  expect(body).toBeInstanceOf(FormData)
+  if (!(body instanceof FormData)) throw new Error("Expected multipart FormData")
+  expect(body.getAll("files")).toEqual([pdf, zip])
+  expect(body.get("doc_type")).toBe("report")
+  expect(body.get("venue")).toBe("Signal Lab")
+  expect(body.get("published_year")).toBe("2026")
+  expect(calls.some(crawlAdminRequest)).toBe(false)
+  const entry = within(result).getByRole("link", { name: document.title })
+  expect(entry.getAttribute("href")).toBe("/review?document=" + docId)
+  fireEvent.click(entry)
+  await screen.findByRole("region", { name: "文献详情" })
+  expect(screen.getByTestId("location").textContent).toBe("/review")
+})
+
+it("lets viewers inspect KaTeX, cross-page tables, figures, versions and review lists without writes", async () => {
+  const { calls } = asRole("kb_viewer", "/review", reviewHandler())
+  fireEvent.click(await screen.findByRole("link", { name: document.title }))
+  await screen.findByText("p.3 · [25, 90, 490, 140]")
+  expect(window.document.querySelector(".katex")).toBeTruthy()
+  click("查看 LaTeX 源码")
+  expect(screen.getByText("$$x^2 + y^2$$")).toBeTruthy()
+  expect(screen.getByText("p.2, p.3")).toBeTruthy()
+  expect(
+    within(screen.getByRole("table", { name: "切片结构化表格" })).getByText("18.5 dB"),
+  ).toBeTruthy()
+  expect(screen.getByText("框图包含滤波器")).toBeTruthy()
+  expect(calls.some((call) => call.path.endsWith("/figure-url"))).toBe(false)
+  click("加载原文框图")
+  const image = await screen.findByRole("img", { name: /原文框图/ })
+  expect(image.getAttribute("src")).toBe(
+    "/api/v1/storage/signed/kb%2Ffigures%2Freceiver.png?exp=9999999999&sig=test",
+  )
+  const opened = window.open
+  window.open = () => null
+  try {
+    click("下载原文")
+    const link = await screen.findByRole("link", { name: "打开原文链接" })
+    expect(link.getAttribute("href")).toBe(
+      "/api/v1/storage/signed/kb%2Fdocs%2Freceiver.pdf?exp=9999999999&sig=test",
+    )
+  } finally {
+    window.open = opened
+  }
+  expect(storageUrl("https://oss.example.test/file.pdf?sig=1")).toBe(
+    "https://oss.example.test/file.pdf?sig=1",
+  )
+  expect(() => storageUrl("//evil.test/file.pdf")).toThrow("存储服务返回了无效的链接")
+  expect(() => storageUrl("/\\evil.test/file.pdf")).toThrow("存储服务返回了无效的链接")
+  expect(() => storageUrl("javascript:alert(1)")).toThrow("存储服务返回了无效的链接")
+  fireEvent.click(screen.getAllByRole("button", { name: "版本历史" })[0])
+  await screen.findByText("初始抽取")
+  click("关闭")
+  absentButtons("触发解析", "审核通过", "驳回", "校对切片")
+
+  tab("三元组审核")
+  await screen.findByText("ACHIEVES")
+  absentButtons("补录三元组", "通过", "驳回", "编辑")
+  tab("术语归一化词典")
+  await screen.findByText("SNR · Signal-to-Noise Ratio")
+  absentButtons("新建术语", "编辑", "删除")
+  tab("指标冲突裁决")
+  await screen.findByText("receiver.snr")
+  absentButtons("裁决", "裁决冲突")
+  expect(calls.every((call) => call.method === "get")).toBe(true)
+})
+
+it("lets editors dispatch and review documents, correct formulas, approve triples, create terms and resolve conflicts", async () => {
+  const { calls } = asRole("kb_editor", "/review?document=" + docId, reviewHandler())
+  await screen.findByRole("region", { name: "文献详情" })
+  click("触发解析")
+  await screen.findByText("parse-345")
+  expect(request(calls, "post", documentPath + "/parse")).toBeDefined()
+  click("审核通过")
+  await screen.findByRole("dialog", { name: "审核通过文献" })
+  fill("变更原因", "已核对原文")
+  click("确认审核")
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+  expect(request(calls, "patch", documentPath + "/review")?.body).toEqual({
+    review_status: "approved",
+    change_reason: "已核对原文",
+  })
+  expect(
+    within(screen.getByRole("region", { name: "文献详情" })).getByText("approved"),
+  ).toBeTruthy()
+
+  const formulaRow = (await screen.findAllByRole("button", { name: "校对切片" }))[0].closest(
+    "article",
+  )!
+  fireEvent.click(within(formulaRow).getByRole("button", { name: "校对切片" }))
+  await screen.findByRole("dialog", { name: "校对切片" })
+  fill("LaTeX 源码", "\\[a^2 + b^2\\]")
+  fill("变更原因", "校正变量")
+  click("保存切片")
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+  expect(request(calls, "patch", chunkPath)?.body).toMatchObject({
+    latex_content: "\\[a^2 + b^2\\]",
+    change_reason: "校正变量",
+  })
+  click("查看 LaTeX 源码")
+  expect(screen.getByText("\\[a^2 + b^2\\]")).toBeTruthy()
+
+  tab("三元组审核")
+  fireEvent.click(await screen.findByRole("button", { name: "通过" }))
+  await screen.findByText("age-22")
+  expect(request(calls, "patch", triplePath)?.body).toMatchObject({ review_status: "approved" })
+
+  tab("术语归一化词典")
+  await screen.findByText("SNR · Signal-to-Noise Ratio")
+  click("新建术语")
+  await screen.findByRole("dialog", { name: "新建术语" })
+  fill("规范词", "均方根误差")
+  fill("别名（每行一项）", "RMSE\nRoot Mean Square Error")
+  click("保存术语")
+  await screen.findByText("均方根误差")
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+  expect(request(calls, "post", "kb/glossary")?.body).toMatchObject({
+    canonical_name: "均方根误差",
+    aliases: ["RMSE", "Root Mean Square Error"],
+    category: "metric",
+  })
+
+  tab("指标冲突裁决")
+  await screen.findByText("receiver.snr")
+  click("裁决")
+  await screen.findByRole("dialog", { name: "裁决冲突" })
+  fill("裁决结果", "dismissed")
+  fill("裁决备注", "工况不同")
+  click("确认裁决")
+  await screen.findByText("工况不同")
+  expect(request(calls, "post", resolvePath)?.body).toEqual({
+    resolution_status: "dismissed",
+    resolution_note: "工况不同",
+  })
+  for (const path of [
+    "kb/documents",
+    documentPath,
+    documentPath + "/chunks",
+    "kb/triples",
+    "kb/glossary",
+    "kb/conflicts",
+  ]) {
+    expect(
+      calls.filter((call) => call.path === path && call.method === "get").length,
+    ).toBeGreaterThan(1)
+  }
+})
