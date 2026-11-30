@@ -92,6 +92,26 @@ export const zConflictSide = z.object({
     value: z.string()
 });
 
+/**
+ * CreateEvalDatasetRequest
+ */
+export const zCreateEvalDatasetRequest = z.object({
+    description: z.string().max(2000).optional().default(''),
+    domain: z.string().max(64).optional().default('signal_processing'),
+    name: z.string().min(1).max(128)
+});
+
+/**
+ * CreateEvalItemRequest
+ */
+export const zCreateEvalItemRequest = z.object({
+    expected_doc_ids: z.array(z.string()).optional(),
+    expected_metrics: z.record(z.string(), z.unknown()).optional(),
+    ground_truth: z.string().min(1).max(4000),
+    question: z.string().min(1).max(2000).regex(/\S/),
+    tags: z.array(z.string()).max(32).optional()
+});
+
 export const zDocType = z.enum([
     'paper',
     'datasheet',
@@ -132,6 +152,90 @@ export const zErrorInfo = z.object({
     service: z.string(),
     stack_trace: z.string().nullable(),
     trace_id: z.string().nullable()
+});
+
+/**
+ * EvalDatasetInfo
+ */
+export const zEvalDatasetInfo = z.object({
+    created_at: z.iso.datetime(),
+    created_by_id: z.uuid().nullable(),
+    description: z.string(),
+    domain: z.string(),
+    id: z.uuid(),
+    item_count: z.int(),
+    latest_run_id: z.uuid().nullable(),
+    latest_run_status: z.string().nullable(),
+    name: z.string(),
+    updated_at: z.iso.datetime()
+});
+
+/**
+ * EvalItemInfo
+ */
+export const zEvalItemInfo = z.object({
+    created_at: z.iso.datetime(),
+    dataset_id: z.uuid(),
+    expected_doc_ids: z.array(z.string()),
+    expected_metrics: z.record(z.string(), z.unknown()),
+    ground_truth: z.string(),
+    id: z.uuid(),
+    question: z.string(),
+    tags: z.array(z.string())
+});
+
+/**
+ * EvalItemResult
+ */
+export const zEvalItemResult = z.object({
+    answer: z.string(),
+    citation_count: z.int(),
+    citation_traceability: z.number(),
+    conflict_count: z.int(),
+    faithfulness: z.number(),
+    item_id: z.uuid(),
+    latency_ms: z.number(),
+    matched_expected_doc_ids: z.array(z.string()),
+    precision: z.number(),
+    question: z.string(),
+    recall: z.number(),
+    retrieved_doc_ids: z.array(z.string()),
+    synthesized_by: z.string(),
+    tags: z.array(z.string()).optional(),
+    traceable_citation_count: z.int()
+});
+
+/**
+ * EvalRunInfo
+ */
+export const zEvalRunInfo = z.object({
+    citation_traceability: z.number().nullable(),
+    created_at: z.iso.datetime(),
+    dataset_id: z.uuid(),
+    faithfulness: z.number().nullable(),
+    finished_at: z.iso.datetime().nullable(),
+    id: z.uuid(),
+    item_results: z.array(zEvalItemResult),
+    p95_latency_ms: z.number().nullable(),
+    precision: z.number().nullable(),
+    recall: z.number().nullable(),
+    started_at: z.iso.datetime().nullable(),
+    status: z.string(),
+    summary: z.record(z.string(), z.unknown()),
+    triggered_by_id: z.uuid().nullable()
+});
+
+/**
+ * EvalReportExport
+ */
+export const zEvalReportExport = z.object({
+    dataset_id: z.uuid(),
+    dataset_name: z.string(),
+    generated_at: z.iso.datetime(),
+    markdown: z.string(),
+    metrics: z.record(z.string(), z.number().nullable()),
+    run: zEvalRunInfo,
+    run_id: z.uuid()
 });
 
 /**
@@ -377,6 +481,30 @@ export const zPageAuditInfo = z.object({
  */
 export const zPageErrorInfo = z.object({
     items: z.array(zErrorInfo),
+    total: z.int()
+});
+
+/**
+ * Page[EvalDatasetInfo]
+ */
+export const zPageEvalDatasetInfo = z.object({
+    items: z.array(zEvalDatasetInfo),
+    total: z.int()
+});
+
+/**
+ * Page[EvalItemInfo]
+ */
+export const zPageEvalItemInfo = z.object({
+    items: z.array(zEvalItemInfo),
+    total: z.int()
+});
+
+/**
+ * Page[EvalRunInfo]
+ */
+export const zPageEvalRunInfo = z.object({
+    items: z.array(zEvalRunInfo),
     total: z.int()
 });
 
@@ -788,6 +916,37 @@ export const zPatchUserKbRole = z.object({
     display_name: z.string().min(1).max(128).nullish(),
     status: zStatus.nullish(),
     sys_role: zKbRole.nullish()
+});
+
+/**
+ * TriggerEvalRunRequest
+ */
+export const zTriggerEvalRunRequest = z.object({
+    approved_only: z.boolean().optional().default(false),
+    channels: z.array(zChannelName).min(1).optional(),
+    prefer_ragas: z.boolean().optional().default(true),
+    top_k: z.int().gte(1).lte(20).optional().default(6),
+    use_rerank: z.boolean().optional().default(true)
+});
+
+/**
+ * UpdateEvalDatasetRequest
+ */
+export const zUpdateEvalDatasetRequest = z.object({
+    description: z.string().max(2000).optional(),
+    domain: z.string().max(64).optional(),
+    name: z.string().min(1).max(128).optional()
+});
+
+/**
+ * UpdateEvalItemRequest
+ */
+export const zUpdateEvalItemRequest = z.object({
+    expected_doc_ids: z.array(z.string()).optional(),
+    expected_metrics: z.record(z.string(), z.unknown()).optional(),
+    ground_truth: z.string().min(1).max(4000).optional(),
+    question: z.string().min(1).max(2000).regex(/\S/).optional(),
+    tags: z.array(z.string()).max(32).optional()
 });
 
 /**
@@ -1427,6 +1586,134 @@ export const zReviewKbDocumentPath = z.object({
  * Successful Response
  */
 export const zReviewKbDocumentResponse = zKbDocumentInfo;
+
+export const zListKbEvalDatasetsQuery = z.object({
+    page: z.int().gte(1).optional().default(1),
+    page_size: z.int().gte(1).lte(200).optional().default(50)
+});
+
+/**
+ * Successful Response
+ */
+export const zListKbEvalDatasetsResponse = zPageEvalDatasetInfo;
+
+export const zCreateKbEvalDatasetBody = zCreateEvalDatasetRequest;
+
+/**
+ * Successful Response
+ */
+export const zCreateKbEvalDatasetResponse = zEvalDatasetInfo;
+
+/**
+ * Successful Response
+ */
+export const zSeedDefaultKbEvalDatasetResponse = zEvalDatasetInfo;
+
+export const zDeleteKbEvalDatasetPath = z.object({
+    dataset_id: z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zDeleteKbEvalDatasetResponse = z.void();
+
+export const zUpdateKbEvalDatasetBody = zUpdateEvalDatasetRequest;
+
+export const zUpdateKbEvalDatasetPath = z.object({
+    dataset_id: z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zUpdateKbEvalDatasetResponse = zEvalDatasetInfo;
+
+export const zListKbEvalItemsPath = z.object({
+    dataset_id: z.uuid()
+});
+
+export const zListKbEvalItemsQuery = z.object({
+    page: z.int().gte(1).optional().default(1),
+    page_size: z.int().gte(1).lte(200).optional().default(50)
+});
+
+/**
+ * Successful Response
+ */
+export const zListKbEvalItemsResponse = zPageEvalItemInfo;
+
+export const zCreateKbEvalItemBody = zCreateEvalItemRequest;
+
+export const zCreateKbEvalItemPath = z.object({
+    dataset_id: z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zCreateKbEvalItemResponse = zEvalItemInfo;
+
+export const zRunKbEvaluationBody = zTriggerEvalRunRequest;
+
+export const zRunKbEvaluationPath = z.object({
+    dataset_id: z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zRunKbEvaluationResponse = zEvalRunInfo;
+
+export const zDeleteKbEvalItemPath = z.object({
+    item_id: z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zDeleteKbEvalItemResponse = z.void();
+
+export const zUpdateKbEvalItemBody = zUpdateEvalItemRequest;
+
+export const zUpdateKbEvalItemPath = z.object({
+    item_id: z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zUpdateKbEvalItemResponse = zEvalItemInfo;
+
+export const zListKbEvalRunsQuery = z.object({
+    dataset_id: z.uuid().nullish(),
+    status: z.string().nullish(),
+    page: z.int().gte(1).optional().default(1),
+    page_size: z.int().gte(1).lte(200).optional().default(50)
+});
+
+/**
+ * Successful Response
+ */
+export const zListKbEvalRunsResponse = zPageEvalRunInfo;
+
+export const zGetKbEvalRunPath = z.object({
+    run_id: z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zGetKbEvalRunResponse = zEvalRunInfo;
+
+export const zExportKbEvalReportPath = z.object({
+    run_id: z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zExportKbEvalReportResponse = zEvalReportExport;
 
 export const zListKbGlossaryTermsQuery = z.object({
     category: z.string().nullish(),

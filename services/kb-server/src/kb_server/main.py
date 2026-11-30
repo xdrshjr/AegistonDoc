@@ -29,6 +29,7 @@ from shared_py.observability.middleware import traced_server_error
 from shared_py.storage_routes import local_storage_router
 
 from .crawl_routes import crawl_router
+from .eval_routes import eval_router
 from .retrieval_routes import retrieval_routers
 from .review_routes import review_router
 from .service_keys import service_key_router
@@ -75,6 +76,7 @@ def create_app(settings: KbSettings | None = None) -> FastAPI:
     app.include_router(service_key_router())
     app.include_router(crawl_router())
     app.include_router(review_router())
+    app.include_router(eval_router())
     for router in retrieval_routers():
         app.include_router(router)
     app.add_middleware(ObservabilityMiddleware, settings=config)

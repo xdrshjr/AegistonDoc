@@ -341,6 +341,52 @@ export type ConflictSide = {
 };
 
 /**
+ * CreateEvalDatasetRequest
+ */
+export type CreateEvalDatasetRequest = {
+    /**
+     * Description
+     */
+    description?: string;
+    /**
+     * Domain
+     */
+    domain?: string;
+    /**
+     * Name
+     */
+    name: string;
+};
+
+/**
+ * CreateEvalItemRequest
+ */
+export type CreateEvalItemRequest = {
+    /**
+     * Expected Doc Ids
+     */
+    expected_doc_ids?: Array<string>;
+    /**
+     * Expected Metrics
+     */
+    expected_metrics?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Ground Truth
+     */
+    ground_truth: string;
+    /**
+     * Question
+     */
+    question: string;
+    /**
+     * Tags
+     */
+    tags?: Array<string>;
+};
+
+/**
  * CreateKbGlossaryTerm
  */
 export type CreateKbGlossaryTerm = {
@@ -535,6 +581,255 @@ export type ErrorInfo = {
      * Trace Id
      */
     trace_id: string | null;
+};
+
+/**
+ * EvalDatasetInfo
+ */
+export type EvalDatasetInfo = {
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Created By Id
+     */
+    created_by_id: string | null;
+    /**
+     * Description
+     */
+    description: string;
+    /**
+     * Domain
+     */
+    domain: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Item Count
+     */
+    item_count: number;
+    /**
+     * Latest Run Id
+     */
+    latest_run_id: string | null;
+    /**
+     * Latest Run Status
+     */
+    latest_run_status: string | null;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * EvalItemInfo
+ */
+export type EvalItemInfo = {
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Dataset Id
+     */
+    dataset_id: string;
+    /**
+     * Expected Doc Ids
+     */
+    expected_doc_ids: Array<string>;
+    /**
+     * Expected Metrics
+     */
+    expected_metrics: {
+        [key: string]: unknown;
+    };
+    /**
+     * Ground Truth
+     */
+    ground_truth: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Question
+     */
+    question: string;
+    /**
+     * Tags
+     */
+    tags: Array<string>;
+};
+
+/**
+ * EvalItemResult
+ */
+export type EvalItemResult = {
+    /**
+     * Answer
+     */
+    answer: string;
+    /**
+     * Citation Count
+     */
+    citation_count: number;
+    /**
+     * Citation Traceability
+     */
+    citation_traceability: number;
+    /**
+     * Conflict Count
+     */
+    conflict_count: number;
+    /**
+     * Faithfulness
+     */
+    faithfulness: number;
+    /**
+     * Item Id
+     */
+    item_id: string;
+    /**
+     * Latency Ms
+     */
+    latency_ms: number;
+    /**
+     * Matched Expected Doc Ids
+     */
+    matched_expected_doc_ids: Array<string>;
+    /**
+     * Precision
+     */
+    precision: number;
+    /**
+     * Question
+     */
+    question: string;
+    /**
+     * Recall
+     */
+    recall: number;
+    /**
+     * Retrieved Doc Ids
+     */
+    retrieved_doc_ids: Array<string>;
+    /**
+     * Synthesized By
+     */
+    synthesized_by: string;
+    /**
+     * Tags
+     */
+    tags?: Array<string>;
+    /**
+     * Traceable Citation Count
+     */
+    traceable_citation_count: number;
+};
+
+/**
+ * EvalReportExport
+ */
+export type EvalReportExport = {
+    /**
+     * Dataset Id
+     */
+    dataset_id: string;
+    /**
+     * Dataset Name
+     */
+    dataset_name: string;
+    /**
+     * Generated At
+     */
+    generated_at: string;
+    /**
+     * Markdown
+     */
+    markdown: string;
+    /**
+     * Metrics
+     */
+    metrics: {
+        [key: string]: number | null;
+    };
+    run: EvalRunInfo;
+    /**
+     * Run Id
+     */
+    run_id: string;
+};
+
+/**
+ * EvalRunInfo
+ */
+export type EvalRunInfo = {
+    /**
+     * Citation Traceability
+     */
+    citation_traceability: number | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Dataset Id
+     */
+    dataset_id: string;
+    /**
+     * Faithfulness
+     */
+    faithfulness: number | null;
+    /**
+     * Finished At
+     */
+    finished_at: string | null;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Item Results
+     */
+    item_results: Array<EvalItemResult>;
+    /**
+     * P95 Latency Ms
+     */
+    p95_latency_ms: number | null;
+    /**
+     * Precision
+     */
+    precision: number | null;
+    /**
+     * Recall
+     */
+    recall: number | null;
+    /**
+     * Started At
+     */
+    started_at: string | null;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Summary
+     */
+    summary: {
+        [key: string]: unknown;
+    };
+    /**
+     * Triggered By Id
+     */
+    triggered_by_id: string | null;
 };
 
 /**
@@ -1359,6 +1654,48 @@ export type PageErrorInfo = {
      * Items
      */
     items: Array<ErrorInfo>;
+    /**
+     * Total
+     */
+    total: number;
+};
+
+/**
+ * Page[EvalDatasetInfo]
+ */
+export type PageEvalDatasetInfo = {
+    /**
+     * Items
+     */
+    items: Array<EvalDatasetInfo>;
+    /**
+     * Total
+     */
+    total: number;
+};
+
+/**
+ * Page[EvalItemInfo]
+ */
+export type PageEvalItemInfo = {
+    /**
+     * Items
+     */
+    items: Array<EvalItemInfo>;
+    /**
+     * Total
+     */
+    total: number;
+};
+
+/**
+ * Page[EvalRunInfo]
+ */
+export type PageEvalRunInfo = {
+    /**
+     * Items
+     */
+    items: Array<EvalRunInfo>;
     /**
      * Total
      */
@@ -2198,6 +2535,78 @@ export type TokenResponseKbRole = {
      */
     token_type?: 'bearer';
     user: UserInfoKbRole;
+};
+
+/**
+ * TriggerEvalRunRequest
+ */
+export type TriggerEvalRunRequest = {
+    /**
+     * Approved Only
+     */
+    approved_only?: boolean;
+    /**
+     * Channels
+     */
+    channels?: Array<ChannelName>;
+    /**
+     * Prefer Ragas
+     */
+    prefer_ragas?: boolean;
+    /**
+     * Top K
+     */
+    top_k?: number;
+    /**
+     * Use Rerank
+     */
+    use_rerank?: boolean;
+};
+
+/**
+ * UpdateEvalDatasetRequest
+ */
+export type UpdateEvalDatasetRequest = {
+    /**
+     * Description
+     */
+    description?: string;
+    /**
+     * Domain
+     */
+    domain?: string;
+    /**
+     * Name
+     */
+    name?: string;
+};
+
+/**
+ * UpdateEvalItemRequest
+ */
+export type UpdateEvalItemRequest = {
+    /**
+     * Expected Doc Ids
+     */
+    expected_doc_ids?: Array<string>;
+    /**
+     * Expected Metrics
+     */
+    expected_metrics?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Ground Truth
+     */
+    ground_truth?: string;
+    /**
+     * Question
+     */
+    question?: string;
+    /**
+     * Tags
+     */
+    tags?: Array<string>;
 };
 
 /**
@@ -3592,6 +4001,402 @@ export type ReviewKbDocumentResponses = {
 };
 
 export type ReviewKbDocumentResponse = ReviewKbDocumentResponses[keyof ReviewKbDocumentResponses];
+
+export type ListKbEvalDatasetsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Page
+         */
+        page?: number;
+        /**
+         * Page Size
+         */
+        page_size?: number;
+    };
+    url: '/api/v1/kb/eval/datasets';
+};
+
+export type ListKbEvalDatasetsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListKbEvalDatasetsError = ListKbEvalDatasetsErrors[keyof ListKbEvalDatasetsErrors];
+
+export type ListKbEvalDatasetsResponses = {
+    /**
+     * Successful Response
+     */
+    200: PageEvalDatasetInfo;
+};
+
+export type ListKbEvalDatasetsResponse = ListKbEvalDatasetsResponses[keyof ListKbEvalDatasetsResponses];
+
+export type CreateKbEvalDatasetData = {
+    body: CreateEvalDatasetRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/kb/eval/datasets';
+};
+
+export type CreateKbEvalDatasetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateKbEvalDatasetError = CreateKbEvalDatasetErrors[keyof CreateKbEvalDatasetErrors];
+
+export type CreateKbEvalDatasetResponses = {
+    /**
+     * Successful Response
+     */
+    201: EvalDatasetInfo;
+};
+
+export type CreateKbEvalDatasetResponse = CreateKbEvalDatasetResponses[keyof CreateKbEvalDatasetResponses];
+
+export type SeedDefaultKbEvalDatasetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/kb/eval/datasets/seed-default';
+};
+
+export type SeedDefaultKbEvalDatasetResponses = {
+    /**
+     * Successful Response
+     */
+    201: EvalDatasetInfo;
+};
+
+export type SeedDefaultKbEvalDatasetResponse = SeedDefaultKbEvalDatasetResponses[keyof SeedDefaultKbEvalDatasetResponses];
+
+export type DeleteKbEvalDatasetData = {
+    body?: never;
+    path: {
+        /**
+         * Dataset Id
+         */
+        dataset_id: string;
+    };
+    query?: never;
+    url: '/api/v1/kb/eval/datasets/{dataset_id}';
+};
+
+export type DeleteKbEvalDatasetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteKbEvalDatasetError = DeleteKbEvalDatasetErrors[keyof DeleteKbEvalDatasetErrors];
+
+export type DeleteKbEvalDatasetResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteKbEvalDatasetResponse = DeleteKbEvalDatasetResponses[keyof DeleteKbEvalDatasetResponses];
+
+export type UpdateKbEvalDatasetData = {
+    body: UpdateEvalDatasetRequest;
+    path: {
+        /**
+         * Dataset Id
+         */
+        dataset_id: string;
+    };
+    query?: never;
+    url: '/api/v1/kb/eval/datasets/{dataset_id}';
+};
+
+export type UpdateKbEvalDatasetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateKbEvalDatasetError = UpdateKbEvalDatasetErrors[keyof UpdateKbEvalDatasetErrors];
+
+export type UpdateKbEvalDatasetResponses = {
+    /**
+     * Successful Response
+     */
+    200: EvalDatasetInfo;
+};
+
+export type UpdateKbEvalDatasetResponse = UpdateKbEvalDatasetResponses[keyof UpdateKbEvalDatasetResponses];
+
+export type ListKbEvalItemsData = {
+    body?: never;
+    path: {
+        /**
+         * Dataset Id
+         */
+        dataset_id: string;
+    };
+    query?: {
+        /**
+         * Page
+         */
+        page?: number;
+        /**
+         * Page Size
+         */
+        page_size?: number;
+    };
+    url: '/api/v1/kb/eval/datasets/{dataset_id}/items';
+};
+
+export type ListKbEvalItemsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListKbEvalItemsError = ListKbEvalItemsErrors[keyof ListKbEvalItemsErrors];
+
+export type ListKbEvalItemsResponses = {
+    /**
+     * Successful Response
+     */
+    200: PageEvalItemInfo;
+};
+
+export type ListKbEvalItemsResponse = ListKbEvalItemsResponses[keyof ListKbEvalItemsResponses];
+
+export type CreateKbEvalItemData = {
+    body: CreateEvalItemRequest;
+    path: {
+        /**
+         * Dataset Id
+         */
+        dataset_id: string;
+    };
+    query?: never;
+    url: '/api/v1/kb/eval/datasets/{dataset_id}/items';
+};
+
+export type CreateKbEvalItemErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateKbEvalItemError = CreateKbEvalItemErrors[keyof CreateKbEvalItemErrors];
+
+export type CreateKbEvalItemResponses = {
+    /**
+     * Successful Response
+     */
+    201: EvalItemInfo;
+};
+
+export type CreateKbEvalItemResponse = CreateKbEvalItemResponses[keyof CreateKbEvalItemResponses];
+
+export type RunKbEvaluationData = {
+    body: TriggerEvalRunRequest;
+    path: {
+        /**
+         * Dataset Id
+         */
+        dataset_id: string;
+    };
+    query?: never;
+    url: '/api/v1/kb/eval/datasets/{dataset_id}/runs';
+};
+
+export type RunKbEvaluationErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type RunKbEvaluationError = RunKbEvaluationErrors[keyof RunKbEvaluationErrors];
+
+export type RunKbEvaluationResponses = {
+    /**
+     * Successful Response
+     */
+    201: EvalRunInfo;
+};
+
+export type RunKbEvaluationResponse = RunKbEvaluationResponses[keyof RunKbEvaluationResponses];
+
+export type DeleteKbEvalItemData = {
+    body?: never;
+    path: {
+        /**
+         * Item Id
+         */
+        item_id: string;
+    };
+    query?: never;
+    url: '/api/v1/kb/eval/items/{item_id}';
+};
+
+export type DeleteKbEvalItemErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteKbEvalItemError = DeleteKbEvalItemErrors[keyof DeleteKbEvalItemErrors];
+
+export type DeleteKbEvalItemResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteKbEvalItemResponse = DeleteKbEvalItemResponses[keyof DeleteKbEvalItemResponses];
+
+export type UpdateKbEvalItemData = {
+    body: UpdateEvalItemRequest;
+    path: {
+        /**
+         * Item Id
+         */
+        item_id: string;
+    };
+    query?: never;
+    url: '/api/v1/kb/eval/items/{item_id}';
+};
+
+export type UpdateKbEvalItemErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateKbEvalItemError = UpdateKbEvalItemErrors[keyof UpdateKbEvalItemErrors];
+
+export type UpdateKbEvalItemResponses = {
+    /**
+     * Successful Response
+     */
+    200: EvalItemInfo;
+};
+
+export type UpdateKbEvalItemResponse = UpdateKbEvalItemResponses[keyof UpdateKbEvalItemResponses];
+
+export type ListKbEvalRunsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Dataset Id
+         */
+        dataset_id?: string | null;
+        /**
+         * Status
+         */
+        status?: string | null;
+        /**
+         * Page
+         */
+        page?: number;
+        /**
+         * Page Size
+         */
+        page_size?: number;
+    };
+    url: '/api/v1/kb/eval/runs';
+};
+
+export type ListKbEvalRunsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListKbEvalRunsError = ListKbEvalRunsErrors[keyof ListKbEvalRunsErrors];
+
+export type ListKbEvalRunsResponses = {
+    /**
+     * Successful Response
+     */
+    200: PageEvalRunInfo;
+};
+
+export type ListKbEvalRunsResponse = ListKbEvalRunsResponses[keyof ListKbEvalRunsResponses];
+
+export type GetKbEvalRunData = {
+    body?: never;
+    path: {
+        /**
+         * Run Id
+         */
+        run_id: string;
+    };
+    query?: never;
+    url: '/api/v1/kb/eval/runs/{run_id}';
+};
+
+export type GetKbEvalRunErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetKbEvalRunError = GetKbEvalRunErrors[keyof GetKbEvalRunErrors];
+
+export type GetKbEvalRunResponses = {
+    /**
+     * Successful Response
+     */
+    200: EvalRunInfo;
+};
+
+export type GetKbEvalRunResponse = GetKbEvalRunResponses[keyof GetKbEvalRunResponses];
+
+export type ExportKbEvalReportData = {
+    body?: never;
+    path: {
+        /**
+         * Run Id
+         */
+        run_id: string;
+    };
+    query?: never;
+    url: '/api/v1/kb/eval/runs/{run_id}/report';
+};
+
+export type ExportKbEvalReportErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ExportKbEvalReportError = ExportKbEvalReportErrors[keyof ExportKbEvalReportErrors];
+
+export type ExportKbEvalReportResponses = {
+    /**
+     * Successful Response
+     */
+    200: EvalReportExport;
+};
+
+export type ExportKbEvalReportResponse = ExportKbEvalReportResponses[keyof ExportKbEvalReportResponses];
 
 export type ListKbGlossaryTermsData = {
     body?: never;

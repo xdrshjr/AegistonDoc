@@ -10,6 +10,9 @@ dependencies = [
     "uvicorn>=0.54.0",
 ]
 
+[project.scripts]
+kb-eval-benchmark = "kb_server.eval_benchmark:main"
+
 [tool.uv.sources]
 shared-py = { workspace = true }
 

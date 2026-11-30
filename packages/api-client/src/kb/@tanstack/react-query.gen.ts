@@ -4,8 +4,8 @@ import { type DefaultError, type InfiniteData, infiniteQueryOptions, queryOption
 import type { AxiosError } from 'axios';
 
 import { client } from '../client.gen';
-import { askKbQuestion, changePassword, createInviteCode, createKbGlossaryTerm, createKbSource, createKbTriple, createServiceApiKey, createUser, deleteKbGlossaryTerm, deleteKbSource, deleteModelSlot, getAuthMe, getHealth, getKbChunkFigureUrl, getKbDocumentDetail, getKbDocumentDownloadUrl, getKbGraphProvenance, getKbGraphSubgraph, importUsersCsv, listAuditLogs, listErrorLogs, listInviteCodes, listKbConflicts, listKbCrawlRuns, listKbDocumentChunks, listKbDocuments, listKbGlossaryTerms, listKbKnowledgeVersions, listKbSources, listKbTriples, listModelSlots, listServiceApiKeys, listUsers, login, logout, openAskKbQuestion, openRetrieveKb, openVerifyKbClaims, type Options, putModelSlot, refresh, registerByInvite, resetPassword, resolveKbConflict, retrieveKb, retryKbCrawlRun, reviewKbDocument, reviewKbTriple, revokeInviteCode, revokeServiceApiKey, rotateServiceApiKey, testModelSlot, triggerKbDocumentParse, triggerKbSourceCrawl, updateKbChunk, updateKbGlossaryTerm, updateKbSource, updateUser, uploadKbDocuments, verifyKbClaims } from '../sdk.gen';
-import type { AskKbQuestionData, AskKbQuestionError, AskKbQuestionResponse, ChangePasswordData, ChangePasswordError, ChangePasswordResponse, CreateInviteCodeData, CreateInviteCodeError, CreateInviteCodeResponse, CreateKbGlossaryTermData, CreateKbGlossaryTermError, CreateKbGlossaryTermResponse, CreateKbSourceData, CreateKbSourceError, CreateKbSourceResponse, CreateKbTripleData, CreateKbTripleError, CreateKbTripleResponse, CreateServiceApiKeyData, CreateServiceApiKeyError, CreateServiceApiKeyResponse, CreateUserData, CreateUserError, CreateUserResponse, DeleteKbGlossaryTermData, DeleteKbGlossaryTermError, DeleteKbGlossaryTermResponse, DeleteKbSourceData, DeleteKbSourceError, DeleteKbSourceResponse, DeleteModelSlotData, DeleteModelSlotError, DeleteModelSlotResponse, GetAuthMeData, GetAuthMeResponse, GetHealthData, GetHealthResponse, GetKbChunkFigureUrlData, GetKbChunkFigureUrlError, GetKbChunkFigureUrlResponse, GetKbDocumentDetailData, GetKbDocumentDetailError, GetKbDocumentDetailResponse, GetKbDocumentDownloadUrlData, GetKbDocumentDownloadUrlError, GetKbDocumentDownloadUrlResponse, GetKbGraphProvenanceData, GetKbGraphProvenanceError, GetKbGraphProvenanceResponse, GetKbGraphSubgraphData, GetKbGraphSubgraphError, GetKbGraphSubgraphResponse, ImportUsersCsvData, ImportUsersCsvError, ImportUsersCsvResponse, ListAuditLogsData, ListAuditLogsError, ListAuditLogsResponse, ListErrorLogsData, ListErrorLogsError, ListErrorLogsResponse, ListInviteCodesData, ListInviteCodesError, ListInviteCodesResponse, ListKbConflictsData, ListKbConflictsError, ListKbConflictsResponse, ListKbCrawlRunsData, ListKbCrawlRunsError, ListKbCrawlRunsResponse, ListKbDocumentChunksData, ListKbDocumentChunksError, ListKbDocumentChunksResponse, ListKbDocumentsData, ListKbDocumentsError, ListKbDocumentsResponse, ListKbGlossaryTermsData, ListKbGlossaryTermsError, ListKbGlossaryTermsResponse, ListKbKnowledgeVersionsData, ListKbKnowledgeVersionsError, ListKbKnowledgeVersionsResponse, ListKbSourcesData, ListKbSourcesError, ListKbSourcesResponse, ListKbTriplesData, ListKbTriplesError, ListKbTriplesResponse, ListModelSlotsData, ListModelSlotsResponse, ListServiceApiKeysData, ListServiceApiKeysError, ListServiceApiKeysResponse, ListUsersData, ListUsersError, ListUsersResponse, LoginData, LoginError, LoginResponse, LogoutData, LogoutError, LogoutResponse, OpenAskKbQuestionData, OpenAskKbQuestionError, OpenAskKbQuestionResponse, OpenRetrieveKbData, OpenRetrieveKbError, OpenRetrieveKbResponse, OpenVerifyKbClaimsData, OpenVerifyKbClaimsError, OpenVerifyKbClaimsResponse, PutModelSlotData, PutModelSlotError, PutModelSlotResponse, RefreshData, RefreshError, RefreshResponse, RegisterByInviteData, RegisterByInviteError, RegisterByInviteResponse, ResetPasswordData, ResetPasswordError, ResetPasswordResponse, ResolveKbConflictData, ResolveKbConflictError, ResolveKbConflictResponse, RetrieveKbData, RetrieveKbError, RetrieveKbResponse, RetryKbCrawlRunData, RetryKbCrawlRunError, RetryKbCrawlRunResponse, ReviewKbDocumentData, ReviewKbDocumentError, ReviewKbDocumentResponse, ReviewKbTripleData, ReviewKbTripleError, ReviewKbTripleResponse, RevokeInviteCodeData, RevokeInviteCodeError, RevokeInviteCodeResponse, RevokeServiceApiKeyData, RevokeServiceApiKeyError, RevokeServiceApiKeyResponse, RotateServiceApiKeyData, RotateServiceApiKeyError, RotateServiceApiKeyResponse, TestModelSlotData, TestModelSlotError, TestModelSlotResponse, TriggerKbDocumentParseData, TriggerKbDocumentParseError, TriggerKbDocumentParseResponse, TriggerKbSourceCrawlData, TriggerKbSourceCrawlError, TriggerKbSourceCrawlResponse, UpdateKbChunkData, UpdateKbChunkError, UpdateKbChunkResponse, UpdateKbGlossaryTermData, UpdateKbGlossaryTermError, UpdateKbGlossaryTermResponse, UpdateKbSourceData, UpdateKbSourceError, UpdateKbSourceResponse, UpdateUserData, UpdateUserError, UpdateUserResponse, UploadKbDocumentsData, UploadKbDocumentsError, UploadKbDocumentsResponse, VerifyKbClaimsData, VerifyKbClaimsError, VerifyKbClaimsResponse } from '../types.gen';
+import { askKbQuestion, changePassword, createInviteCode, createKbEvalDataset, createKbEvalItem, createKbGlossaryTerm, createKbSource, createKbTriple, createServiceApiKey, createUser, deleteKbEvalDataset, deleteKbEvalItem, deleteKbGlossaryTerm, deleteKbSource, deleteModelSlot, exportKbEvalReport, getAuthMe, getHealth, getKbChunkFigureUrl, getKbDocumentDetail, getKbDocumentDownloadUrl, getKbEvalRun, getKbGraphProvenance, getKbGraphSubgraph, importUsersCsv, listAuditLogs, listErrorLogs, listInviteCodes, listKbConflicts, listKbCrawlRuns, listKbDocumentChunks, listKbDocuments, listKbEvalDatasets, listKbEvalItems, listKbEvalRuns, listKbGlossaryTerms, listKbKnowledgeVersions, listKbSources, listKbTriples, listModelSlots, listServiceApiKeys, listUsers, login, logout, openAskKbQuestion, openRetrieveKb, openVerifyKbClaims, type Options, putModelSlot, refresh, registerByInvite, resetPassword, resolveKbConflict, retrieveKb, retryKbCrawlRun, reviewKbDocument, reviewKbTriple, revokeInviteCode, revokeServiceApiKey, rotateServiceApiKey, runKbEvaluation, seedDefaultKbEvalDataset, testModelSlot, triggerKbDocumentParse, triggerKbSourceCrawl, updateKbChunk, updateKbEvalDataset, updateKbEvalItem, updateKbGlossaryTerm, updateKbSource, updateUser, uploadKbDocuments, verifyKbClaims } from '../sdk.gen';
+import type { AskKbQuestionData, AskKbQuestionError, AskKbQuestionResponse, ChangePasswordData, ChangePasswordError, ChangePasswordResponse, CreateInviteCodeData, CreateInviteCodeError, CreateInviteCodeResponse, CreateKbEvalDatasetData, CreateKbEvalDatasetError, CreateKbEvalDatasetResponse, CreateKbEvalItemData, CreateKbEvalItemError, CreateKbEvalItemResponse, CreateKbGlossaryTermData, CreateKbGlossaryTermError, CreateKbGlossaryTermResponse, CreateKbSourceData, CreateKbSourceError, CreateKbSourceResponse, CreateKbTripleData, CreateKbTripleError, CreateKbTripleResponse, CreateServiceApiKeyData, CreateServiceApiKeyError, CreateServiceApiKeyResponse, CreateUserData, CreateUserError, CreateUserResponse, DeleteKbEvalDatasetData, DeleteKbEvalDatasetError, DeleteKbEvalDatasetResponse, DeleteKbEvalItemData, DeleteKbEvalItemError, DeleteKbEvalItemResponse, DeleteKbGlossaryTermData, DeleteKbGlossaryTermError, DeleteKbGlossaryTermResponse, DeleteKbSourceData, DeleteKbSourceError, DeleteKbSourceResponse, DeleteModelSlotData, DeleteModelSlotError, DeleteModelSlotResponse, ExportKbEvalReportData, ExportKbEvalReportError, ExportKbEvalReportResponse, GetAuthMeData, GetAuthMeResponse, GetHealthData, GetHealthResponse, GetKbChunkFigureUrlData, GetKbChunkFigureUrlError, GetKbChunkFigureUrlResponse, GetKbDocumentDetailData, GetKbDocumentDetailError, GetKbDocumentDetailResponse, GetKbDocumentDownloadUrlData, GetKbDocumentDownloadUrlError, GetKbDocumentDownloadUrlResponse, GetKbEvalRunData, GetKbEvalRunError, GetKbEvalRunResponse, GetKbGraphProvenanceData, GetKbGraphProvenanceError, GetKbGraphProvenanceResponse, GetKbGraphSubgraphData, GetKbGraphSubgraphError, GetKbGraphSubgraphResponse, ImportUsersCsvData, ImportUsersCsvError, ImportUsersCsvResponse, ListAuditLogsData, ListAuditLogsError, ListAuditLogsResponse, ListErrorLogsData, ListErrorLogsError, ListErrorLogsResponse, ListInviteCodesData, ListInviteCodesError, ListInviteCodesResponse, ListKbConflictsData, ListKbConflictsError, ListKbConflictsResponse, ListKbCrawlRunsData, ListKbCrawlRunsError, ListKbCrawlRunsResponse, ListKbDocumentChunksData, ListKbDocumentChunksError, ListKbDocumentChunksResponse, ListKbDocumentsData, ListKbDocumentsError, ListKbDocumentsResponse, ListKbEvalDatasetsData, ListKbEvalDatasetsError, ListKbEvalDatasetsResponse, ListKbEvalItemsData, ListKbEvalItemsError, ListKbEvalItemsResponse, ListKbEvalRunsData, ListKbEvalRunsError, ListKbEvalRunsResponse, ListKbGlossaryTermsData, ListKbGlossaryTermsError, ListKbGlossaryTermsResponse, ListKbKnowledgeVersionsData, ListKbKnowledgeVersionsError, ListKbKnowledgeVersionsResponse, ListKbSourcesData, ListKbSourcesError, ListKbSourcesResponse, ListKbTriplesData, ListKbTriplesError, ListKbTriplesResponse, ListModelSlotsData, ListModelSlotsResponse, ListServiceApiKeysData, ListServiceApiKeysError, ListServiceApiKeysResponse, ListUsersData, ListUsersError, ListUsersResponse, LoginData, LoginError, LoginResponse, LogoutData, LogoutError, LogoutResponse, OpenAskKbQuestionData, OpenAskKbQuestionError, OpenAskKbQuestionResponse, OpenRetrieveKbData, OpenRetrieveKbError, OpenRetrieveKbResponse, OpenVerifyKbClaimsData, OpenVerifyKbClaimsError, OpenVerifyKbClaimsResponse, PutModelSlotData, PutModelSlotError, PutModelSlotResponse, RefreshData, RefreshError, RefreshResponse, RegisterByInviteData, RegisterByInviteError, RegisterByInviteResponse, ResetPasswordData, ResetPasswordError, ResetPasswordResponse, ResolveKbConflictData, ResolveKbConflictError, ResolveKbConflictResponse, RetrieveKbData, RetrieveKbError, RetrieveKbResponse, RetryKbCrawlRunData, RetryKbCrawlRunError, RetryKbCrawlRunResponse, ReviewKbDocumentData, ReviewKbDocumentError, ReviewKbDocumentResponse, ReviewKbTripleData, ReviewKbTripleError, ReviewKbTripleResponse, RevokeInviteCodeData, RevokeInviteCodeError, RevokeInviteCodeResponse, RevokeServiceApiKeyData, RevokeServiceApiKeyError, RevokeServiceApiKeyResponse, RotateServiceApiKeyData, RotateServiceApiKeyError, RotateServiceApiKeyResponse, RunKbEvaluationData, RunKbEvaluationError, RunKbEvaluationResponse, SeedDefaultKbEvalDatasetData, SeedDefaultKbEvalDatasetResponse, TestModelSlotData, TestModelSlotError, TestModelSlotResponse, TriggerKbDocumentParseData, TriggerKbDocumentParseError, TriggerKbDocumentParseResponse, TriggerKbSourceCrawlData, TriggerKbSourceCrawlError, TriggerKbSourceCrawlResponse, UpdateKbChunkData, UpdateKbChunkError, UpdateKbChunkResponse, UpdateKbEvalDatasetData, UpdateKbEvalDatasetError, UpdateKbEvalDatasetResponse, UpdateKbEvalItemData, UpdateKbEvalItemError, UpdateKbEvalItemResponse, UpdateKbGlossaryTermData, UpdateKbGlossaryTermError, UpdateKbGlossaryTermResponse, UpdateKbSourceData, UpdateKbSourceError, UpdateKbSourceResponse, UpdateUserData, UpdateUserError, UpdateUserResponse, UploadKbDocumentsData, UploadKbDocumentsError, UploadKbDocumentsResponse, VerifyKbClaimsData, VerifyKbClaimsError, VerifyKbClaimsResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseURL' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -999,6 +999,322 @@ export const reviewKbDocumentMutation = (options?: Partial<Options<ReviewKbDocum
     };
     return mutationOptions;
 };
+
+export const listKbEvalDatasetsQueryKey = (options?: Options<ListKbEvalDatasetsData>) => createQueryKey('listKbEvalDatasets', options);
+
+/**
+ * List Datasets
+ */
+export const listKbEvalDatasetsOptions = (options?: Options<ListKbEvalDatasetsData>) => queryOptions<ListKbEvalDatasetsResponse, AxiosError<ListKbEvalDatasetsError>, ListKbEvalDatasetsResponse, ReturnType<typeof listKbEvalDatasetsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listKbEvalDatasets({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listKbEvalDatasetsQueryKey(options)
+});
+
+export const listKbEvalDatasetsInfiniteQueryKey = (options?: Options<ListKbEvalDatasetsData>): QueryKey<Options<ListKbEvalDatasetsData>> => createQueryKey('listKbEvalDatasets', options, true);
+
+/**
+ * List Datasets
+ */
+export const listKbEvalDatasetsInfiniteOptions = (options?: Options<ListKbEvalDatasetsData>) => {
+    const opts = infiniteQueryOptions<ListKbEvalDatasetsResponse, AxiosError<ListKbEvalDatasetsError>, InfiniteData<ListKbEvalDatasetsResponse>, QueryKey<Options<ListKbEvalDatasetsData>>, number | Pick<QueryKey<Options<ListKbEvalDatasetsData>>[0], 'body' | 'headers' | 'path' | 'query'>>(
+    // @ts-ignore
+    {
+        queryFn: async ({ pageParam, queryKey, signal }) => {
+            // @ts-ignore
+            const page: Pick<QueryKey<Options<ListKbEvalDatasetsData>>[0], 'body' | 'headers' | 'path' | 'query'> = typeof pageParam === 'object' ? pageParam : {
+                query: {
+                    page: pageParam
+                }
+            };
+            const params = createInfiniteParams(queryKey, page);
+            const { data } = await listKbEvalDatasets({
+                ...options,
+                ...params,
+                signal,
+                throwOnError: true
+            });
+            return data;
+        },
+        queryKey: listKbEvalDatasetsInfiniteQueryKey(options)
+    });
+    return opts as Omit<typeof opts, 'initialData'>;
+};
+
+/**
+ * Create Dataset
+ */
+export const createKbEvalDatasetMutation = (options?: Partial<Options<CreateKbEvalDatasetData>>): UseMutationOptions<CreateKbEvalDatasetResponse, AxiosError<CreateKbEvalDatasetError>, Options<CreateKbEvalDatasetData>> => {
+    const mutationOptions: UseMutationOptions<CreateKbEvalDatasetResponse, AxiosError<CreateKbEvalDatasetError>, Options<CreateKbEvalDatasetData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await createKbEvalDataset({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Seed Default
+ */
+export const seedDefaultKbEvalDatasetMutation = (options?: Partial<Options<SeedDefaultKbEvalDatasetData>>): UseMutationOptions<SeedDefaultKbEvalDatasetResponse, AxiosError<DefaultError>, Options<SeedDefaultKbEvalDatasetData>> => {
+    const mutationOptions: UseMutationOptions<SeedDefaultKbEvalDatasetResponse, AxiosError<DefaultError>, Options<SeedDefaultKbEvalDatasetData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await seedDefaultKbEvalDataset({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Delete Dataset
+ */
+export const deleteKbEvalDatasetMutation = (options?: Partial<Options<DeleteKbEvalDatasetData>>): UseMutationOptions<DeleteKbEvalDatasetResponse, AxiosError<DeleteKbEvalDatasetError>, Options<DeleteKbEvalDatasetData>> => {
+    const mutationOptions: UseMutationOptions<DeleteKbEvalDatasetResponse, AxiosError<DeleteKbEvalDatasetError>, Options<DeleteKbEvalDatasetData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await deleteKbEvalDataset({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Update Dataset
+ */
+export const updateKbEvalDatasetMutation = (options?: Partial<Options<UpdateKbEvalDatasetData>>): UseMutationOptions<UpdateKbEvalDatasetResponse, AxiosError<UpdateKbEvalDatasetError>, Options<UpdateKbEvalDatasetData>> => {
+    const mutationOptions: UseMutationOptions<UpdateKbEvalDatasetResponse, AxiosError<UpdateKbEvalDatasetError>, Options<UpdateKbEvalDatasetData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await updateKbEvalDataset({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const listKbEvalItemsQueryKey = (options: Options<ListKbEvalItemsData>) => createQueryKey('listKbEvalItems', options);
+
+/**
+ * List Items
+ */
+export const listKbEvalItemsOptions = (options: Options<ListKbEvalItemsData>) => queryOptions<ListKbEvalItemsResponse, AxiosError<ListKbEvalItemsError>, ListKbEvalItemsResponse, ReturnType<typeof listKbEvalItemsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listKbEvalItems({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listKbEvalItemsQueryKey(options)
+});
+
+export const listKbEvalItemsInfiniteQueryKey = (options: Options<ListKbEvalItemsData>): QueryKey<Options<ListKbEvalItemsData>> => createQueryKey('listKbEvalItems', options, true);
+
+/**
+ * List Items
+ */
+export const listKbEvalItemsInfiniteOptions = (options: Options<ListKbEvalItemsData>) => {
+    const opts = infiniteQueryOptions<ListKbEvalItemsResponse, AxiosError<ListKbEvalItemsError>, InfiniteData<ListKbEvalItemsResponse>, QueryKey<Options<ListKbEvalItemsData>>, number | Pick<QueryKey<Options<ListKbEvalItemsData>>[0], 'body' | 'headers' | 'path' | 'query'>>(
+    // @ts-ignore
+    {
+        queryFn: async ({ pageParam, queryKey, signal }) => {
+            // @ts-ignore
+            const page: Pick<QueryKey<Options<ListKbEvalItemsData>>[0], 'body' | 'headers' | 'path' | 'query'> = typeof pageParam === 'object' ? pageParam : {
+                query: {
+                    page: pageParam
+                }
+            };
+            const params = createInfiniteParams(queryKey, page);
+            const { data } = await listKbEvalItems({
+                ...options,
+                ...params,
+                signal,
+                throwOnError: true
+            });
+            return data;
+        },
+        queryKey: listKbEvalItemsInfiniteQueryKey(options)
+    });
+    return opts as Omit<typeof opts, 'initialData'>;
+};
+
+/**
+ * Create Item
+ */
+export const createKbEvalItemMutation = (options?: Partial<Options<CreateKbEvalItemData>>): UseMutationOptions<CreateKbEvalItemResponse, AxiosError<CreateKbEvalItemError>, Options<CreateKbEvalItemData>> => {
+    const mutationOptions: UseMutationOptions<CreateKbEvalItemResponse, AxiosError<CreateKbEvalItemError>, Options<CreateKbEvalItemData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await createKbEvalItem({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Run Evaluation
+ */
+export const runKbEvaluationMutation = (options?: Partial<Options<RunKbEvaluationData>>): UseMutationOptions<RunKbEvaluationResponse, AxiosError<RunKbEvaluationError>, Options<RunKbEvaluationData>> => {
+    const mutationOptions: UseMutationOptions<RunKbEvaluationResponse, AxiosError<RunKbEvaluationError>, Options<RunKbEvaluationData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await runKbEvaluation({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Delete Item
+ */
+export const deleteKbEvalItemMutation = (options?: Partial<Options<DeleteKbEvalItemData>>): UseMutationOptions<DeleteKbEvalItemResponse, AxiosError<DeleteKbEvalItemError>, Options<DeleteKbEvalItemData>> => {
+    const mutationOptions: UseMutationOptions<DeleteKbEvalItemResponse, AxiosError<DeleteKbEvalItemError>, Options<DeleteKbEvalItemData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await deleteKbEvalItem({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Update Item
+ */
+export const updateKbEvalItemMutation = (options?: Partial<Options<UpdateKbEvalItemData>>): UseMutationOptions<UpdateKbEvalItemResponse, AxiosError<UpdateKbEvalItemError>, Options<UpdateKbEvalItemData>> => {
+    const mutationOptions: UseMutationOptions<UpdateKbEvalItemResponse, AxiosError<UpdateKbEvalItemError>, Options<UpdateKbEvalItemData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await updateKbEvalItem({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const listKbEvalRunsQueryKey = (options?: Options<ListKbEvalRunsData>) => createQueryKey('listKbEvalRuns', options);
+
+/**
+ * List Runs
+ */
+export const listKbEvalRunsOptions = (options?: Options<ListKbEvalRunsData>) => queryOptions<ListKbEvalRunsResponse, AxiosError<ListKbEvalRunsError>, ListKbEvalRunsResponse, ReturnType<typeof listKbEvalRunsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listKbEvalRuns({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listKbEvalRunsQueryKey(options)
+});
+
+export const listKbEvalRunsInfiniteQueryKey = (options?: Options<ListKbEvalRunsData>): QueryKey<Options<ListKbEvalRunsData>> => createQueryKey('listKbEvalRuns', options, true);
+
+/**
+ * List Runs
+ */
+export const listKbEvalRunsInfiniteOptions = (options?: Options<ListKbEvalRunsData>) => {
+    const opts = infiniteQueryOptions<ListKbEvalRunsResponse, AxiosError<ListKbEvalRunsError>, InfiniteData<ListKbEvalRunsResponse>, QueryKey<Options<ListKbEvalRunsData>>, number | Pick<QueryKey<Options<ListKbEvalRunsData>>[0], 'body' | 'headers' | 'path' | 'query'>>(
+    // @ts-ignore
+    {
+        queryFn: async ({ pageParam, queryKey, signal }) => {
+            // @ts-ignore
+            const page: Pick<QueryKey<Options<ListKbEvalRunsData>>[0], 'body' | 'headers' | 'path' | 'query'> = typeof pageParam === 'object' ? pageParam : {
+                query: {
+                    page: pageParam
+                }
+            };
+            const params = createInfiniteParams(queryKey, page);
+            const { data } = await listKbEvalRuns({
+                ...options,
+                ...params,
+                signal,
+                throwOnError: true
+            });
+            return data;
+        },
+        queryKey: listKbEvalRunsInfiniteQueryKey(options)
+    });
+    return opts as Omit<typeof opts, 'initialData'>;
+};
+
+export const getKbEvalRunQueryKey = (options: Options<GetKbEvalRunData>) => createQueryKey('getKbEvalRun', options);
+
+/**
+ * Get Run
+ */
+export const getKbEvalRunOptions = (options: Options<GetKbEvalRunData>) => queryOptions<GetKbEvalRunResponse, AxiosError<GetKbEvalRunError>, GetKbEvalRunResponse, ReturnType<typeof getKbEvalRunQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getKbEvalRun({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getKbEvalRunQueryKey(options)
+});
+
+export const exportKbEvalReportQueryKey = (options: Options<ExportKbEvalReportData>) => createQueryKey('exportKbEvalReport', options);
+
+/**
+ * Export Report
+ */
+export const exportKbEvalReportOptions = (options: Options<ExportKbEvalReportData>) => queryOptions<ExportKbEvalReportResponse, AxiosError<ExportKbEvalReportError>, ExportKbEvalReportResponse, ReturnType<typeof exportKbEvalReportQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await exportKbEvalReport({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: exportKbEvalReportQueryKey(options)
+});
 
 export const listKbGlossaryTermsQueryKey = (options?: Options<ListKbGlossaryTermsData>) => createQueryKey('listKbGlossaryTerms', options);
 
