@@ -32,9 +32,15 @@ PASSWORD_PATTERN = re.compile(
 
 class AuthError(HTTPException):
     def __init__(
-        self, status: int, code: str, detail: str, *, clear_cookie: bool = False
+        self,
+        status: int,
+        code: str,
+        detail: str,
+        *,
+        clear_cookie: bool = False,
+        headers: dict[str, str] | None = None,
     ):
-        super().__init__(status, detail)
+        super().__init__(status, detail, headers=headers)
         self.code = code
         self.clear_cookie = clear_cookie
 
@@ -42,7 +48,9 @@ class AuthError(HTTPException):
 async def auth_error_response(request: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, AuthError)
     response = JSONResponse(
-        {"code": exc.code, "detail": exc.detail}, status_code=exc.status_code
+        {"code": exc.code, "detail": exc.detail},
+        status_code=exc.status_code,
+        headers=exc.headers,
     )
     if exc.clear_cookie:
         response.delete_cookie(

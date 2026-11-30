@@ -4,8 +4,8 @@ import { type DefaultError, type InfiniteData, infiniteQueryOptions, queryOption
 import type { AxiosError } from 'axios';
 
 import { client } from '../client.gen';
-import { changePassword, createInviteCode, createUser, deleteModelSlot, getAuthMe, getHealth, importUsersCsv, listAuditLogs, listErrorLogs, listInviteCodes, listModelSlots, listUsers, login, logout, type Options, putModelSlot, refresh, registerByInvite, resetPassword, revokeInviteCode, testModelSlot, updateUser } from '../sdk.gen';
-import type { ChangePasswordData, ChangePasswordError, ChangePasswordResponse, CreateInviteCodeData, CreateInviteCodeError, CreateInviteCodeResponse, CreateUserData, CreateUserError, CreateUserResponse, DeleteModelSlotData, DeleteModelSlotError, DeleteModelSlotResponse, GetAuthMeData, GetAuthMeResponse, GetHealthData, GetHealthResponse, ImportUsersCsvData, ImportUsersCsvError, ImportUsersCsvResponse, ListAuditLogsData, ListAuditLogsError, ListAuditLogsResponse, ListErrorLogsData, ListErrorLogsError, ListErrorLogsResponse, ListInviteCodesData, ListInviteCodesError, ListInviteCodesResponse, ListModelSlotsData, ListModelSlotsResponse, ListUsersData, ListUsersError, ListUsersResponse, LoginData, LoginError, LoginResponse, LogoutData, LogoutError, LogoutResponse, PutModelSlotData, PutModelSlotError, PutModelSlotResponse, RefreshData, RefreshError, RefreshResponse, RegisterByInviteData, RegisterByInviteError, RegisterByInviteResponse, ResetPasswordData, ResetPasswordError, ResetPasswordResponse, RevokeInviteCodeData, RevokeInviteCodeError, RevokeInviteCodeResponse, TestModelSlotData, TestModelSlotError, TestModelSlotResponse, UpdateUserData, UpdateUserError, UpdateUserResponse } from '../types.gen';
+import { changePassword, createInviteCode, createServiceApiKey, createUser, deleteModelSlot, getAuthMe, getHealth, importUsersCsv, listAuditLogs, listErrorLogs, listInviteCodes, listModelSlots, listServiceApiKeys, listUsers, login, logout, type Options, putModelSlot, refresh, registerByInvite, resetPassword, revokeInviteCode, revokeServiceApiKey, rotateServiceApiKey, testModelSlot, updateUser } from '../sdk.gen';
+import type { ChangePasswordData, ChangePasswordError, ChangePasswordResponse, CreateInviteCodeData, CreateInviteCodeError, CreateInviteCodeResponse, CreateServiceApiKeyData, CreateServiceApiKeyError, CreateServiceApiKeyResponse, CreateUserData, CreateUserError, CreateUserResponse, DeleteModelSlotData, DeleteModelSlotError, DeleteModelSlotResponse, GetAuthMeData, GetAuthMeResponse, GetHealthData, GetHealthResponse, ImportUsersCsvData, ImportUsersCsvError, ImportUsersCsvResponse, ListAuditLogsData, ListAuditLogsError, ListAuditLogsResponse, ListErrorLogsData, ListErrorLogsError, ListErrorLogsResponse, ListInviteCodesData, ListInviteCodesError, ListInviteCodesResponse, ListModelSlotsData, ListModelSlotsResponse, ListServiceApiKeysData, ListServiceApiKeysError, ListServiceApiKeysResponse, ListUsersData, ListUsersError, ListUsersResponse, LoginData, LoginError, LoginResponse, LogoutData, LogoutError, LogoutResponse, PutModelSlotData, PutModelSlotError, PutModelSlotResponse, RefreshData, RefreshError, RefreshResponse, RegisterByInviteData, RegisterByInviteError, RegisterByInviteResponse, ResetPasswordData, ResetPasswordError, ResetPasswordResponse, RevokeInviteCodeData, RevokeInviteCodeError, RevokeInviteCodeResponse, RevokeServiceApiKeyData, RevokeServiceApiKeyError, RevokeServiceApiKeyResponse, RotateServiceApiKeyData, RotateServiceApiKeyError, RotateServiceApiKeyResponse, TestModelSlotData, TestModelSlotError, TestModelSlotResponse, UpdateUserData, UpdateUserError, UpdateUserResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseURL' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -306,6 +306,105 @@ export const putModelSlotMutation = (options?: Partial<Options<PutModelSlotData>
     const mutationOptions: UseMutationOptions<PutModelSlotResponse, AxiosError<PutModelSlotError>, Options<PutModelSlotData>> = {
         mutationFn: async (fnOptions) => {
             const { data } = await putModelSlot({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const listServiceApiKeysQueryKey = (options?: Options<ListServiceApiKeysData>) => createQueryKey('listServiceApiKeys', options);
+
+/**
+ * List Keys
+ */
+export const listServiceApiKeysOptions = (options?: Options<ListServiceApiKeysData>) => queryOptions<ListServiceApiKeysResponse, AxiosError<ListServiceApiKeysError>, ListServiceApiKeysResponse, ReturnType<typeof listServiceApiKeysQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listServiceApiKeys({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listServiceApiKeysQueryKey(options)
+});
+
+export const listServiceApiKeysInfiniteQueryKey = (options?: Options<ListServiceApiKeysData>): QueryKey<Options<ListServiceApiKeysData>> => createQueryKey('listServiceApiKeys', options, true);
+
+/**
+ * List Keys
+ */
+export const listServiceApiKeysInfiniteOptions = (options?: Options<ListServiceApiKeysData>) => {
+    const opts = infiniteQueryOptions<ListServiceApiKeysResponse, AxiosError<ListServiceApiKeysError>, InfiniteData<ListServiceApiKeysResponse>, QueryKey<Options<ListServiceApiKeysData>>, number | Pick<QueryKey<Options<ListServiceApiKeysData>>[0], 'body' | 'headers' | 'path' | 'query'>>(
+    // @ts-ignore
+    {
+        queryFn: async ({ pageParam, queryKey, signal }) => {
+            // @ts-ignore
+            const page: Pick<QueryKey<Options<ListServiceApiKeysData>>[0], 'body' | 'headers' | 'path' | 'query'> = typeof pageParam === 'object' ? pageParam : {
+                query: {
+                    page: pageParam
+                }
+            };
+            const params = createInfiniteParams(queryKey, page);
+            const { data } = await listServiceApiKeys({
+                ...options,
+                ...params,
+                signal,
+                throwOnError: true
+            });
+            return data;
+        },
+        queryKey: listServiceApiKeysInfiniteQueryKey(options)
+    });
+    return opts as Omit<typeof opts, 'initialData'>;
+};
+
+/**
+ * Create Key
+ */
+export const createServiceApiKeyMutation = (options?: Partial<Options<CreateServiceApiKeyData>>): UseMutationOptions<CreateServiceApiKeyResponse, AxiosError<CreateServiceApiKeyError>, Options<CreateServiceApiKeyData>> => {
+    const mutationOptions: UseMutationOptions<CreateServiceApiKeyResponse, AxiosError<CreateServiceApiKeyError>, Options<CreateServiceApiKeyData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await createServiceApiKey({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Revoke Key
+ */
+export const revokeServiceApiKeyMutation = (options?: Partial<Options<RevokeServiceApiKeyData>>): UseMutationOptions<RevokeServiceApiKeyResponse, AxiosError<RevokeServiceApiKeyError>, Options<RevokeServiceApiKeyData>> => {
+    const mutationOptions: UseMutationOptions<RevokeServiceApiKeyResponse, AxiosError<RevokeServiceApiKeyError>, Options<RevokeServiceApiKeyData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await revokeServiceApiKey({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Rotate Key
+ */
+export const rotateServiceApiKeyMutation = (options?: Partial<Options<RotateServiceApiKeyData>>): UseMutationOptions<RotateServiceApiKeyResponse, AxiosError<RotateServiceApiKeyError>, Options<RotateServiceApiKeyData>> => {
+    const mutationOptions: UseMutationOptions<RotateServiceApiKeyResponse, AxiosError<RotateServiceApiKeyError>, Options<RotateServiceApiKeyData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await rotateServiceApiKey({
                 ...options,
                 ...fnOptions,
                 throwOnError: true

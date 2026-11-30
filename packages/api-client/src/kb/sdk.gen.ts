@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { ChangePasswordData, ChangePasswordErrors, ChangePasswordResponses, CreateInviteCodeData, CreateInviteCodeErrors, CreateInviteCodeResponses, CreateUserData, CreateUserErrors, CreateUserResponses, DeleteModelSlotData, DeleteModelSlotErrors, DeleteModelSlotResponses, GetAuthMeData, GetAuthMeResponses, GetHealthData, GetHealthResponses, ImportUsersCsvData, ImportUsersCsvErrors, ImportUsersCsvResponses, ListAuditLogsData, ListAuditLogsErrors, ListAuditLogsResponses, ListErrorLogsData, ListErrorLogsErrors, ListErrorLogsResponses, ListInviteCodesData, ListInviteCodesErrors, ListInviteCodesResponses, ListModelSlotsData, ListModelSlotsResponses, ListUsersData, ListUsersErrors, ListUsersResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, PutModelSlotData, PutModelSlotErrors, PutModelSlotResponses, RefreshData, RefreshErrors, RefreshResponses, RegisterByInviteData, RegisterByInviteErrors, RegisterByInviteResponses, ResetPasswordData, ResetPasswordErrors, ResetPasswordResponses, RevokeInviteCodeData, RevokeInviteCodeErrors, RevokeInviteCodeResponses, TestModelSlotData, TestModelSlotErrors, TestModelSlotResponses, UpdateUserData, UpdateUserErrors, UpdateUserResponses } from './types.gen';
+import type { ChangePasswordData, ChangePasswordErrors, ChangePasswordResponses, CreateInviteCodeData, CreateInviteCodeErrors, CreateInviteCodeResponses, CreateServiceApiKeyData, CreateServiceApiKeyErrors, CreateServiceApiKeyResponses, CreateUserData, CreateUserErrors, CreateUserResponses, DeleteModelSlotData, DeleteModelSlotErrors, DeleteModelSlotResponses, GetAuthMeData, GetAuthMeResponses, GetHealthData, GetHealthResponses, ImportUsersCsvData, ImportUsersCsvErrors, ImportUsersCsvResponses, ListAuditLogsData, ListAuditLogsErrors, ListAuditLogsResponses, ListErrorLogsData, ListErrorLogsErrors, ListErrorLogsResponses, ListInviteCodesData, ListInviteCodesErrors, ListInviteCodesResponses, ListModelSlotsData, ListModelSlotsResponses, ListServiceApiKeysData, ListServiceApiKeysErrors, ListServiceApiKeysResponses, ListUsersData, ListUsersErrors, ListUsersResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, PutModelSlotData, PutModelSlotErrors, PutModelSlotResponses, RefreshData, RefreshErrors, RefreshResponses, RegisterByInviteData, RegisterByInviteErrors, RegisterByInviteResponses, ResetPasswordData, ResetPasswordErrors, ResetPasswordResponses, RevokeInviteCodeData, RevokeInviteCodeErrors, RevokeInviteCodeResponses, RevokeServiceApiKeyData, RevokeServiceApiKeyErrors, RevokeServiceApiKeyResponses, RotateServiceApiKeyData, RotateServiceApiKeyErrors, RotateServiceApiKeyResponses, TestModelSlotData, TestModelSlotErrors, TestModelSlotResponses, UpdateUserData, UpdateUserErrors, UpdateUserResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -116,6 +116,49 @@ export const putModelSlot = <ThrowOnError extends boolean = false>(options: Opti
         'Content-Type': 'application/json',
         ...options.headers
     }
+});
+
+/**
+ * List Keys
+ */
+export const listServiceApiKeys = <ThrowOnError extends boolean = false>(options?: Options<ListServiceApiKeysData, ThrowOnError>): RequestResult<ListServiceApiKeysResponses, ListServiceApiKeysErrors, ThrowOnError> => (options?.client ?? client).get<ListServiceApiKeysResponses, ListServiceApiKeysErrors, ThrowOnError>({
+    responseType: 'json',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/admin/service-keys',
+    ...options
+});
+
+/**
+ * Create Key
+ */
+export const createServiceApiKey = <ThrowOnError extends boolean = false>(options: Options<CreateServiceApiKeyData, ThrowOnError>): RequestResult<CreateServiceApiKeyResponses, CreateServiceApiKeyErrors, ThrowOnError> => (options.client ?? client).post<CreateServiceApiKeyResponses, CreateServiceApiKeyErrors, ThrowOnError>({
+    responseType: 'json',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/admin/service-keys',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Revoke Key
+ */
+export const revokeServiceApiKey = <ThrowOnError extends boolean = false>(options: Options<RevokeServiceApiKeyData, ThrowOnError>): RequestResult<RevokeServiceApiKeyResponses, RevokeServiceApiKeyErrors, ThrowOnError> => (options.client ?? client).delete<RevokeServiceApiKeyResponses, RevokeServiceApiKeyErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/admin/service-keys/{key_id}',
+    ...options
+});
+
+/**
+ * Rotate Key
+ */
+export const rotateServiceApiKey = <ThrowOnError extends boolean = false>(options: Options<RotateServiceApiKeyData, ThrowOnError>): RequestResult<RotateServiceApiKeyResponses, RotateServiceApiKeyErrors, ThrowOnError> => (options.client ?? client).post<RotateServiceApiKeyResponses, RotateServiceApiKeyErrors, ThrowOnError>({
+    responseType: 'json',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/admin/service-keys/{key_id}/rotate',
+    ...options
 });
 
 /**

@@ -167,6 +167,57 @@ export const zRegisterRequest = z.object({
     username: z.string().min(1).max(64).regex(/^\S+$/)
 });
 
+export const zServiceKeyScope = z.enum([
+    'kb:retrieve',
+    'kb:qa',
+    'kb:verify'
+]);
+
+/**
+ * CreateServiceApiKeyRequest
+ */
+export const zCreateServiceApiKeyRequest = z.object({
+    allowed_ips: z.array(z.string()).max(64).optional(),
+    expires_at: z.iso.datetime().nullish(),
+    name: z.string().min(1).max(128),
+    rate_limit_rpm: z.int().gte(1).lte(60000).optional().default(120),
+    scopes: z.array(zServiceKeyScope).min(1)
+});
+
+/**
+ * ServiceApiKeyInfo
+ */
+export const zServiceApiKeyInfo = z.object({
+    allowed_ips: z.array(z.string()),
+    created_at: z.iso.datetime(),
+    created_by_id: z.uuid().nullable(),
+    expires_at: z.iso.datetime().nullable(),
+    id: z.uuid(),
+    key_prefix: z.string(),
+    last_used_at: z.iso.datetime().nullable(),
+    name: z.string(),
+    rate_limit_rpm: z.int(),
+    revoked_at: z.iso.datetime().nullable(),
+    scopes: z.array(zServiceKeyScope),
+    updated_at: z.iso.datetime()
+});
+
+/**
+ * Page[ServiceApiKeyInfo]
+ */
+export const zPageServiceApiKeyInfo = z.object({
+    items: z.array(zServiceApiKeyInfo),
+    total: z.int()
+});
+
+/**
+ * ServiceApiKeyReceipt
+ */
+export const zServiceApiKeyReceipt = z.object({
+    api_key: z.string(),
+    key: zServiceApiKeyInfo
+});
+
 /**
  * SlotView[KbSlotType]
  */
@@ -376,6 +427,42 @@ export const zPutModelSlotPath = z.object({
  * Successful Response
  */
 export const zPutModelSlotResponse = zSlotViewKbSlotType;
+
+export const zListServiceApiKeysQuery = z.object({
+    include_revoked: z.boolean().optional().default(true),
+    page: z.int().gte(1).optional().default(1),
+    page_size: z.int().gte(1).lte(200).optional().default(50)
+});
+
+/**
+ * Successful Response
+ */
+export const zListServiceApiKeysResponse = zPageServiceApiKeyInfo;
+
+export const zCreateServiceApiKeyBody = zCreateServiceApiKeyRequest;
+
+/**
+ * Successful Response
+ */
+export const zCreateServiceApiKeyResponse = zServiceApiKeyReceipt;
+
+export const zRevokeServiceApiKeyPath = z.object({
+    key_id: z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zRevokeServiceApiKeyResponse = z.void();
+
+export const zRotateServiceApiKeyPath = z.object({
+    key_id: z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zRotateServiceApiKeyResponse = zServiceApiKeyReceipt;
 
 export const zListUsersQuery = z.object({
     q: z.string().nullish(),

@@ -28,6 +28,8 @@ from shared_py.model_slots import KbSlotType
 from shared_py.observability.middleware import traced_server_error
 from shared_py.storage_routes import local_storage_router
 
+from .service_keys import service_key_router
+
 
 def create_app(settings: KbSettings | None = None) -> FastAPI:
     config = settings or get_kb_settings()
@@ -61,6 +63,7 @@ def create_app(settings: KbSettings | None = None) -> FastAPI:
     app.include_router(auth_router(KbRole, False))
     app.include_router(local_storage_router())
     app.include_router(admin_router(KbRole, app.state.admin_role, False))
+    app.include_router(service_key_router())
     app.add_middleware(ObservabilityMiddleware, settings=config)
 
     @app.get(

@@ -77,6 +77,32 @@ export type ChangePasswordRequest = {
 };
 
 /**
+ * CreateServiceApiKeyRequest
+ */
+export type CreateServiceApiKeyRequest = {
+    /**
+     * Allowed Ips
+     */
+    allowed_ips?: Array<string>;
+    /**
+     * Expires At
+     */
+    expires_at?: string | null;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Rate Limit Rpm
+     */
+    rate_limit_rpm?: number;
+    /**
+     * Scopes
+     */
+    scopes: Array<ServiceKeyScope>;
+};
+
+/**
  * CreateUser[KbRole]
  */
 export type CreateUserKbRole = {
@@ -264,6 +290,20 @@ export type PageInviteInfoKbRole = {
 };
 
 /**
+ * Page[ServiceApiKeyInfo]
+ */
+export type PageServiceApiKeyInfo = {
+    /**
+     * Items
+     */
+    items: Array<ServiceApiKeyInfo>;
+    /**
+     * Total
+     */
+    total: number;
+};
+
+/**
  * Page[UserInfo[KbRole]]
  */
 export type PageUserInfoKbRole = {
@@ -364,6 +404,73 @@ export type RegisterRequest = {
      */
     username: string;
 };
+
+/**
+ * ServiceApiKeyInfo
+ */
+export type ServiceApiKeyInfo = {
+    /**
+     * Allowed Ips
+     */
+    allowed_ips: Array<string>;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Created By Id
+     */
+    created_by_id: string | null;
+    /**
+     * Expires At
+     */
+    expires_at: string | null;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Key Prefix
+     */
+    key_prefix: string;
+    /**
+     * Last Used At
+     */
+    last_used_at: string | null;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Rate Limit Rpm
+     */
+    rate_limit_rpm: number;
+    /**
+     * Revoked At
+     */
+    revoked_at: string | null;
+    /**
+     * Scopes
+     */
+    scopes: Array<ServiceKeyScope>;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * ServiceApiKeyReceipt
+ */
+export type ServiceApiKeyReceipt = {
+    /**
+     * Api Key
+     */
+    api_key: string;
+    key: ServiceApiKeyInfo;
+};
+
+export type ServiceKeyScope = 'kb:retrieve' | 'kb:qa' | 'kb:verify';
 
 /**
  * SlotView[KbSlotType]
@@ -863,6 +970,129 @@ export type PutModelSlotResponses = {
 };
 
 export type PutModelSlotResponse = PutModelSlotResponses[keyof PutModelSlotResponses];
+
+export type ListServiceApiKeysData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Include Revoked
+         */
+        include_revoked?: boolean;
+        /**
+         * Page
+         */
+        page?: number;
+        /**
+         * Page Size
+         */
+        page_size?: number;
+    };
+    url: '/api/v1/admin/service-keys';
+};
+
+export type ListServiceApiKeysErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListServiceApiKeysError = ListServiceApiKeysErrors[keyof ListServiceApiKeysErrors];
+
+export type ListServiceApiKeysResponses = {
+    /**
+     * Successful Response
+     */
+    200: PageServiceApiKeyInfo;
+};
+
+export type ListServiceApiKeysResponse = ListServiceApiKeysResponses[keyof ListServiceApiKeysResponses];
+
+export type CreateServiceApiKeyData = {
+    body: CreateServiceApiKeyRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/service-keys';
+};
+
+export type CreateServiceApiKeyErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateServiceApiKeyError = CreateServiceApiKeyErrors[keyof CreateServiceApiKeyErrors];
+
+export type CreateServiceApiKeyResponses = {
+    /**
+     * Successful Response
+     */
+    201: ServiceApiKeyReceipt;
+};
+
+export type CreateServiceApiKeyResponse = CreateServiceApiKeyResponses[keyof CreateServiceApiKeyResponses];
+
+export type RevokeServiceApiKeyData = {
+    body?: never;
+    path: {
+        /**
+         * Key Id
+         */
+        key_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/service-keys/{key_id}';
+};
+
+export type RevokeServiceApiKeyErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type RevokeServiceApiKeyError = RevokeServiceApiKeyErrors[keyof RevokeServiceApiKeyErrors];
+
+export type RevokeServiceApiKeyResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type RevokeServiceApiKeyResponse = RevokeServiceApiKeyResponses[keyof RevokeServiceApiKeyResponses];
+
+export type RotateServiceApiKeyData = {
+    body?: never;
+    path: {
+        /**
+         * Key Id
+         */
+        key_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/service-keys/{key_id}/rotate';
+};
+
+export type RotateServiceApiKeyErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type RotateServiceApiKeyError = RotateServiceApiKeyErrors[keyof RotateServiceApiKeyErrors];
+
+export type RotateServiceApiKeyResponses = {
+    /**
+     * Successful Response
+     */
+    200: ServiceApiKeyReceipt;
+};
+
+export type RotateServiceApiKeyResponse = RotateServiceApiKeyResponses[keyof RotateServiceApiKeyResponses];
 
 export type ListUsersData = {
     body?: never;
