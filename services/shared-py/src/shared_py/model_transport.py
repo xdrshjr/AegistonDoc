@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import re
 from collections.abc import Awaitable, Callable
 from time import monotonic
 from uuid import uuid4
@@ -21,6 +22,47 @@ redis.call('ZADD', KEYS[1], now + tonumber(ARGV[2]), ARGV[3])
 redis.call('PEXPIREAT', KEYS[1], redis.call('ZRANGE', KEYS[1], -1, -1, 'WITHSCORES')[2])
 return 1
 """
+
+_CREDENTIAL = re.compile(
+    r"""(?ix)
+    \bbearer\s+[a-z0-9._~+/\-=]+
+    | \bsk-[a-z0-9_-]+
+    | \b(?:api[-_ ]?key|access[-_ ]?token|password|secret)["']?\s*[:=]\s*["']?
+        [^\s"'&,;<>{}]+
+    """
+)
+
+
+def _error_summary(response: httpx.Response) -> str:
+    try:
+        payload = response.json()
+    except (ValueError, RecursionError):
+        message = response.text
+    else:
+        error = payload.get("error") if isinstance(payload, dict) else None
+        error = error if isinstance(error, dict) else {}
+        fields = (
+            (
+                error.get("message"),
+                payload.get("message"),
+                payload.get("detail"),
+                payload.get("code"),
+                error.get("code"),
+            )
+            if isinstance(payload, dict)
+            else ()
+        )
+        message = next(
+            (
+                str(value)
+                for value in fields
+                if type(value) is int or isinstance(value, str) and value.strip()
+            ),
+            "",
+        )
+    redacted = _CREDENTIAL.sub("[redacted]", message)
+    printable = "".join(char if char.isprintable() else " " for char in redacted)
+    return " ".join(printable.split())[:256] or f"HTTP {response.status_code}"
 
 
 class MeteredStream(httpx.AsyncByteStream):
@@ -65,7 +107,7 @@ class SlotTransport(httpx.AsyncBaseTransport):
         redis: Redis,
         key: str,
         slot: StoredSlot,
-        record: Callable[[dict, int, int], Awaitable[None]],
+        record: Callable[[dict, int, int, str | None], Awaitable[None]],
     ):
         self.upstream = upstream
         self.redis = redis
@@ -78,12 +120,15 @@ class SlotTransport(httpx.AsyncBaseTransport):
         token = uuid4().hex
         seconds = self.slot.timeout_seconds
         status = 500
+        error_summary = None
 
         async def finish(usage):
             try:
                 await self.redis.zrem(self.key, token)
             finally:
-                await self.record(usage, int((monotonic() - start) * 1000), status)
+                await self.record(
+                    usage, int((monotonic() - start) * 1000), status, error_summary
+                )
 
         while not await self.redis.execute_command(
             "EVAL",
@@ -95,7 +140,9 @@ class SlotTransport(httpx.AsyncBaseTransport):
             token,
         ):
             if monotonic() - start >= min(seconds, 5):
-                await self.record({}, int((monotonic() - start) * 1000), 429)
+                await self.record(
+                    {}, int((monotonic() - start) * 1000), 429, "Model slot is busy"
+                )
                 return httpx.Response(
                     429, json={"error": {"message": "Model slot is busy"}}
                 )
@@ -108,22 +155,47 @@ class SlotTransport(httpx.AsyncBaseTransport):
             deadline = asyncio.get_running_loop().time() + seconds
             async with asyncio.timeout_at(deadline):
                 request.headers.update(inject_trace_headers())
-                response = await self.upstream.send(
-                    request, stream=True, follow_redirects=False
-                )
+                # Use the shared pool and URL mounts. The calling client owns
+                # redirect handling and logs the HTTP request.
+                transport = self.upstream._transport_for_url(request.url)
+                try:
+                    response = await transport.handle_async_request(request)
+                except httpx.RequestError as exc:
+                    exc.request = request
+                    raise
+                response.request = request
                 status = response.status_code
                 headers = response.headers.copy()
                 headers.pop("content-encoding", None)
                 headers.pop("content-length", None)
-                if response.headers.get("content-type", "").startswith(
+                if response.is_success and headers.get("content-type", "").startswith(
                     "text/event-stream"
                 ):
                     stream = MeteredStream(response, finish, deadline)
-                    return httpx.Response(status, headers=headers, stream=stream)
+                    return httpx.Response(
+                        status,
+                        headers=headers,
+                        stream=stream,
+                        extensions=response.extensions,
+                    )
                 body = await response.aread()
                 if response.is_success:
-                    usage = response.json().get("usage") or {}
-                return httpx.Response(status, headers=headers, content=body)
+                    try:
+                        payload = response.json()
+                    except (ValueError, RecursionError):
+                        payload = None
+                    if isinstance(payload, dict) and isinstance(
+                        payload.get("usage"), dict
+                    ):
+                        usage = payload["usage"]
+                else:
+                    error_summary = _error_summary(response)
+                return httpx.Response(
+                    status,
+                    headers=headers,
+                    content=body,
+                    extensions=response.extensions,
+                )
         finally:
             if stream is None:
                 try:
@@ -136,9 +208,9 @@ class SlotTransport(httpx.AsyncBaseTransport):
 class SyncSlotTransport(httpx.BaseTransport):
     """Forward synchronous LangChain worker calls to the service's async I/O loop."""
 
-    def __init__(self, transport: SlotTransport):
+    def __init__(self, transport: SlotTransport, loop: asyncio.AbstractEventLoop):
         self.transport = transport
-        self.loop = asyncio.get_running_loop()
+        self.loop = loop
 
     def handle_request(self, request):
         async def send():
@@ -148,6 +220,7 @@ class SyncSlotTransport(httpx.BaseTransport):
                     response.status_code,
                     headers=response.headers,
                     content=await response.aread(),
+                    extensions=response.extensions,
                 )
             finally:
                 await response.aclose()

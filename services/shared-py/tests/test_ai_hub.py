@@ -1,15 +1,20 @@
 import asyncio
 import json
+import logging
 from unittest.mock import AsyncMock, Mock
+from uuid import uuid4
 
 import httpx
 import pytest
+from langchain_openai import OpenAIEmbeddings
+from openai import BadRequestError
 from opentelemetry import trace
 from opentelemetry.sdk.trace import TracerProvider
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 from shared_py.ai_hub import ModelHub
 from shared_py.config import KbSettings
-from shared_py.model_slots import StoredSlot
+from shared_py.model_slots import KbSlotType, SlotConfig, StoredSlot
+from shared_py.model_transport import SyncSlotTransport
 
 
 class Answer(BaseModel):
@@ -20,10 +25,13 @@ class Answer(BaseModel):
 async def model_stub(monkeypatch):
     requests = []
     usage = {"prompt_tokens": 5, "completion_tokens": 2, "total_tokens": 7}
+    error_response = None
 
     async def respond(request):
         body = json.loads(request.content)
         requests.append((request, body))
+        if error_response is not None:
+            return error_response
         path = request.url.path
         if body.get("stream"):
             chunks = [
@@ -53,7 +61,20 @@ async def model_stub(monkeypatch):
                 ],
             }
         elif path.endswith("/embeddings"):
-            result = {"data": [{"index": 0, "embedding": [1.0, 0.0]}]}
+            result = {
+                "data": [
+                    {
+                        "index": i,
+                        "embedding": [
+                            float(doc.removeprefix("doc-"))
+                            if doc.startswith("doc-")
+                            else 1.0,
+                            0.0,
+                        ],
+                    }
+                    for i, doc in enumerate(body["input"])
+                ]
+            }
         else:
             result = {
                 "results": [
@@ -78,7 +99,11 @@ async def model_stub(monkeypatch):
             upstream,
         )
 
-        def configure(slot_type, provider, url="http://stub/v1", **extra):
+        def configure(
+            slot_type, provider, url="http://stub/v1", *, error=None, **extra
+        ):
+            nonlocal error_response
+            error_response = error
             slot = StoredSlot(
                 slot_type=slot_type,
                 provider=provider,
@@ -116,15 +141,153 @@ async def test_chat_wire(model_stub, provider, thinking):
         )
 
 
-async def test_embeddings_wire(model_stub):
+@pytest.mark.parametrize(
+    "options", [{}, {"send_dimensions": True}, {"send_dimensions": False}]
+)
+async def test_embeddings_wire(model_stub, options):
     configure, requests = model_stub
-    hub = configure("embedding", "vllm", dimensions=2)
+    hub = configure("embedding", "vllm", dimensions=2, **options)
     model = await hub.get_embeddings()
     sample = r"中文公式 $\frac{a}{b}$"
     assert await model.aembed_query(sample) == [1.0, 0.0]
     request, body = requests[0]
     assert request.url.path == "/v1/embeddings"
-    assert body["input"] == [sample] and body["dimensions"] == 2
+    assert body["input"] == [sample]
+    if options.get("send_dimensions", True):
+        assert body["dimensions"] == 2
+    else:
+        assert "dimensions" not in body
+
+
+@pytest.mark.parametrize(
+    ("options", "sizes"),
+    [
+        ({}, [10, 10, 1]),
+        ({"batch_size": 10}, [10, 10, 1]),
+        ({"batch_size": 8}, [8, 8, 5]),
+    ],
+)
+async def test_embeddings_batch_in_input_order(model_stub, options, sizes):
+    configure, requests = model_stub
+    hub = configure("embedding", "vllm", **options)
+    model = await hub.get_embeddings()
+    texts = [f"doc-{i}" for i in range(21)]
+    assert await model.aembed_documents(texts) == [[float(i), 0.0] for i in range(21)]
+    assert [request.url.path for request, _ in requests] == ["/v1/embeddings"] * 3
+    assert [len(body["input"]) for _, body in requests] == sizes
+    assert [doc for _, body in requests for doc in body["input"]] == texts
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [
+        ("batch_size", 0),
+        ("batch_size", -1),
+        ("batch_size", 257),
+        ("batch_size", True),
+        ("batch_size", "10"),
+        ("send_dimensions", "true"),
+        ("send_dimensions", 1),
+    ],
+)
+def test_invalid_embedding_options(key, value):
+    message = (
+        "batch_size must be an integer between 1 and 256"
+        if key == "batch_size"
+        else "send_dimensions must be boolean"
+    )
+    with pytest.raises(ValidationError, match=message):
+        SlotConfig[KbSlotType](
+            slot_type="embedding",
+            provider="vllm",
+            model_name="mock",
+            extra_config={key: value},
+        )
+
+
+async def test_resolve_embeddings_returns_slot_and_builds_sync_client_on_use(
+    model_stub, monkeypatch
+):
+    configure, _ = model_stub
+    hub = configure("embedding", "vllm", "http://stub/v1/", dimensions=2, batch_size=8)
+    sync_transport = Mock(wraps=SyncSlotTransport)
+    monkeypatch.setattr("shared_py.ai_hub.SyncSlotTransport", sync_transport)
+    actor = uuid4()
+    model, slot = await hub.resolve_embeddings("test", actor_user_id=actor)
+    assert isinstance(model, OpenAIEmbeddings)
+    assert isinstance(slot, StoredSlot)
+    assert isinstance(hub.slot, AsyncMock)
+    hub.slot.assert_awaited_once_with("test", "embedding")
+    assert slot is hub.slot.return_value
+    assert hub.embedding_space_fingerprint(slot) == {
+        "provider": "vllm",
+        "base_url": "http://stub/v1",
+        "model_name": "mock",
+        "dimensions": 2,
+        "send_dimensions": True,
+    }
+    assert await model.aembed_query("ping") == [1.0, 0.0]
+    sync_transport.assert_not_called()
+    assert await asyncio.to_thread(model.embed_query, "ping") == [1.0, 0.0]
+    sync_transport.assert_called_once()
+    add = hub.sessions.begin.return_value.__aenter__.return_value.add
+    assert all(call.args[0].actor_user_id == actor for call in add.call_args_list)
+
+
+async def test_embeddings_error_is_audited_and_logged_once(model_stub, caplog):
+    configure, requests = model_stub
+    error = httpx.Response(
+        400,
+        json={
+            "error": {
+                "message": "Rejected Bearer token-123 and sk-fake_key. " + "x" * 300
+            },
+            "message": "fallback message",
+        },
+    )
+    hub = configure("embedding", "vllm", error=error)
+    model = await hub.get_embeddings()
+    with caplog.at_level(logging.INFO, logger="httpx"), pytest.raises(BadRequestError):
+        await model.aembed_query("ping")
+    assert len(requests) == 1
+    logs = [
+        record.getMessage()
+        for record in caplog.records
+        if record.name == "httpx" and record.getMessage().startswith("HTTP Request:")
+    ]
+    assert logs == [
+        'HTTP Request: POST http://stub/v1/embeddings "HTTP/1.1 400 Bad Request"'
+    ]
+    add = hub.sessions.begin.return_value.__aenter__.return_value.add
+    add.assert_called_once()
+    details = add.call_args.args[0].details
+    assert details["status"] == 400
+    assert len(details["error_summary"]) == 256
+    assert details["error_summary"].startswith("Rejected [redacted] and [redacted]. ")
+    assert "token-123" not in details["error_summary"]
+    assert "sk-fake_key" not in details["error_summary"]
+
+
+@pytest.mark.parametrize(
+    ("body", "summary"),
+    [
+        ({"json": {"message": "message"}}, "message"),
+        ({"json": {"detail": "detail"}}, "detail"),
+        ({"json": {"code": "invalid_request"}}, "invalid_request"),
+        (
+            {"text": "Invalid API key=provider-key\nTry again."},
+            "Invalid [redacted] Try again.",
+        ),
+    ],
+)
+async def test_embedding_error_summary_fallbacks(model_stub, body, summary):
+    configure, _ = model_stub
+    hub = configure("embedding", "vllm", error=httpx.Response(400, **body))
+    model = await hub.get_embeddings()
+    with pytest.raises(BadRequestError):
+        await model.aembed_query("ping")
+    add = hub.sessions.begin.return_value.__aenter__.return_value.add
+    assert add.call_args.args[0].details["error_summary"] == summary
 
 
 @pytest.mark.parametrize(
@@ -162,3 +325,4 @@ async def test_stream_releases_lease_and_records_usage(model_stub):
         0
     ]
     assert record.details["total_tokens"] == 7 and record.actor_type == "system"
+    assert "error_summary" not in record.details

@@ -1,7 +1,10 @@
+import asyncio
 import base64
 import hashlib
-from collections.abc import Sequence
-from typing import Any
+from collections.abc import Callable, Sequence
+from os import getenv
+from threading import Lock
+from typing import Any, cast
 from uuid import UUID
 
 import httpx
@@ -11,6 +14,7 @@ from langchain.chat_models import init_chat_model
 from langchain_core.embeddings import Embeddings
 from langchain_core.language_models import BaseChatModel
 from langchain_openai import OpenAIEmbeddings
+from openai import OpenAI
 from pydantic import SecretStr
 from redis.asyncio import Redis
 from sqlalchemy import select, text
@@ -18,9 +22,19 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from .config import ServiceSettings
 from .db.models import AiModelSlot, AuditLog
-from .model_slots import RerankItem, StoredSlot
+from .model_slots import DEFAULT_EMBEDDING_BATCH_SIZE, RerankItem, StoredSlot
 from .model_transport import SlotTransport, SyncSlotTransport
 from .observability.tracing import get_current_trace_id
+
+
+class _DeferredSyncResource:
+    """Expose the OpenAI SDK resource without building a sync client on async calls."""
+
+    def __init__(self, resolve: Callable[[], Any]):
+        self._resolve = resolve
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._resolve(), name)
 
 
 class ModelHub:
@@ -76,32 +90,47 @@ class ModelHub:
             raise HTTPException(409, "Model slot has an incompatible type")
         return slot
 
-    def endpoint(self, slot):
-        dashscope = slot.provider == "dashscope"
+    def _base_url(self, slot: StoredSlot) -> str:
         url = slot.base_url or (
             self.settings.dashscope_base_url
-            if dashscope
+            if slot.provider == "dashscope"
             else self.settings.openai_compatible_base_url
         )
         if not url:
             raise HTTPException(409, "Model slot requires a base URL")
+        return url.rstrip("/")
+
+    def endpoint(self, slot: StoredSlot) -> tuple[str, str]:
+        url = self._base_url(slot)
         key = (
             self.cipher.decrypt(slot.api_key_encrypted.encode()).decode()
             if slot.api_key_encrypted
             else (
                 self.settings.dashscope_api_key
-                if dashscope
+                if slot.provider == "dashscope"
                 else self.settings.openai_compatible_api_key
             )
         )
-        return url.rstrip("/"), key
+        return url, key
 
     def transport(
         self, slot: StoredSlot, actor: UUID | None, workspace: UUID | None = None
     ):
-        async def record(usage, latency, status):
+        async def record(usage, latency, status, error_summary: str | None = None):
             prompt = usage.get("prompt_tokens", usage.get("input_tokens", 0))
             completion = usage.get("completion_tokens", usage.get("output_tokens", 0))
+            details = {
+                "slot_key": slot.slot_key,
+                "model_name": slot.model_name,
+                "provider": slot.provider,
+                "latency_ms": latency,
+                "status": status,
+                "prompt_tokens": prompt,
+                "completion_tokens": completion,
+                "total_tokens": usage.get("total_tokens", prompt + completion),
+            }
+            if error_summary is not None:
+                details["error_summary"] = error_summary
             async with self.sessions.begin() as session:
                 session.add(
                     AuditLog(
@@ -114,18 +143,7 @@ class ModelHub:
                         else "model.invoke",
                         resource_type="ai_model_slot",
                         resource_id=slot.slot_key,
-                        details={
-                            "slot_key": slot.slot_key,
-                            "model_name": slot.model_name,
-                            "provider": slot.provider,
-                            "latency_ms": latency,
-                            "status": status,
-                            "prompt_tokens": prompt,
-                            "completion_tokens": completion,
-                            "total_tokens": usage.get(
-                                "total_tokens", prompt + completion
-                            ),
-                        },
+                        details=details,
                     )
                 )
 
@@ -137,18 +155,53 @@ class ModelHub:
             record,
         )
 
-    def client_options(self, slot, actor, workspace=None) -> dict[str, Any]:
+    def client_options(
+        self, slot: StoredSlot, actor: UUID | None, workspace: UUID | None = None
+    ) -> dict[str, Any]:
         url, key = self.endpoint(slot)
+        key = key or "local"
         transport = self.transport(slot, actor, workspace)
-        return {
+        loop = asyncio.get_running_loop()
+        lock = Lock()
+        sync_client: OpenAI | None = None
+        organization = getenv("OPENAI_ORG_ID") or getenv("OPENAI_ORGANIZATION")
+
+        def get_sync_client() -> OpenAI:
+            nonlocal sync_client
+            with lock:
+                if sync_client is None:
+                    sync_client = OpenAI(
+                        base_url=url,
+                        api_key=key,
+                        organization=organization,
+                        timeout=slot.timeout_seconds,
+                        max_retries=0,
+                        # The SDK also accepts a legacy HTTPX client at runtime.
+                        http_client=cast(
+                            Any,
+                            httpx.Client(transport=SyncSlotTransport(transport, loop)),
+                        ),
+                    )
+                return sync_client
+
+        options = {
             "model": slot.model_name,
             "base_url": url,
-            "api_key": SecretStr(key or "local"),
+            "api_key": SecretStr(key),
             "timeout": slot.timeout_seconds,
             "max_retries": 0,
             "http_async_client": httpx.AsyncClient(transport=transport),
-            "http_client": httpx.Client(transport=SyncSlotTransport(transport)),
         }
+        if slot.slot_type == "embedding":
+            options["client"] = _DeferredSyncResource(
+                lambda: get_sync_client().embeddings
+            )
+        else:
+            options["root_client"] = _DeferredSyncResource(get_sync_client)
+            options["client"] = _DeferredSyncResource(
+                lambda: get_sync_client().chat.completions
+            )
+        return options
 
     async def get_chat_model(
         self,
@@ -183,12 +236,39 @@ class ModelHub:
         *,
         actor_user_id: UUID | None = None,
     ) -> Embeddings:
+        embeddings, _ = await self.resolve_embeddings(
+            slot_key, actor_user_id=actor_user_id
+        )
+        return embeddings
+
+    @staticmethod
+    def embedding_batch_size(slot: StoredSlot) -> int:
+        return slot.extra_config.get("batch_size") or DEFAULT_EMBEDDING_BATCH_SIZE
+
+    def embedding_space_fingerprint(self, slot: StoredSlot) -> dict[str, Any]:
+        return {
+            "provider": slot.provider,
+            "base_url": self._base_url(slot),
+            "model_name": slot.model_name,
+            "dimensions": slot.extra_config.get("dimensions"),
+            "send_dimensions": slot.extra_config.get("send_dimensions", True),
+        }
+
+    async def resolve_embeddings(
+        self,
+        slot_key: str = "embedding",
+        *,
+        actor_user_id: UUID | None = None,
+    ) -> tuple[Embeddings, StoredSlot]:
         slot = await self.slot(slot_key, "embedding")
-        return OpenAIEmbeddings(
+        send_dimensions = slot.extra_config.get("send_dimensions", True)
+        model = OpenAIEmbeddings(
             check_embedding_ctx_length=False,
-            dimensions=slot.extra_config.get("dimensions"),
+            chunk_size=self.embedding_batch_size(slot),
+            dimensions=slot.extra_config.get("dimensions") if send_dimensions else None,
             **self.client_options(slot, actor_user_id),
         )
+        return model, slot
 
     async def rerank(
         self,

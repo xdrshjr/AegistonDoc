@@ -7,6 +7,9 @@ type KbSlotType = Literal["embedding", "rerank", "chat", "vl"]
 type Provider = Literal["dashscope", "vllm", "openai_compatible"]
 SlotKey = Annotated[str, Field(min_length=1, max_length=64)]
 
+DEFAULT_EMBEDDING_BATCH_SIZE = 10
+MAX_EMBEDDING_BATCH_SIZE = 256
+
 
 class SlotConfig[T](BaseModel):
     model_config = ConfigDict(from_attributes=True, extra="forbid")
@@ -22,9 +25,16 @@ class SlotConfig[T](BaseModel):
     @field_validator("extra_config")
     @classmethod
     def validate_options(cls, options):
-        for key in ("locked", "enable_thinking"):
+        for key in ("locked", "enable_thinking", "send_dimensions"):
             if key in options and type(options[key]) is not bool:
                 raise ValueError(f"{key} must be boolean")
+        if "batch_size" in options:
+            batch_size = options["batch_size"]
+            if (
+                type(batch_size) is not int
+                or not 1 <= batch_size <= MAX_EMBEDDING_BATCH_SIZE
+            ):
+                raise ValueError("batch_size must be an integer between 1 and 256")
         if "dimensions" in options and (
             type(options["dimensions"]) is not int or options["dimensions"] < 1
         ):
