@@ -9,7 +9,7 @@ export function Switch({
     <Primitive.Root
       data-slot="switch"
       className={cn(
-        "inline-flex h-[18px] w-[32px] items-center rounded-full bg-input px-0.5 data-checked:bg-primary focus-visible:ring-2 disabled:opacity-50",
+        "inline-flex h-[18px] w-[32px] shrink-0 items-center rounded-full bg-input px-0.5 outline-none transition-colors data-checked:bg-primary focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:opacity-50",
         className,
       )}
       {...props}

@@ -10,15 +10,25 @@ import { useQueryClient } from "@tanstack/react-query"
 import { useNavigate } from "react-router"
 import * as collab from "@workspace/api-client/collab"
 import * as kb from "@workspace/api-client/kb"
+import { cn } from "cn"
 import { useAuthClient } from "../auth"
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody } from "../components/dialog"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogBody,
+} from "../components/dialog"
 import { Tabs, TabsList, TabsTrigger } from "../components/tabs"
 import { Button } from "../components/button"
 import { Badge } from "../components/badge"
 import { Alert } from "../components/alert"
-import { Icons } from "../components/icons"
+import { Icons, IconSlot } from "../components/icons"
+
 export type Domain = "collab" | "kb"
 export const DomainContext = createContext<Domain>("collab")
+
 export function useDomain() {
   const domain = useContext(DomainContext)
   const auth = useAuthClient()
@@ -29,6 +39,7 @@ export function useDomain() {
     options: { client: auth.client, throwOnError: true as const },
   }
 }
+
 export function useLogout() {
   const { sdk, options, store } = useDomain(),
     cache = useQueryClient(),
@@ -43,9 +54,11 @@ export function useLogout() {
     }
   }
 }
+
 function record(x: unknown): Record<string, unknown> {
   return typeof x === "object" && x !== null ? Object.fromEntries(Object.entries(x)) : {}
 }
+
 export function errorText(error: unknown): string {
   if (typeof error === "string") return error
   const response = record(record(error).response),
@@ -108,9 +121,21 @@ export function errorText(error: unknown): string {
   }
   return message ?? (error instanceof Error ? error.message : "请求失败，请重试")
 }
-export function Feedback({ error }: { error: unknown }) {
-  return error ? <Alert variant="destructive">{errorText(error)}</Alert> : null
+
+export function Feedback({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
+  if (!error) return null
+  return (
+    <Alert variant="destructive" className="flex flex-wrap items-center justify-between gap-2">
+      <span>{errorText(error)}</span>
+      {onRetry && (
+        <Button type="button" size="xs" variant="outline" onClick={onRetry}>
+          重试
+        </Button>
+      )}
+    </Alert>
+  )
 }
+
 export function useAction() {
   const [error, setError] = useState<unknown>(null),
     [busy, setBusy] = useState(false),
@@ -131,12 +156,15 @@ export function useAction() {
   }
   return { error, busy, run, reset: () => setError(null) }
 }
+
 export function Modal({
   title,
+  description,
   close,
   children,
 }: {
   title: string
+  description?: ReactNode
   close: () => void
   children: ReactNode
 }) {
@@ -148,23 +176,31 @@ export function Modal({
       }}
     >
       <DialogContent>
-        <DialogHeader className="flex items-center justify-between">
-          <DialogTitle>{title}</DialogTitle>
-          <Action aria-label="关闭" onClick={close}>
-            <Icons.Close />
-          </Action>
+        <DialogHeader className="flex items-start justify-between gap-3">
+          <div className="grid gap-1">
+            <DialogTitle>{title}</DialogTitle>
+            {description && <DialogDescription>{description}</DialogDescription>}
+          </div>
+          <Button type="button" variant="ghost" size="icon-sm" aria-label="关闭" onClick={close}>
+            <IconSlot>
+              <Icons.Close />
+            </IconSlot>
+          </Button>
         </DialogHeader>
         <DialogBody className="space-y-3">{children}</DialogBody>
       </DialogContent>
     </Dialog>
   )
 }
+
 export function Action(props: ComponentProps<typeof Button>) {
   return <Button size="xs" variant="ghost" {...props} />
 }
+
 export function Chip(props: ComponentProps<typeof Badge>) {
   return <Badge variant="ghost" {...props} />
 }
+
 export function Segments({
   items,
   value,
@@ -188,25 +224,32 @@ export function Segments({
     </Tabs>
   )
 }
+
 export function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <label className="grid gap-1.5 text-[12px] text-muted-foreground">
+    <label className="grid gap-1.5 text-[13px] leading-[20px] font-medium text-muted-foreground">
       {label}
       {children}
     </label>
   )
 }
-export function Select(props: ComponentProps<"select">) {
+
+export function Select({ className, ...props }: ComponentProps<"select">) {
   return (
     <select
       {...props}
-      className="h-7 rounded-[6px] border border-input bg-card px-2 text-[12px] font-medium text-foreground"
+      className={cn(
+        "h-9 rounded-[6px] border border-input bg-[var(--bg-subtle)] px-3 text-[13px] leading-[20px] font-medium text-foreground outline-none transition-colors focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-50",
+        className,
+      )}
     />
   )
 }
+
 export function Choices({ items }: { items: readonly string[] }) {
   return items.map((v) => <option key={v}>{v}</option>)
 }
+
 export function PageControls({
   page,
   total,
@@ -218,31 +261,63 @@ export function PageControls({
 }) {
   if (total <= 20 && page === 1) return null
   return (
-    <div className="flex items-center justify-end gap-2 p-2 font-mono tabular-nums">
+    <div className="flex items-center justify-end gap-2 px-4 py-2 text-[12px] leading-[18px] tabular-nums">
       <Action disabled={page <= 1} onClick={() => change(page - 1)}>
         上一页
       </Action>
-      {page} / {Math.max(1, Math.ceil(total / 20))}
+      <span>
+        {page} / {Math.max(1, Math.ceil(total / 20))}
+      </span>
       <Action disabled={page * 20 >= total} onClick={() => change(page + 1)}>
         下一页
       </Action>
     </div>
   )
 }
+
 export function QueryStatus({
   pending,
   error,
   empty,
+  onRetry,
+  filtered,
+  onResetFilters,
+  emptyMessage,
+  emptyAction,
 }: {
   pending: boolean
   error: unknown
   empty?: boolean
+  onRetry?: () => void
+  filtered?: boolean
+  onResetFilters?: () => void
+  emptyMessage?: string
+  emptyAction?: ReactNode
 }) {
-  return error ? (
-    <Feedback error={error} />
-  ) : pending || empty ? (
-    <p role="status" className="px-5 py-4 text-muted-foreground">
-      {pending ? "正在加载…" : "暂无记录"}
-    </p>
-  ) : null
+  if (error) return <Feedback error={error} onRetry={onRetry} />
+  if (pending) {
+    return (
+      <p role="status" className="px-4 py-4 text-[13px] leading-[20px] text-muted-foreground">
+        正在加载…
+      </p>
+    )
+  }
+  if (empty) {
+    return (
+      <div
+        role="status"
+        className="flex flex-wrap items-center gap-3 px-4 py-4 text-[13px] leading-[20px] text-muted-foreground"
+      >
+        <span>{emptyMessage ?? (filtered ? "未找到匹配记录" : "暂无记录")}</span>
+        {filtered && onResetFilters ? (
+          <Action variant="outline" size="sm" onClick={onResetFilters}>
+            清除筛选
+          </Action>
+        ) : (
+          !filtered && emptyAction
+        )}
+      </div>
+    )
+  }
+  return null
 }

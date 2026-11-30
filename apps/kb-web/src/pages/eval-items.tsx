@@ -77,6 +77,7 @@ export function EvalItems({
         pending={items.isPending}
         error={items.error}
         empty={items.data?.items.length === 0}
+        onRetry={() => void items.refetch()}
       />
       {items.data && items.data.items.length > 0 && (
         <KbTable
@@ -86,9 +87,7 @@ export function EvalItems({
           {items.data.items.map((item) => (
             <TableRow key={item.id}>
               <TableCell className="min-w-40 whitespace-normal">{item.question}</TableCell>
-              <TableCell className="min-w-48 font-serif whitespace-pre-wrap">
-                {item.ground_truth}
-              </TableCell>
+              <TableCell className="min-w-48 whitespace-pre-wrap">{item.ground_truth}</TableCell>
               <TableCell className={"max-w-60 whitespace-normal break-all " + numeric}>
                 {item.expected_doc_ids.join(", ") || "—"}
               </TableCell>
@@ -156,7 +155,6 @@ export function EvalItems({
               <Textarea
                 name="ground_truth"
                 defaultValue={edited?.ground_truth}
-                className="font-serif"
                 rows={3}
                 required
                 maxLength={4000}
@@ -186,7 +184,9 @@ export function EvalItems({
         {dialog?.kind === "delete" && (
           <FormDialog
             title="删除评测样本"
+            description="此操作不可撤销。该黄金评测样本将被永久移除。"
             submit="确认删除"
+            destructive
             close={close}
             save={async () => {
               await deleteKbEvalItem({ ...options, path: { item_id: dialog.item.id } })

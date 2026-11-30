@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { SubToolbar } from "@workspace/ui/components/sidebar"
 import { Action, Segments } from "@workspace/ui/phase2/common"
 import type { ProvenanceSource } from "../components/pdf-provenance-viewer"
@@ -13,39 +13,77 @@ export default function RetrievePage() {
   const [tab, setTab] = useState(tabs[0])
   const [source, setSource] = useState<ProvenanceSource>()
   const preview = useRef<HTMLElement>(null)
+  const returnFocus = useRef<HTMLElement | null>(null)
+
+  const locate = useCallback((next?: ProvenanceSource) => {
+    if (next && document.activeElement instanceof HTMLElement) {
+      returnFocus.current = document.activeElement
+    }
+    setSource(next)
+  }, [])
+
+  const closePreview = useCallback(() => {
+    setSource(undefined)
+    const trigger = returnFocus.current
+    returnFocus.current = null
+    if (trigger?.isConnected) trigger.focus()
+  }, [])
+
   useEffect(() => {
     if (source) preview.current?.focus()
   }, [source])
+
+  useEffect(() => {
+    if (!source) return
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault()
+        closePreview()
+      }
+    }
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [source, closePreview])
+
   return (
     <>
-      <SubToolbar className="overflow-x-auto whitespace-nowrap">
+      <SubToolbar>
         <Segments
           items={tabs}
           value={tab}
           change={(next) => {
             setTab(next)
             setSource(undefined)
+            returnFocus.current = null
           }}
         />
       </SubToolbar>
       <div className="flex flex-col xl:flex-row">
         <div className="min-w-0 flex-1">
-          {tab === tabs[0] && <RetrieveSearch locate={setSource} />}
-          {tab === tabs[1] && <RetrieveQa locate={setSource} />}
-          {tab === tabs[2] && <RetrieveClaims locate={setSource} />}
+          {tab === tabs[0] && <RetrieveSearch locate={locate} />}
+          {tab === tabs[1] && <RetrieveQa locate={locate} />}
+          {tab === tabs[2] && <RetrieveClaims locate={locate} />}
         </div>
         {source && (
-          <aside
-            ref={preview}
-            tabIndex={-1}
-            aria-label="检索证据预览"
-            className="min-w-0 border-t border-border bg-[var(--bg-panel)] focus:outline-none xl:sticky xl:top-0 xl:w-[400px] xl:shrink-0 xl:self-start xl:border-t-0 xl:border-l"
-          >
-            <div className="flex justify-end px-3 py-1">
-              <Action onClick={() => setSource(undefined)}>关闭预览</Action>
-            </div>
-            <RetrieveProvenance source={source} />
-          </aside>
+          <>
+            <button
+              type="button"
+              aria-label="关闭证据预览背景"
+              className="fixed inset-0 z-30 bg-black/45 xl:hidden"
+              onClick={closePreview}
+            />
+            <aside
+              ref={preview}
+              tabIndex={-1}
+              aria-label="检索证据预览"
+              className="min-w-0 border-border bg-[var(--bg-panel)] outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-inset max-xl:fixed max-xl:inset-y-0 max-xl:right-0 max-xl:z-40 max-xl:w-[min(348px,100vw)] max-xl:overflow-y-auto max-xl:border-l max-xl:shadow-[var(--shadow-modal)] xl:sticky xl:top-0 xl:w-[348px] xl:shrink-0 xl:self-start xl:border-l"
+            >
+              <div className="flex justify-end border-b border-[var(--line-subtle)] px-4 py-1.5">
+                <Action onClick={closePreview}>关闭预览</Action>
+              </div>
+              <RetrieveProvenance source={source} />
+            </aside>
+          </>
         )}
       </div>
     </>

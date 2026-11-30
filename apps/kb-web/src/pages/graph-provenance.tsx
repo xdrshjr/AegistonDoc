@@ -87,9 +87,9 @@ function ConflictRow({
   locate: (anchor: Anchor | undefined) => void
 }) {
   return (
-    <ListRow className="gap-2 px-4 text-xs">
+    <ListRow twoLine className="gap-2 px-4 text-[12px] leading-[18px]">
       <div className="min-w-0 space-y-1">
-        <p className="font-serif font-medium break-words">{side.document_title}</p>
+        <p className="text-[14px] leading-[21px] font-medium break-words">{side.document_title}</p>
         <MetricDetails value={side.value} unit={side.unit} condition={side.condition} />
         <p className={`${numeric} text-[var(--fg-secondary)]`}>
           {formatBbox(side.page_no, side.bbox)}
@@ -190,13 +190,15 @@ export function GraphProvenance({
   return (
     <aside
       aria-label="图谱溯源检查器"
-      className="min-w-0 border-t border-border bg-[var(--bg-panel)] xl:w-[400px] xl:shrink-0 xl:border-t-0 xl:border-l 2xl:w-[440px]"
+      className="min-w-0 border-t border-border bg-[var(--bg-panel)] xl:w-[348px] xl:shrink-0 xl:border-t-0 xl:border-l"
     >
       <ListGroupHeader>
         <Icons.Doc /> 溯源检查器
       </ListGroupHeader>
       {!selection && (
-        <p className="px-5 py-4 text-[var(--fg-secondary)]">选择节点或关系查看原文与关联证据。</p>
+        <p className="px-4 py-4 text-[13px] leading-[20px] text-[var(--fg-secondary)]">
+          选择节点或关系查看原文与关联证据。
+        </p>
       )}
       {selection?.kind === "entity" && (
         <div className="space-y-2 border-b border-[var(--line-subtle)] px-4 py-3">
@@ -235,11 +237,11 @@ export function GraphProvenance({
       )}
       <QueryStatus pending={pending} error={error} empty={!!data && !anchor} />
       {!!data && data.chunks.length > 1 && (
-        <label className="flex items-center gap-2 border-b border-[var(--line-subtle)] px-4 py-2 text-xs">
+        <label className="flex items-center gap-2 border-b border-[var(--line-subtle)] px-4 py-2 text-[13px] leading-[20px] font-medium">
           <span className="shrink-0">来源切片</span>
           <Select
             aria-label="来源切片"
-            className={`min-w-0 flex-1 ${numeric}`}
+            className={`h-8 min-w-0 flex-1 ${numeric}`}
             value={anchor?.chunkId ?? ""}
             onChange={(event) =>
               setTarget(
@@ -302,7 +304,7 @@ export function GraphProvenance({
           {data.triples.map((triple) => {
             const source = fromTriple(triple)
             return (
-              <ListRow key={triple.id} className="items-start gap-2 px-3">
+              <ListRow key={triple.id} twoLine className="items-start gap-2 px-3">
                 <Action
                   aria-pressed={anchor?.id === source?.id}
                   className="h-auto min-w-0 flex-col items-start gap-1 py-1 text-left whitespace-normal aria-pressed:text-primary"

@@ -76,6 +76,7 @@ export default function EvalPage() {
           <Field label="评测集">
             <Select
               aria-label="评测集"
+              className="h-8"
               value={dataset?.id ?? ""}
               disabled={!dataset}
               onChange={(event) => select(event.target.value)}
@@ -131,10 +132,15 @@ export default function EvalPage() {
         )}
         <Feedback error={seed.error} />
       </div>
-      <SubToolbar className="overflow-x-auto whitespace-nowrap">
+      <SubToolbar>
         <Segments items={tabs} value={tab} change={setTab} />
       </SubToolbar>
-      <QueryStatus pending={datasets.isPending} error={datasets.error} empty={!dataset} />
+      <QueryStatus
+        pending={datasets.isPending}
+        error={datasets.error}
+        empty={!dataset}
+        onRetry={() => void datasets.refetch()}
+      />
       {dataset &&
         (tab === tabs[0] ? (
           <EvalDashboard
@@ -175,7 +181,9 @@ export default function EvalPage() {
         {dialog?.kind === "delete" && (
           <FormDialog
             title="删除评测集"
+            description="此操作不可撤销。删除后该评测集及其黄金样本和评测记录将被永久移除。"
             submit="确认删除"
+            destructive
             close={close}
             save={async () => {
               const id = dialog.dataset.id

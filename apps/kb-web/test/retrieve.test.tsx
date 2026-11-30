@@ -195,7 +195,9 @@ it("posts grounded QA and focuses the cited page and BBox when a citation is sel
   expect(screen.getByRole("region", { name: "溯源回答" }).querySelector(".katex")).toBeTruthy()
   const citations = within(screen.getByRole("region", { name: "引用溯源列表" }))
   expect(citations.getByText(citation.quote)).toBeTruthy()
-  fireEvent.click(citations.getByText(citation.document_title))
+  const citeButton = citations.getByText(citation.document_title).closest("button")!
+  citeButton.focus()
+  fireEvent.click(citeButton)
   const preview = await screen.findByRole("complementary", { name: "检索证据预览" })
   expect(document.activeElement).toBe(preview)
   const highlight = within(preview).getByRole("img", { name: "p.3 · [25, 90, 490, 140]" })
@@ -209,6 +211,9 @@ it("posts grounded QA and focuses the cited page and BBox when a citation is sel
       .map(({ url }) => url.pathname)
       .sort(),
   ).toEqual(["/api/v1/kb/documents/" + docA, "/api/v1/kb/documents/" + docA + "/download-url"])
+  fireEvent.keyDown(window, { key: "Escape" })
+  expect(screen.queryByRole("complementary", { name: "检索证据预览" })).toBeNull()
+  expect(document.activeElement).toBe(citeButton)
 })
 
 it("posts multiple academic claims and displays verdicts, explanations and evidence", async () => {

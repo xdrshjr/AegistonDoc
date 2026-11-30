@@ -1,8 +1,9 @@
-import { Fragment, useEffect, useState, type ComponentType, type ReactNode } from "react"
+import { Fragment, useEffect, useRef, useState, type ComponentType, type ReactNode } from "react"
 import type { AuthUser } from "@workspace/api-client/auth"
 import { Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from "react-router"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { PermissionGate, ProtectedRoute, SysRoleGuard, useAuthClient } from "../auth"
+import { Button } from "../components/button"
 import {
   SidebarLayout,
   Sidebar,
@@ -15,7 +16,7 @@ import {
   WorkbenchTopbar,
   AppBrandBadge,
 } from "../components/sidebar"
-import { Icons } from "../components/icons"
+import { Icons, IconSlot } from "../components/icons"
 import { AvatarCircle, Keycap } from "../components/badge"
 import {
   DropdownMenu,
@@ -38,6 +39,7 @@ import {
   useLogout,
   type Domain,
 } from "./common"
+
 export type WorkbenchNavItem = {
   path: string
   label: string
@@ -47,6 +49,10 @@ export type WorkbenchNavItem = {
 }
 
 export type WorkbenchExtraRoute = WorkbenchNavItem & { element: ReactNode }
+
+function isNarrowViewport() {
+  return typeof window !== "undefined" && window.matchMedia?.("(max-width: 767px)").matches === true
+}
 
 function Shell({ extraRoutes }: { extraRoutes: readonly WorkbenchExtraRoute[] }) {
   const { domain, options, sdk, store } = useDomain(),
@@ -70,8 +76,10 @@ function Shell({ extraRoutes }: { extraRoutes: readonly WorkbenchExtraRoute[] })
       })
   }, [domain, store, cache])
   const [collapsed, collapse] = useState(false),
+    [mobileOpen, setMobileOpen] = useState(false),
     [commands, command] = useState(false),
     [creating, create] = useState(false),
+    sidebarToggleRef = useRef<HTMLButtonElement>(null),
     location = useLocation(),
     navigate = useNavigate(),
     theme = useTheme(),
@@ -79,14 +87,33 @@ function Shell({ extraRoutes }: { extraRoutes: readonly WorkbenchExtraRoute[] })
     action = useAction()
   useEffect(() => {
     function key(e: KeyboardEvent) {
+      if (e.isComposing) return
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault()
         command((v) => !v)
+      } else if (e.key === "Escape" && mobileOpen) {
+        setMobileOpen(false)
+        sidebarToggleRef.current?.focus()
       }
     }
     window.addEventListener("keydown", key)
     return () => window.removeEventListener("keydown", key)
-  }, [])
+  }, [mobileOpen])
+
+  function toggleSidebar() {
+    if (isNarrowViewport()) {
+      setMobileOpen((open) => !open)
+    } else {
+      collapse((value) => !value)
+    }
+  }
+
+  function closeMobileSidebar() {
+    if (!mobileOpen) return
+    setMobileOpen(false)
+    sidebarToggleRef.current?.focus()
+  }
+
   const spaces = user?.workspaces ?? [],
     space = spaces.find((w) => w.id === wsId),
     admin = user?.sys_role === (domain === "collab" ? "sys_admin" : "kb_admin")
@@ -123,11 +150,12 @@ function Shell({ extraRoutes }: { extraRoutes: readonly WorkbenchExtraRoute[] })
   const NavGroup = extraRoutes.length ? SidebarGroup : Fragment
   const current = routes.find((r) => r.path === location.pathname)
   const workspaceRoute = current && current.group !== "admin"
+  const showLabels = !collapsed || mobileOpen
   const brand = (
     <>
       <AppBrandBadge>{domain === "collab" ? "C" : "K"}</AppBrandBadge>
-      {!collapsed && (
-        <span className="truncate font-medium">
+      {showLabels && (
+        <span className="truncate text-[13px] leading-[20px] font-medium">
           {domain === "collab" ? (space?.name ?? "协同空间") : "信号处理知识库"}
         </span>
       )}
@@ -135,36 +163,68 @@ function Shell({ extraRoutes }: { extraRoutes: readonly WorkbenchExtraRoute[] })
   )
   return (
     <SidebarLayout>
-      <Sidebar collapsed={collapsed}>
+      {mobileOpen && (
+        <button
+          type="button"
+          aria-label="关闭侧栏"
+          className="fixed inset-0 z-30 bg-black/45 md:hidden"
+          onClick={closeMobileSidebar}
+        />
+      )}
+      <Sidebar collapsed={collapsed} mobileOpen={mobileOpen}>
         <SidebarHeader>
           {domain === "collab" ? (
             <DropdownMenu>
               <DropdownMenuTrigger
                 aria-label="切换工作空间"
-                className="flex min-w-0 items-center gap-2 rounded-md px-1 py-1 hover:bg-accent"
+                className="flex min-w-0 items-center gap-2 rounded-[6px] px-1.5 py-1 outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring/50"
               >
                 {brand}
-                {!collapsed && <Icons.ChevronDown />}
+                {showLabels && <Icons.ChevronDown />}
               </DropdownMenuTrigger>
               <DropdownMenuContent>
                 {spaces.map((w) => (
                   <DropdownMenuItem
                     key={w.id}
-                    onClick={() => store.getState().setCurrentWorkspaceId(w.id)}
+                    onClick={() => {
+                      store.getState().setCurrentWorkspaceId(w.id)
+                      setMobileOpen(false)
+                    }}
                   >
-                    {w.name}{" "}
-                    <span className="font-mono text-muted-foreground">
+                    <span>{w.name}</span>
+                    <span className="ml-auto font-mono text-[12px] leading-[18px] text-muted-foreground">
                       {w.ws_type} · {w.ws_role}
                     </span>
                   </DropdownMenuItem>
                 ))}
                 <PermissionGate allowSysRoles={["sys_admin", "researcher"]}>
-                  <DropdownMenuItem onClick={() => create(true)}>新建课题组空间</DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => {
+                      setMobileOpen(false)
+                      create(true)
+                    }}
+                  >
+                    新建课题组空间
+                  </DropdownMenuItem>
                 </PermissionGate>
               </DropdownMenuContent>
             </DropdownMenu>
           ) : (
-            <div className="flex items-center gap-2">{brand}</div>
+            <div className="flex min-w-0 items-center gap-2 px-1">{brand}</div>
+          )}
+          {mobileOpen && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label="收起导航"
+              className="md:hidden"
+              onClick={closeMobileSidebar}
+            >
+              <IconSlot>
+                <Icons.Close />
+              </IconSlot>
+            </Button>
           )}
         </SidebarHeader>
         <SidebarNav>
@@ -172,17 +232,20 @@ function Shell({ extraRoutes }: { extraRoutes: readonly WorkbenchExtraRoute[] })
             .filter((g) => g.items.length)
             .map((g) => (
               <NavGroup key={g.label}>
-                {!collapsed && <SidebarGroupLabel>{g.label}</SidebarGroupLabel>}
+                {showLabels && <SidebarGroupLabel>{g.label}</SidebarGroupLabel>}
                 {g.items.map((r) => (
                   <NavLink
                     end
                     key={r.path}
                     to={r.path}
                     title={r.label}
-                    className="flex h-7 items-center gap-2 rounded-[6px] px-2 text-[12.5px] font-medium text-muted-foreground hover:bg-accent aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-foreground"
+                    onClick={() => setMobileOpen(false)}
+                    className="flex h-8 items-center gap-2 rounded-[6px] px-2 text-[13px] leading-[20px] font-medium text-sidebar-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring/50 aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-sidebar-accent-foreground"
                   >
-                    <r.icon />
-                    {!collapsed && r.label}
+                    <IconSlot>
+                      <r.icon />
+                    </IconSlot>
+                    {showLabels && <span className="truncate">{r.label}</span>}
                   </NavLink>
                 ))}
               </NavGroup>
@@ -190,12 +253,14 @@ function Shell({ extraRoutes }: { extraRoutes: readonly WorkbenchExtraRoute[] })
         </SidebarNav>
         <SidebarFooter>
           <AvatarCircle text={user?.display_name.slice(0, 2) ?? ""} />
-          {!collapsed && (
+          {showLabels && (
             <>
               <div className="min-w-0 flex-1">
-                <div className="truncate text-[12px] font-medium">{user?.display_name}</div>
-                <div className="truncate font-mono text-[10.5px] text-muted-foreground">
-                  @{user?.username} · {user?.sys_role}
+                <div className="truncate text-[13px] leading-[20px] font-medium">
+                  {user?.display_name}
+                </div>
+                <div className="truncate text-[12px] leading-[18px] text-muted-foreground">
+                  @{user?.username} · <span className="font-mono">{user?.sys_role}</span>
                 </div>
               </div>
               <ThemeCycleButton />
@@ -206,55 +271,85 @@ function Shell({ extraRoutes }: { extraRoutes: readonly WorkbenchExtraRoute[] })
       </Sidebar>
       <SidebarInset>
         <WorkbenchTopbar>
-          <div className="flex items-center gap-2">
-            <Action
+          <div className="flex min-w-0 items-center gap-2">
+            <Button
+              ref={sidebarToggleRef}
+              type="button"
+              variant="ghost"
+              size="icon-sm"
               aria-label={collapsed ? "展开侧栏" : "折叠侧栏"}
-              onClick={() => collapse(!collapsed)}
+              aria-expanded={mobileOpen ? true : !collapsed}
+              onClick={toggleSidebar}
             >
-              <Icons.Sidebar />
-            </Action>
-            <span className="text-muted-foreground">{workspaceRoute ? "工作台" : "系统治理"}</span>
-            <Icons.ChevronRight />
-            <h1 className="font-medium">{current?.label ?? "权限检查"}</h1>
+              <IconSlot>
+                <Icons.Sidebar />
+              </IconSlot>
+            </Button>
+            <span className="shrink-0 text-muted-foreground">
+              {workspaceRoute ? "工作台" : "系统治理"}
+            </span>
+            <Icons.ChevronRight className="shrink-0 text-muted-foreground" />
+            <h1 className="truncate font-medium text-foreground">{current?.label ?? "权限检查"}</h1>
           </div>
-          <Action variant="surface" onClick={() => command(true)}>
-            <Icons.Search />
-            命令面板 <Keycap>⌘K</Keycap>
-          </Action>
+          <Button
+            type="button"
+            variant="surface"
+            size="sm"
+            aria-label="命令面板"
+            onClick={() => command(true)}
+          >
+            <IconSlot>
+              <Icons.Search />
+            </IconSlot>
+            <span className="max-sm:hidden">命令面板</span>
+            <Keycap>⌘K</Keycap>
+          </Button>
         </WorkbenchTopbar>
         <div className="min-h-0 flex-1 overflow-auto">
-          <Feedback error={me.error ?? action.error} />
+          <Feedback error={me.error ?? action.error} onRetry={() => void me.refetch()} />
           <Outlet />
         </div>
       </SidebarInset>
       {creating && <NewWorkspace close={() => create(false)} />}
       {commands && (
-        <Modal title="命令与快速跳转 (⌘K)" close={() => command(false)}>
+        <Modal
+          title="命令与快速跳转 (⌘K)"
+          description="选择目标页面、切换工作空间或执行常用操作。"
+          close={() => command(false)}
+        >
           <div className="grid gap-1">
             {routes.map((r) => (
               <Action
                 key={r.path}
+                size="sm"
+                className="justify-start"
                 onClick={() => {
                   command(false)
                   void navigate(r.path)
                 }}
               >
-                <r.icon />
+                <IconSlot>
+                  <r.icon />
+                </IconSlot>
                 {r.label}
               </Action>
             ))}
             {spaces.map((w) => (
               <Action
                 key={w.id}
+                size="sm"
+                className="justify-start"
                 onClick={() => {
                   store.getState().setCurrentWorkspaceId(w.id)
                   command(false)
                 }}
               >
-                {w.name} · {w.ws_role}
+                {w.name} · <span className="font-mono">{w.ws_role}</span>
               </Action>
             ))}
             <Action
+              size="sm"
+              className="justify-start"
               onClick={() => {
                 theme.setTheme(theme.dark ? "light" : "dark")
                 command(false)
@@ -262,13 +357,16 @@ function Shell({ extraRoutes }: { extraRoutes: readonly WorkbenchExtraRoute[] })
             >
               切换主题
             </Action>
-            <Action onClick={() => void action.run(logout)}>退出</Action>
+            <Action size="sm" className="justify-start" onClick={() => void action.run(logout)}>
+              退出
+            </Action>
           </div>
         </Modal>
       )}
     </SidebarLayout>
   )
 }
+
 export function WorkbenchApp({
   domain,
   extraRoutes = [],

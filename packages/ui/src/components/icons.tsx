@@ -1,6 +1,17 @@
-import type { ReactNode } from "react"
+import type { ComponentProps, ReactNode } from "react"
+import { cn } from "cn"
 
-/* Linear's signature 14x14 status rings & priority/load signal bars + 15x15 1.4px geometric icons */
+/* 14x14 status rings & load signal bars + 16x16 viewBox 1.35px geometric icons */
+
+export function IconSlot({ className, ...props }: ComponentProps<"span">) {
+  return (
+    <span
+      data-slot="icon-slot"
+      className={cn("inline-flex size-4 shrink-0 items-center justify-center", className)}
+      {...props}
+    />
+  )
+}
 
 export function StatusRing({
   state,
@@ -21,11 +32,11 @@ export function StatusRing({
         fill="none"
         className="shrink-0"
       >
-        <circle cx="7" cy="7" r="6" fill="#27A644" />
+        <circle cx="7" cy="7" r="6" fill="var(--status-success)" />
         <path
           d="M4.5 7.1L6.2 8.8L9.6 5.3"
-          stroke="white"
-          strokeWidth="1.5"
+          stroke="var(--bg-panel)"
+          strokeWidth="1.6"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
@@ -44,8 +55,8 @@ export function StatusRing({
         fill="none"
         className="shrink-0"
       >
-        <circle cx="7" cy="7" r="5.5" stroke="#EAB308" strokeWidth="1.4" />
-        <path d="M7 1.5A5.5 5.5 0 0 1 12.5 7A5.5 5.5 0 0 1 7 12.5Z" fill="#EAB308" />
+        <circle cx="7" cy="7" r="5.5" stroke="var(--status-warning)" strokeWidth="1.4" />
+        <path d="M7 1.5A5.5 5.5 0 0 1 12.5 7A5.5 5.5 0 0 1 7 12.5Z" fill="var(--status-warning)" />
       </svg>
     )
   }
@@ -65,11 +76,11 @@ export function StatusRing({
           cx="7"
           cy="7"
           r="5.5"
-          stroke="#F59E0B"
+          stroke="var(--status-warning)"
           strokeWidth="1.4"
           strokeDasharray="2.2 1.8"
         />
-        <circle cx="7" cy="7" r="2.2" fill="#F59E0B" />
+        <circle cx="7" cy="7" r="2.2" fill="var(--status-warning)" />
       </svg>
     )
   }
@@ -85,8 +96,13 @@ export function StatusRing({
         fill="none"
         className="shrink-0"
       >
-        <circle cx="7" cy="7" r="5.5" stroke="#E5484D" strokeWidth="1.4" />
-        <path d="M4.8 4.8L9.2 9.2" stroke="#E5484D" strokeWidth="1.4" strokeLinecap="round" />
+        <circle cx="7" cy="7" r="5.5" stroke="var(--status-danger)" strokeWidth="1.4" />
+        <path
+          d="M4.8 4.8L9.2 9.2"
+          stroke="var(--status-danger)"
+          strokeWidth="1.4"
+          strokeLinecap="round"
+        />
       </svg>
     )
   }
@@ -101,18 +117,22 @@ export function StatusRing({
       fill="none"
       className="shrink-0"
     >
-      <circle cx="7" cy="7" r="5.5" stroke="currentColor" strokeOpacity="0.38" strokeWidth="1.4" />
+      <circle cx="7" cy="7" r="5.5" stroke="currentColor" strokeOpacity="0.45" strokeWidth="1.4" />
     </svg>
   )
 }
 
-export function LoadBars({ used, max }: { used: number; max: number }) {
+export function LoadBars({ used, max, label }: { used: number; max: number; label?: string }) {
   const ratio = max > 0 ? used / max : 0
   const activeBars = ratio === 0 ? 0 : ratio < 0.35 ? 1 : ratio < 0.65 ? 2 : ratio < 0.9 ? 3 : 4
+  const full = activeBars === 4
   return (
     <svg
-      aria-hidden="true"
+      aria-hidden={label ? undefined : "true"}
+      role={label ? "img" : undefined}
+      aria-label={label}
       data-slot="load-bars"
+      data-full={full ? "true" : undefined}
       width="14"
       height="14"
       viewBox="0 0 14 14"
@@ -134,8 +154,8 @@ export function LoadBars({ used, max }: { used: number; max: number }) {
           rx="0.7"
           fill={
             idx < activeBars
-              ? activeBars === 4
-                ? "#F59E0B"
+              ? full
+                ? "var(--status-warning)"
                 : "var(--fg-primary)"
               : "var(--fg-quaternary)"
           }
@@ -148,8 +168,8 @@ export function LoadBars({ used, max }: { used: number; max: number }) {
 
 type IconProps = { className?: string; size?: number }
 
-function glyph(children: ReactNode) {
-  return function Icon({ size = 15, className }: IconProps) {
+function glyph(children: ReactNode, defaultSize = 15) {
+  return function Icon({ size = defaultSize, className }: IconProps) {
     return (
       <svg
         aria-hidden="true"
@@ -161,7 +181,7 @@ function glyph(children: ReactNode) {
         strokeWidth="1.35"
         strokeLinecap="round"
         strokeLinejoin="round"
-        className={className}
+        className={cn("shrink-0", className)}
       >
         {children}
       </svg>
@@ -196,405 +216,88 @@ export const Icons = {
       <path d="M8 4.8v3.6M8 11h.01" />
     </>,
   ),
-  Sidebar: ({ size = 15, className }: IconProps) => (
-    <svg
-      aria-hidden="true"
-      width={size}
-      height={size}
-      viewBox="0 0 16 16"
-      fill="none"
-      className={className}
-    >
-      <rect
-        x="2"
-        y="2.5"
-        width="12"
-        height="11"
-        rx="2.2"
-        stroke="currentColor"
-        strokeWidth="1.35"
-      />
-      <line x1="6" y1="2.5" x2="6" y2="13.5" stroke="currentColor" strokeWidth="1.35" />
-    </svg>
+  Sidebar: glyph(
+    <>
+      <rect x="2" y="2.5" width="12" height="11" rx="2.2" />
+      <line x1="6" y1="2.5" x2="6" y2="13.5" />
+    </>,
   ),
-  Doc: ({ size = 15, className }: IconProps) => (
-    <svg
-      aria-hidden="true"
-      width={size}
-      height={size}
-      viewBox="0 0 16 16"
-      fill="none"
-      className={className}
-    >
-      <rect x="3" y="2" width="10" height="12" rx="2" stroke="currentColor" strokeWidth="1.35" />
-      <path
-        d="M5.5 5.5H10.5M5.5 8H10.5M5.5 10.5H8.5"
-        stroke="currentColor"
-        strokeWidth="1.35"
-        strokeLinecap="round"
-      />
-    </svg>
+  Doc: glyph(
+    <>
+      <rect x="3" y="2" width="10" height="12" rx="2" />
+      <path d="M5.5 5.5H10.5M5.5 8H10.5M5.5 10.5H8.5" />
+    </>,
   ),
-  Chart: ({ size = 15, className }: IconProps) => (
-    <svg
-      aria-hidden="true"
-      width={size}
-      height={size}
-      viewBox="0 0 16 16"
-      fill="none"
-      className={className}
-    >
-      <path
-        d="M2.5 12.5H13.5M4.5 10V7.5M8 10V4M11.5 10V6"
-        stroke="currentColor"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-      />
-    </svg>
+  Chart: glyph(
+    <>
+      <path d="M2.2 2.5V13.5H13.8" />
+      <path d="M5.4 10.8V7.8M8.8 10.8V4.2M12.2 10.8V6.2" />
+    </>,
   ),
-  Users: ({ size = 15, className }: IconProps) => (
-    <svg
-      aria-hidden="true"
-      width={size}
-      height={size}
-      viewBox="0 0 16 16"
-      fill="none"
-      className={className}
-    >
-      <circle cx="6.5" cy="5.5" r="2.3" stroke="currentColor" strokeWidth="1.35" />
-      <path
-        d="M2.5 13C2.8 10.8 4.4 9.6 6.5 9.6C8.6 9.6 10.2 10.8 10.5 13"
-        stroke="currentColor"
-        strokeWidth="1.35"
-        strokeLinecap="round"
-      />
-      <path
-        d="M10.3 3.7C11.3 4 12 4.9 12 6C12 7.1 11.3 8 10.3 8.3M13.5 12.8C13.3 11.2 12.3 10.2 10.8 9.9"
-        stroke="currentColor"
-        strokeWidth="1.35"
-        strokeLinecap="round"
-      />
-    </svg>
+  Users: glyph(
+    <>
+      <circle cx="6.5" cy="5.5" r="2.3" />
+      <path d="M2.5 13C2.8 10.8 4.4 9.6 6.5 9.6C8.6 9.6 10.2 10.8 10.5 13" />
+      <path d="M10.3 3.7C11.3 4 12 4.9 12 6C12 7.1 11.3 8 10.3 8.3M13.5 12.8C13.3 11.2 12.3 10.2 10.8 9.9" />
+    </>,
   ),
-  Cpu: ({ size = 15, className }: IconProps) => (
-    <svg
-      aria-hidden="true"
-      width={size}
-      height={size}
-      viewBox="0 0 16 16"
-      fill="none"
-      className={className}
-    >
-      <rect x="4" y="4" width="8" height="8" rx="1.8" stroke="currentColor" strokeWidth="1.35" />
-      <rect
-        x="6.3"
-        y="6.3"
-        width="3.4"
-        height="3.4"
-        rx="0.6"
-        stroke="currentColor"
-        strokeWidth="1.2"
-      />
-      <path
-        d="M6 2V4M10 2V4M6 12V14M10 12V14M2 6H4M2 10H4M12 6H14M12 10H14"
-        stroke="currentColor"
-        strokeWidth="1.35"
-        strokeLinecap="round"
-      />
-    </svg>
+  Cpu: glyph(
+    <>
+      <rect x="4" y="4" width="8" height="8" rx="1.8" />
+      <rect x="6.4" y="6.4" width="3.2" height="3.2" rx="0.6" strokeWidth="1.25" />
+      <path d="M6 2V4M10 2V4M6 12V14M10 12V14M2 6H4M2 10H4M12 6H14M12 10H14" />
+    </>,
   ),
-  Graph: ({ size = 15, className }: IconProps) => (
-    <svg
-      aria-hidden="true"
-      width={size}
-      height={size}
-      viewBox="0 0 16 16"
-      fill="none"
-      className={className}
-    >
-      <circle cx="4" cy="8" r="2" stroke="currentColor" strokeWidth="1.35" />
-      <circle cx="11.5" cy="4" r="2" stroke="currentColor" strokeWidth="1.35" />
-      <circle cx="11.5" cy="12" r="2" stroke="currentColor" strokeWidth="1.35" />
-      <path d="M5.8 7.1L9.7 4.9M5.8 8.9L9.7 11.1" stroke="currentColor" strokeWidth="1.35" />
-    </svg>
+  Graph: glyph(
+    <>
+      <circle cx="3.8" cy="8" r="2.1" />
+      <circle cx="11.8" cy="3.8" r="2.1" />
+      <circle cx="11.8" cy="12.2" r="2.1" />
+      <path d="M5.66 7.02L9.94 4.78M5.66 8.98L9.94 11.22" />
+    </>,
   ),
-  Search: ({ size = 14, className }: IconProps) => (
-    <svg
-      aria-hidden="true"
-      width={size}
-      height={size}
-      viewBox="0 0 16 16"
-      fill="none"
-      className={className}
-    >
-      <circle cx="7.2" cy="7.2" r="4.5" stroke="currentColor" strokeWidth="1.4" />
-      <path
-        d="M10.6 10.6L13.5 13.5"
-        stroke="currentColor"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-      />
-    </svg>
+  Search: glyph(
+    <>
+      <circle cx="7" cy="7" r="4.8" />
+      <path d="M10.5 10.5L13.8 13.8" />
+    </>,
   ),
-  Layers: ({ size = 15, className }: IconProps) => (
-    <svg
-      aria-hidden="true"
-      width={size}
-      height={size}
-      viewBox="0 0 16 16"
-      fill="none"
-      className={className}
-    >
-      <path
-        d="M8 2.5L13.5 5.5L8 8.5L2.5 5.5L8 2.5Z"
-        stroke="currentColor"
-        strokeWidth="1.35"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M2.5 8.3L8 11.3L13.5 8.3M2.5 11L8 14L13.5 11"
-        stroke="currentColor"
-        strokeWidth="1.35"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
+  Layers: glyph(
+    <>
+      <path d="M8 2.5L13.5 5.5L8 8.5L2.5 5.5L8 2.5Z" />
+      <path d="M2.5 8.3L8 11.3L13.5 8.3M2.5 11L8 14L13.5 11" />
+    </>,
   ),
-  Key: ({ size = 15, className }: IconProps) => (
-    <svg
-      aria-hidden="true"
-      width={size}
-      height={size}
-      viewBox="0 0 16 16"
-      fill="none"
-      className={className}
-    >
-      <circle cx="5.8" cy="8.5" r="3" stroke="currentColor" strokeWidth="1.35" />
-      <path
-        d="M8.3 6.8L13.2 3.5M11.2 4.9L12.6 6.5M12.8 3.8L14 5.2"
-        stroke="currentColor"
-        strokeWidth="1.35"
-        strokeLinecap="round"
-      />
-    </svg>
+  Key: glyph(
+    <>
+      <circle cx="5.8" cy="8.5" r="3" />
+      <path d="M8.3 6.8L13.2 3.5M11.2 4.9L12.6 6.5M12.8 3.8L14 5.2" />
+    </>,
   ),
-  Sparkle: ({ size = 14, className }: IconProps) => (
-    <svg
-      aria-hidden="true"
-      width={size}
-      height={size}
-      viewBox="0 0 16 16"
-      fill="none"
-      className={className}
-    >
-      <path
-        d="M8 2L9.4 6.6L14 8L9.4 9.4L8 14L6.6 9.4L2 8L6.6 6.6L8 2Z"
-        stroke="currentColor"
-        strokeWidth="1.35"
-        strokeLinejoin="round"
-      />
-    </svg>
+  Sparkle: glyph(<path d="M8 2L9.4 6.6L14 8L9.4 9.4L8 14L6.6 9.4L2 8L6.6 6.6L8 2Z" />),
+  Plus: glyph(<path d="M8 3.2V12.8M3.2 8H12.8" />),
+  Check: glyph(<path d="M3.2 8.3L6.4 11.5L12.8 4.8" strokeWidth="1.5" />, 14),
+  Close: glyph(<path d="M4.2 4.2L11.8 11.8M11.8 4.2L4.2 11.8" />, 14),
+  ChevronRight: glyph(<path d="M6 3.8L10.2 8L6 12.2" strokeWidth="1.45" />, 12),
+  ChevronDown: glyph(<path d="M4.2 6.2L8 10L11.8 6.2" strokeWidth="1.45" />, 12),
+  ArrowUp: glyph(<path d="M8 12.8V3.5M8 3.5L4.2 7.3M8 3.5L11.8 7.3" strokeWidth="1.5" />, 14),
+  Lock: glyph(
+    <>
+      <rect x="3.5" y="7" width="9" height="6.5" rx="1.6" />
+      <path d="M5.5 7V5C5.5 3.6 6.6 2.5 8 2.5C9.4 2.5 10.5 3.6 10.5 5V7" />
+    </>,
+    14,
   ),
-  Plus: ({ size = 14, className }: IconProps) => (
-    <svg
-      aria-hidden="true"
-      width={size}
-      height={size}
-      viewBox="0 0 16 16"
-      fill="none"
-      className={className}
-    >
-      <path
-        d="M8 3.2V12.8M3.2 8H12.8"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-      />
-    </svg>
+  Sun: glyph(
+    <>
+      <circle cx="8" cy="8" r="2.8" />
+      <path d="M8 1.8V3.2M8 12.8V14.2M1.8 8H3.2M12.8 8H14.2M3.6 3.6L4.6 4.6M11.4 11.4L12.4 12.4M12.4 3.6L11.4 4.6M4.6 11.4L3.6 12.4" />
+    </>,
   ),
-  Check: ({ size = 13, className }: IconProps) => (
-    <svg
-      aria-hidden="true"
-      width={size}
-      height={size}
-      viewBox="0 0 16 16"
-      fill="none"
-      className={className}
-    >
-      <path
-        d="M3.2 8.3L6.4 11.5L12.8 4.8"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  ),
-  Close: ({ size = 13, className }: IconProps) => (
-    <svg
-      aria-hidden="true"
-      width={size}
-      height={size}
-      viewBox="0 0 16 16"
-      fill="none"
-      className={className}
-    >
-      <path
-        d="M4.2 4.2L11.8 11.8M11.8 4.2L4.2 11.8"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-      />
-    </svg>
-  ),
-  ChevronRight: ({ size = 12, className }: IconProps) => (
-    <svg
-      aria-hidden="true"
-      width={size}
-      height={size}
-      viewBox="0 0 16 16"
-      fill="none"
-      className={className}
-    >
-      <path
-        d="M6 3.8L10.2 8L6 12.2"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  ),
-  ChevronDown: ({ size = 12, className }: IconProps) => (
-    <svg
-      aria-hidden="true"
-      width={size}
-      height={size}
-      viewBox="0 0 16 16"
-      fill="none"
-      className={className}
-    >
-      <path
-        d="M4.2 6.2L8 10L11.8 6.2"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  ),
-  ArrowUp: ({ size = 13, className }: IconProps) => (
-    <svg
-      aria-hidden="true"
-      width={size}
-      height={size}
-      viewBox="0 0 16 16"
-      fill="none"
-      className={className}
-    >
-      <path
-        d="M8 12.8V3.5M8 3.5L4.2 7.3M8 3.5L11.8 7.3"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  ),
-  Lock: ({ size = 13, className }: IconProps) => (
-    <svg
-      aria-hidden="true"
-      width={size}
-      height={size}
-      viewBox="0 0 16 16"
-      fill="none"
-      className={className}
-    >
-      <rect
-        x="3.5"
-        y="7"
-        width="9"
-        height="6.5"
-        rx="1.6"
-        stroke="currentColor"
-        strokeWidth="1.35"
-      />
-      <path
-        d="M5.5 7V5C5.5 3.6 6.6 2.5 8 2.5C9.4 2.5 10.5 3.6 10.5 5V7"
-        stroke="currentColor"
-        strokeWidth="1.35"
-        strokeLinecap="round"
-      />
-    </svg>
-  ),
-  Sun: ({ size = 14, className }: IconProps) => (
-    <svg
-      aria-hidden="true"
-      width={size}
-      height={size}
-      viewBox="0 0 16 16"
-      fill="none"
-      className={className}
-    >
-      <circle cx="8" cy="8" r="2.8" stroke="currentColor" strokeWidth="1.35" />
-      <path
-        d="M8 1.8V3.2M8 12.8V14.2M1.8 8H3.2M12.8 8H14.2M3.6 3.6L4.6 4.6M11.4 11.4L12.4 12.4M12.4 3.6L11.4 4.6M4.6 11.4L3.6 12.4"
-        stroke="currentColor"
-        strokeWidth="1.35"
-        strokeLinecap="round"
-      />
-    </svg>
-  ),
-  Moon: ({ size = 14, className }: IconProps) => (
-    <svg
-      aria-hidden="true"
-      width={size}
-      height={size}
-      viewBox="0 0 16 16"
-      fill="none"
-      className={className}
-    >
-      <path
-        d="M12.8 9.8A5.2 5.2 0 0 1 6.2 3.2A5.3 5.3 0 1 0 12.8 9.8Z"
-        stroke="currentColor"
-        strokeWidth="1.35"
-        strokeLinejoin="round"
-      />
-    </svg>
-  ),
-  Filter: ({ size = 13, className }: IconProps) => (
-    <svg
-      aria-hidden="true"
-      width={size}
-      height={size}
-      viewBox="0 0 16 16"
-      fill="none"
-      className={className}
-    >
-      <path
-        d="M2.5 4.5H13.5M4.8 8H11.2M6.8 11.5H9.2"
-        stroke="currentColor"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-      />
-    </svg>
-  ),
-  External: ({ size = 12, className }: IconProps) => (
-    <svg
-      aria-hidden="true"
-      width={size}
-      height={size}
-      viewBox="0 0 16 16"
-      fill="none"
-      className={className}
-    >
-      <path
-        d="M6.5 3.5H4A1.5 1.5 0 0 0 2.5 5V12A1.5 1.5 0 0 0 4 13.5H11A1.5 1.5 0 0 0 12.5 12V9.5M9.5 2.5H13.5V6.5M13.2 2.8L7.5 8.5"
-        stroke="currentColor"
-        strokeWidth="1.35"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
+  Moon: glyph(<path d="M12.8 9.8A5.2 5.2 0 0 1 6.2 3.2A5.3 5.3 0 1 0 12.8 9.8Z" />),
+  Filter: glyph(<path d="M2.5 4.5H13.5M4.8 8H11.2M6.8 11.5H9.2" />),
+  External: glyph(
+    <path d="M6.5 3.5H4A1.5 1.5 0 0 0 2.5 5V12A1.5 1.5 0 0 0 4 13.5H11A1.5 1.5 0 0 0 12.5 12V9.5M9.5 2.5H13.5V6.5M13.2 2.8L7.5 8.5" />,
+    12,
   ),
 }

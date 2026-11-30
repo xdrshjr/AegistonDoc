@@ -23,7 +23,9 @@ function TypeFilters({
 }) {
   return (
     <fieldset className="flex flex-wrap gap-x-3 gap-y-1">
-      <legend className="mb-1 text-xs text-[var(--fg-secondary)]">{label}</legend>
+      <legend className="mb-1 text-[13px] leading-[20px] font-medium text-[var(--fg-secondary)]">
+        {label}
+      </legend>
       {items.map((item) => (
         <label key={item} className="flex items-center gap-1">
           <input type="checkbox" name={name} value={item} className="accent-primary" /> {item}
@@ -160,8 +162,10 @@ function SearchResults({ result, locate }: { result: RetrieveResponse; locate: L
             key={item.chunk_id}
             className="space-y-2 border-b border-[var(--line-subtle)] px-4 py-3"
           >
-            <h3 className="font-serif font-medium break-words">{item.document_title}</h3>
-            <div className="flex flex-wrap gap-2 text-xs text-[var(--fg-secondary)]">
+            <h3 className="text-[14px] leading-[21px] font-medium break-words">
+              {item.document_title}
+            </h3>
+            <div className="flex flex-wrap gap-2 text-[12px] leading-[18px] text-[var(--fg-secondary)]">
               <Chip>{item.doc_type}</Chip> {item.venue}
               {item.published_year != null && (
                 <span className={numeric}>{item.published_year}</span>
@@ -186,7 +190,9 @@ function SearchResults({ result, locate }: { result: RetrieveResponse; locate: L
             {item.content_type === "formula" ? (
               <Formula latex={item.latex_content || item.content} />
             ) : (
-              <p className="font-serif whitespace-pre-wrap break-words">{item.content}</p>
+              <p className="text-[14px] leading-[21px] whitespace-pre-wrap break-words">
+                {item.content}
+              </p>
             )}
             <div className="flex flex-wrap items-center gap-3">
               <Link className="text-primary hover:underline" to={reviewLink(item.document_id)}>

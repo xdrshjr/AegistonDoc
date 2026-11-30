@@ -48,7 +48,10 @@ function ChunkTable({ chunk }: { chunk: KbDocumentChunkInfo }) {
           {values.map((row, index) => (
             <TableRow key={index}>
               {row.map((cell, column) => (
-                <TableCell key={column} className={typeof cell === "number" ? numeric : undefined}>
+                <TableCell
+                  key={column}
+                  className={typeof cell === "number" ? "text-right " + numeric : undefined}
+                >
                   {cellText(cell)}
                 </TableCell>
               ))}
@@ -161,7 +164,12 @@ function VersionHistory({ id, close }: { id: string; close: () => void }) {
                 {version.changed_by_id && (
                   <p className={numeric + " mt-1 text-muted-foreground"}>{version.changed_by_id}</p>
                 )}
-                <pre className={numeric + " mt-2 overflow-x-auto bg-[var(--bg-subtle)] p-2"}>
+                <pre
+                  className={
+                    numeric +
+                    " mt-2 overflow-x-auto rounded-[6px] bg-[var(--bg-subtle)] p-2 text-[13px] leading-[20px]"
+                  }
+                >
                   {JSON.stringify(version.snapshot, null, 2)}
                 </pre>
               </details>
@@ -198,7 +206,7 @@ function ChunkRow({ chunk }: { chunk: KbDocumentChunkInfo }) {
           </ReviewWrite>
         </div>
       </ListRow>
-      <div className="px-5 py-3">
+      <div className="px-4 py-3">
         {chunk.content_type === "formula" && (chunk.latex_content || chunk.content) ? (
           <Formula latex={chunk.latex_content || chunk.content} />
         ) : chunk.content_type === "table" ? (
@@ -279,12 +287,18 @@ export function Chunks({ documentId }: { documentId: string }) {
         })
       ).data,
   })
+  const hasFilters = Boolean(contentType || pageNumber)
+  function clearFilters() {
+    setContentType(undefined)
+    setPageNumber("")
+    setPage(1)
+  }
   return (
     <section aria-label="多模态切片">
       <ListGroupHeader>
         多模态切片 <span className={numeric}>{chunks.data?.total}</span>
       </ListGroupHeader>
-      <div className="flex flex-wrap items-center gap-2 border-b border-[var(--line-subtle)] px-5 py-2">
+      <div className="flex flex-wrap items-center gap-2 border-b border-[var(--line-subtle)] px-4 py-2">
         <Filter
           label="切片类型"
           items={chunkTypes}
@@ -299,18 +313,26 @@ export function Chunks({ documentId }: { documentId: string }) {
           placeholder="页码"
           type="number"
           min={1}
-          className={"w-24 " + numeric}
+          className={"h-8 w-24 text-[13px] leading-[20px] " + numeric}
           value={pageNumber}
           onChange={(event) => {
             setPageNumber(event.target.value)
             setPage(1)
           }}
         />
+        {hasFilters && (
+          <Action size="sm" variant="outline" onClick={clearFilters}>
+            清除筛选
+          </Action>
+        )}
       </div>
       <QueryStatus
         pending={chunks.isPending}
         error={chunks.error}
         empty={chunks.data?.items.length === 0}
+        onRetry={() => void chunks.refetch()}
+        filtered={hasFilters}
+        onResetFilters={clearFilters}
       />
       {chunks.data?.items.map((chunk) => (
         <ChunkRow key={chunk.id} chunk={chunk} />

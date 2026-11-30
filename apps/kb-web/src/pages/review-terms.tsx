@@ -115,13 +115,19 @@ export function Glossary() {
     queryFn: async ({ signal }) => (await listKbGlossaryTerms({ ...options, signal, query })).data,
   })
   const refresh = () => cache.invalidateQueries({ queryKey: ["kb", "glossary"] })
+  const hasFilters = Boolean(q.trim() || category)
+  function clearFilters() {
+    setSearch("")
+    setCategory(undefined)
+    setPage(1)
+  }
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2 border-b border-[var(--line-subtle)] px-5 py-2">
+      <div className="flex flex-wrap items-center gap-2 border-b border-[var(--line-subtle)] px-4 py-2">
         <Input
           aria-label="术语关键词"
           placeholder="搜索规范词或别名"
-          className="w-56"
+          className="h-8 w-56 text-[13px] leading-[20px]"
           type="search"
           value={q}
           onChange={(event) => {
@@ -138,8 +144,13 @@ export function Glossary() {
             setPage(1)
           }}
         />
+        {hasFilters && (
+          <Action size="sm" variant="outline" onClick={clearFilters}>
+            清除筛选
+          </Action>
+        )}
         <ReviewWrite>
-          <Action className="ml-auto" variant="default" onClick={() => setEditing("new")}>
+          <Action size="sm" className="ml-auto" variant="default" onClick={() => setEditing("new")}>
             <Icons.Plus /> 新建术语
           </Action>
         </ReviewWrite>
@@ -151,6 +162,9 @@ export function Glossary() {
         pending={terms.isPending}
         error={terms.error}
         empty={terms.data?.items.length === 0}
+        onRetry={() => void terms.refetch()}
+        filtered={hasFilters}
+        onResetFilters={clearFilters}
       />
       {!!terms.data?.items.length && (
         <KbTable label="术语词典" columns={["规范词", "别名", "分类", "单位", "说明", ""]}>
@@ -189,7 +203,9 @@ export function Glossary() {
         {deleting && (
           <FormDialog
             title="删除术语"
+            description="此操作不可撤销。删除后该规范词及其别名映射将被永久移除。"
             submit="确认删除"
+            destructive
             close={() => setDeleting(undefined)}
             save={async () => {
               await deleteKbGlossaryTerm({ ...options, path: { term_id: deleting.id } })
@@ -215,9 +231,13 @@ export function Conflicts() {
     queryKey: ["kb", "conflicts", query],
     queryFn: async ({ signal }) => (await listKbConflicts({ ...options, signal, query })).data,
   })
+  function clearFilters() {
+    setStatus(undefined)
+    setPage(1)
+  }
   return (
     <>
-      <div className="flex items-center border-b border-[var(--line-subtle)] px-5 py-2">
+      <div className="flex flex-wrap items-center gap-2 border-b border-[var(--line-subtle)] px-4 py-2">
         <Filter
           label="裁决状态"
           items={resolutionStatuses}
@@ -227,6 +247,11 @@ export function Conflicts() {
             setPage(1)
           }}
         />
+        {status && (
+          <Action size="sm" variant="outline" onClick={clearFilters}>
+            清除筛选
+          </Action>
+        )}
       </div>
       <ListGroupHeader>
         指标冲突 <span className={numeric}>{conflicts.data?.total}</span>
@@ -235,6 +260,9 @@ export function Conflicts() {
         pending={conflicts.isPending}
         error={conflicts.error}
         empty={conflicts.data?.items.length === 0}
+        onRetry={() => void conflicts.refetch()}
+        filtered={Boolean(status)}
+        onResetFilters={clearFilters}
       />
       {!!conflicts.data?.items.length && (
         <KbTable

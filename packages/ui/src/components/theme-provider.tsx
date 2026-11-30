@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from "react"
 
-import { Icons } from "./icons"
+import { Icons, IconSlot } from "./icons"
 import { Button } from "./button"
 
 type Theme = "light" | "dark" | "system"
@@ -88,7 +88,7 @@ export function ThemeToggle() {
       onChange={(event) => {
         if (isTheme(event.target.value)) setTheme(event.target.value)
       }}
-      className="h-7 rounded-[6px] border border-input bg-[var(--bg-subtle)] px-2 text-[12px] focus-visible:outline-ring"
+      className="h-8 rounded-[6px] border border-input bg-[var(--bg-subtle)] px-2.5 text-[13px] leading-[20px] font-medium text-foreground outline-none transition-colors focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
     >
       <option value="light">亮色</option>
       <option value="dark">暗色</option>
@@ -104,12 +104,12 @@ export function ThemeCycleButton() {
     <Button
       type="button"
       variant="ghost"
-      size="icon"
+      size="icon-sm"
       aria-label={label}
       title={label}
       onClick={() => setTheme(dark ? "light" : "dark")}
     >
-      {dark ? <Icons.Sun /> : <Icons.Moon />}
+      <IconSlot>{dark ? <Icons.Sun /> : <Icons.Moon />}</IconSlot>
     </Button>
   )
 }

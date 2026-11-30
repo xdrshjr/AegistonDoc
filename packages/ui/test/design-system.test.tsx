@@ -1,12 +1,24 @@
 // @vitest-environment jsdom
+/// <reference types="node" />
+import { readFileSync } from "node:fs"
+import { resolve } from "node:path"
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, expect, it, vi } from "vitest"
 import { Alert } from "../src/components/alert"
 import { Badge } from "../src/components/badge"
+import { Button } from "../src/components/button"
+import { Input } from "../src/components/input"
 import { ThemeProvider, ThemeToggle, ThemeCycleButton } from "../src/components/theme-provider"
 
-import { StatusRing, LoadBars } from "../src/components/icons"
-import { SidebarLayout, Sidebar, SidebarInset } from "../src/components/sidebar"
+import { Icons, IconSlot, StatusRing, LoadBars } from "../src/components/icons"
+import {
+  SidebarLayout,
+  Sidebar,
+  SidebarInset,
+  WorkbenchTopbar,
+  SubToolbar,
+} from "../src/components/sidebar"
+import { ListGroupHeader, ListRow } from "../src/components/table"
 
 const root = document.documentElement
 
@@ -87,12 +99,26 @@ it.each([
   ["accent", "bg-[var(--accent-soft)]"],
   ["ins", "bg-revision-ins-bg"],
   ["del", "bg-revision-del-bg"],
+  ["comment", "bg-revision-comment-bg"],
   ["warning", "bg-status-warning-bg"],
   ["success", "bg-status-success-bg"],
   ["destructive", "bg-status-danger-bg"],
 ] as const)("renders the %s badge", (variant, background) => {
   render(<Badge variant={variant}>{variant}</Badge>)
   expect(screen.getByText(variant).classList.contains(background)).toBe(true)
+})
+
+it("applies underline and strikethrough semantics on revision badges", () => {
+  render(
+    <>
+      <Badge variant="ins">新增</Badge>
+      <Badge variant="del">删除</Badge>
+      <Badge variant="comment">批注</Badge>
+    </>,
+  )
+  expect(screen.getByText("新增").classList.contains("underline")).toBe(true)
+  expect(screen.getByText("删除").classList.contains("line-through")).toBe(true)
+  expect(screen.getByText("批注").classList.contains("text-revision-comment")).toBe(true)
 })
 
 it.each([
@@ -160,6 +186,62 @@ it.each([
   const main = screen.getByRole("main")
   expect(sidebar.classList.contains(width)).toBe(true)
   expect(main.getAttribute("data-slot")).toBe("sidebar-inset")
+  expect(main.classList.contains("md:my-2")).toBe(true)
+  expect(main.classList.contains("md:mr-2")).toBe(true)
+  expect(main.classList.contains("md:rounded-[10px]")).toBe(true)
   expect(main.parentElement).toBe(sidebar.parentElement)
   expect(main.parentElement?.getAttribute("data-slot")).toBe("sidebar-layout")
+})
+
+it("enforces DESIGN.md geometry for toolbars, icon slots, form controls and list rows", () => {
+  const { container } = render(
+    <div>
+      <WorkbenchTopbar>顶栏</WorkbenchTopbar>
+      <SubToolbar>次栏</SubToolbar>
+      <IconSlot>
+        <Icons.Search />
+      </IconSlot>
+      <Button size="icon" aria-label="图标操作">
+        <Icons.Doc />
+      </Button>
+      <Button>提交</Button>
+      <Input aria-label="常规输入" />
+      <ListGroupHeader>分组</ListGroupHeader>
+      <ListRow>单行</ListRow>
+      <ListRow twoLine>双行</ListRow>
+    </div>,
+  )
+  expect(
+    container.querySelector('[data-slot="workbench-topbar"]')?.classList.contains("h-11"),
+  ).toBe(true)
+  const sub = container.querySelector('[data-slot="sub-toolbar"]')
+  expect(sub?.classList.contains("min-h-[38px]")).toBe(true)
+  expect(sub?.classList.contains("flex-wrap")).toBe(true)
+  expect(container.querySelector('[data-slot="icon-slot"]')?.classList.contains("size-4")).toBe(
+    true,
+  )
+  expect(screen.getByRole("button", { name: "图标操作" }).classList.contains("size-8")).toBe(true)
+  expect(screen.getByRole("button", { name: "提交" }).classList.contains("h-9")).toBe(true)
+  expect(screen.getByLabelText("常规输入").classList.contains("h-9")).toBe(true)
+  expect(
+    container.querySelector('[data-slot="list-group-header"]')?.classList.contains("min-h-7"),
+  ).toBe(true)
+  const rows = container.querySelectorAll('[data-slot="list-row"]')
+  expect(rows[0]?.classList.contains("min-h-[38px]")).toBe(true)
+  expect(rows[1]?.classList.contains("min-h-[48px]")).toBe(true)
+})
+
+it("declares DESIGN.md fonts, brand foreground tokens, natural tracking and reduced motion in globals.css", () => {
+  const css = readFileSync(resolve(import.meta.dirname, "../src/styles/globals.css"), "utf8")
+  expect(css).toContain('@import "@fontsource-variable/geist";')
+  expect(css).toContain('@import "@fontsource-variable/geist-mono";')
+  expect(css).toContain('@import "@fontsource-variable/noto-sans-sc";')
+  expect(css).not.toContain('"Inter"')
+  expect(css).not.toContain('"JetBrains Mono"')
+  expect(css).not.toContain("letter-spacing: -0.011em")
+  expect(css).toContain("font-size: 14px;")
+  expect(css).toContain("--brand-foreground: #ffffff;")
+  expect(css).toContain("--brand-foreground: #000000;")
+  expect(css).toContain("--brand-foreground: #090a0c;")
+  expect(css).toContain("prefers-reduced-motion: reduce")
 })

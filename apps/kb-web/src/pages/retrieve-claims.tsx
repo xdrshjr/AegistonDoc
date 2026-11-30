@@ -123,8 +123,10 @@ export function RetrieveClaims({ locate }: { locate: LocateEvidence }) {
                 </span>
               </ListGroupHeader>
               <div className="space-y-1 px-4 py-2">
-                <p className="font-serif">{verdict.text}</p>
-                <p className="text-[var(--fg-secondary)]">{verdict.explanation}</p>
+                <p className="text-[14px] leading-[21px] font-medium">{verdict.text}</p>
+                <p className="text-[14px] leading-[21px] text-[var(--fg-secondary)]">
+                  {verdict.explanation}
+                </p>
               </div>
               <CitationList
                 label="支持引用"

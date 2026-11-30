@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import * as collab from "@workspace/api-client/collab"
 import { zCreateWorkspace, zWorkspaceRole, zMemberInfo } from "@workspace/api-client/collab/zod"
@@ -19,12 +19,17 @@ import {
   useAction,
   useDomain,
 } from "./common"
+
 export function NewWorkspace({ close }: { close: () => void }) {
   const { options, store } = useDomain(),
     cache = useQueryClient(),
     action = useAction()
   return (
-    <Modal title="新建课题组空间" close={close}>
+    <Modal
+      title="新建课题组空间"
+      description="创建新的课题组协作工作空间并切换至该空间。"
+      close={close}
+    >
       <form
         className="grid gap-3"
         onSubmit={(e) => {
@@ -56,6 +61,7 @@ export function NewWorkspace({ close }: { close: () => void }) {
     </Modal>
   )
 }
+
 function Members({ space }: { space: collab.WorkspaceInfo }) {
   const { options, store } = useDomain(),
     role = store((s) => s.user?.sys_role),
@@ -85,7 +91,7 @@ function Members({ space }: { space: collab.WorkspaceInfo }) {
     <>
       <ListGroupHeader>
         <StatusRing state="done" />
-        课题组空间成员管理 <span className="font-mono">{members.data?.length}</span>
+        课题组空间成员管理 <span className="font-mono tabular-nums">{members.data?.length}</span>
         {owner && (
           <Action
             className="ml-auto"
@@ -102,18 +108,20 @@ function Members({ space }: { space: collab.WorkspaceInfo }) {
         pending={members.isPending}
         error={members.error}
         empty={members.data?.length === 0}
+        onRetry={() => void members.refetch()}
       />
       {!adding && <Feedback error={action.error} />}
       {members.data?.map((member) => {
         const request = { ...scope, path: { ...scope.path, member_user_id: member.user_id } }
         return (
-          <ListRow key={member.user_id} className="py-1">
-            <span className="font-mono">{member.user_id}</span>
+          <ListRow key={member.user_id} className="flex-wrap gap-3">
+            <span className="font-mono text-[13px] leading-[20px]">{member.user_id}</span>
             <div className="flex items-center gap-2">
               {owner ? (
                 <>
                   <Select
                     aria-label={member.user_id + " 空间角色"}
+                    className="h-8"
                     value={member.ws_role}
                     disabled={action.busy}
                     onChange={(e) => {
@@ -146,7 +154,11 @@ function Members({ space }: { space: collab.WorkspaceInfo }) {
         )
       })}
       {adding && owner && (
-        <Modal title="添加成员" close={() => setAdding(false)}>
+        <Modal
+          title="添加成员"
+          description="将已有账号加入当前课题组空间并授予空间角色。"
+          close={() => setAdding(false)}
+        >
           <form
             className="grid gap-3"
             onSubmit={(e) => {
@@ -164,6 +176,7 @@ function Members({ space }: { space: collab.WorkspaceInfo }) {
               <Input
                 required
                 name="user_id"
+                className="font-mono"
                 list="directory"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -196,6 +209,7 @@ function Members({ space }: { space: collab.WorkspaceInfo }) {
     </>
   )
 }
+
 export function Home() {
   const { domain, sdk, options, store } = useDomain(),
     user = store((s) => s.user),
@@ -207,13 +221,13 @@ export function Home() {
     queryFn: async () => (await sdk.getHealth(options)).data,
   })
   const readOnly = <Chip dot="muted">只读访问</Chip>
-  const metrics =
+  const metrics: Array<[string, ReactNode, boolean?]> =
     domain === "collab"
       ? [
           ["当前工作空间", space?.name ?? "—"],
-          ["空间类型", space?.ws_type ?? "—"],
-          ["空间角色", space?.ws_role ?? "—"],
-          ["系统角色", user?.sys_role],
+          ["空间类型", space?.ws_type ?? "—", true],
+          ["空间角色", space?.ws_role ?? "—", true],
+          ["系统角色", user?.sys_role, true],
           [
             "数据隔离",
             <Chip key="rls" dot="emerald" mono>
@@ -233,7 +247,7 @@ export function Home() {
           ],
         ]
       : [
-          ["系统角色", user?.sys_role],
+          ["系统角色", user?.sys_role, true],
           [
             "写入与复核",
             <PermissionGate
@@ -250,20 +264,28 @@ export function Home() {
               {health.data?.status ?? (health.error ? "服务异常" : "检查中")}
             </Chip>,
           ],
-          ["服务版本", health.data?.version ?? "—"],
+          ["服务版本", health.data?.version ?? "—", true],
         ]
   return (
     <>
       <ListGroupHeader>{domain === "collab" ? "空间与权限概览" : "平台就绪概览"}</ListGroupHeader>
-      <MetricStrip>
-        {metrics.map(([label, value]) => (
-          <MetricCell key={String(label)}>
-            <p className="mb-2 text-[11.5px] text-muted-foreground">{label}</p>
-            <div className="font-mono font-medium tabular-nums">{value}</div>
+      <MetricStrip className="auto-cols-[minmax(8rem,1fr)] overflow-x-auto">
+        {metrics.map(([label, value, mono]) => (
+          <MetricCell key={label}>
+            <p className="mb-2 text-[12px] leading-[18px] text-muted-foreground">{label}</p>
+            <div
+              className={
+                mono
+                  ? "font-mono text-[14px] leading-[21px] font-medium tabular-nums"
+                  : "text-[14px] leading-[21px] font-medium tabular-nums"
+              }
+            >
+              {value}
+            </div>
           </MetricCell>
         ))}
       </MetricStrip>
-      {domain === "kb" && <Feedback error={health.error} />}{" "}
+      {domain === "kb" && <Feedback error={health.error} onRetry={() => void health.refetch()} />}
       {space?.ws_type === "team" && <Members key={space.id} space={space} />}
     </>
   )

@@ -2,6 +2,8 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+@import "@fontsource-variable/noto-sans-sc";
 
 @custom-variant dark (&:is(.dark *));
 @source "../../../../apps/**/*.{ts,tsx}";
@@ -58,6 +60,7 @@
   --color-revision-del-border: var(--revision-del-border);
   --color-revision-comment: var(--revision-comment);
   --color-revision-comment-bg: var(--revision-comment-bg);
+  --color-revision-comment-border: var(--revision-comment-border);
   --color-status-success: var(--status-success);
   --color-status-success-bg: var(--status-success-bg);
   --color-status-warning: var(--status-warning);
@@ -71,13 +74,14 @@
 :root {
   color-scheme: light;
   --font-sans:
-    "Inter", "Geist Variable", -apple-system, BlinkMacSystemFont, "PingFang SC",
-    "HarmonyOS Sans SC", "Hiragino Sans GB", "Microsoft YaHei UI", sans-serif;
-  --font-serif: "Source Han Serif SC", "Noto Serif SC", "Songti SC", Georgia, serif;
+    "Geist Variable", "Geist", "Noto Sans SC Variable", "Noto Sans SC", "PingFang SC",
+    "Microsoft YaHei", system-ui, sans-serif;
+  --font-heading: var(--font-sans);
   --font-mono:
-    "JetBrains Mono", "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    "Geist Mono Variable", "Geist Mono", "SFMono-Regular", Consolas, "Liberation Mono",
+    "Noto Sans SC Variable", "Noto Sans SC", monospace;
 
-  /* Linear Light (Mercury LCH-inspired) */
+  /* Mercury Light */
   --bg-app: #f4f5f7;
   --bg-panel: #ffffff;
   --bg-subtle: #f8f9fa;
@@ -94,14 +98,14 @@
   --line-subtle: rgba(15, 17, 26, 0.055);
   --line-control: rgba(15, 17, 26, 0.12);
 
-  --shadow-panel: 0 1px 2px rgba(0, 0, 0, 0.025);
+  --shadow-panel: none;
   --shadow-control: 0 1px 1px rgba(0, 0, 0, 0.035);
   --shadow-modal: 0 24px 48px -12px rgba(0, 0, 0, 0.18), 0 0 0 1px rgba(0, 0, 0, 0.08);
 }
 
 .dark {
   color-scheme: dark;
-  /* Linear Signature Obsidian Dark */
+  /* Obsidian Dark */
   --bg-app: #090a0c;
   --bg-panel: #101114;
   --bg-subtle: #141519;
@@ -123,26 +127,13 @@
   --shadow-modal: 0 28px 60px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.09);
 }
 
-html[data-app="kb"] {
-  --accent-brand: #149690;
-  --accent-hover: #11847f;
-  --accent-soft: rgba(20, 150, 144, 0.1);
-  --accent-line: rgba(20, 150, 144, 0.28);
-}
-
-html.dark[data-app="kb"] {
-  --accent-brand: #27b4ad;
-  --accent-hover: #35c2bb;
-  --accent-soft: rgba(39, 180, 173, 0.14);
-  --accent-line: rgba(39, 180, 173, 0.34);
-}
-
 :root,
 html[data-app="collab"] {
   --accent-brand: #5e6ad2;
   --accent-hover: #525ec4;
   --accent-soft: rgba(94, 106, 210, 0.1);
   --accent-line: rgba(94, 106, 210, 0.28);
+  --brand-foreground: #ffffff;
 }
 
 .dark,
@@ -151,6 +142,23 @@ html.dark[data-app="collab"] {
   --accent-hover: #7581ee;
   --accent-soft: rgba(104, 117, 232, 0.14);
   --accent-line: rgba(104, 117, 232, 0.34);
+  --brand-foreground: #090a0c;
+}
+
+html[data-app="kb"] {
+  --accent-brand: #149690;
+  --accent-hover: #11847f;
+  --accent-soft: rgba(20, 150, 144, 0.1);
+  --accent-line: rgba(20, 150, 144, 0.28);
+  --brand-foreground: #000000;
+}
+
+html.dark[data-app="kb"] {
+  --accent-brand: #27b4ad;
+  --accent-hover: #35c2bb;
+  --accent-soft: rgba(39, 180, 173, 0.14);
+  --accent-line: rgba(39, 180, 173, 0.34);
+  --brand-foreground: #090a0c;
 }
 
 :root {
@@ -161,7 +169,7 @@ html.dark[data-app="collab"] {
   --popover: var(--bg-elevated);
   --popover-foreground: var(--fg-primary);
   --primary: var(--accent-brand);
-  --primary-foreground: #ffffff;
+  --primary-foreground: var(--brand-foreground);
   --secondary: var(--bg-subtle);
   --secondary-foreground: var(--fg-primary);
   --muted: var(--bg-subtle);
@@ -174,7 +182,7 @@ html.dark[data-app="collab"] {
   --sidebar: var(--bg-app);
   --sidebar-foreground: var(--fg-secondary);
   --sidebar-primary: var(--accent-brand);
-  --sidebar-primary-foreground: #ffffff;
+  --sidebar-primary-foreground: var(--brand-foreground);
   --sidebar-accent: var(--bg-active);
   --sidebar-accent-foreground: var(--fg-primary);
   --sidebar-border: var(--line-subtle);
@@ -190,6 +198,7 @@ html.dark[data-app="collab"] {
   --revision-ins-bg: var(--status-success-bg);
   --revision-del-bg: var(--status-danger-bg);
   --revision-comment-bg: var(--status-info-bg);
+  --revision-comment-border: var(--accent-line);
   --chart-1: var(--accent-brand);
   --chart-2: var(--status-success);
   --chart-3: var(--status-warning);
@@ -205,6 +214,7 @@ html.dark[data-app="collab"] {
   --revision-ins-border: rgba(39, 166, 68, 0.32);
   --revision-del-border: rgba(229, 72, 77, 0.32);
 }
+
 .dark {
   --status-success: #60c576;
   --status-warning: #f5b64b;
@@ -215,6 +225,7 @@ html.dark[data-app="collab"] {
   * {
     @apply border-border outline-ring/50;
   }
+
   html,
   body,
   #root {
@@ -222,18 +233,21 @@ html.dark[data-app="collab"] {
     margin: 0;
     padding: 0;
     font-family: var(--font-sans);
-    font-size: 13px;
-    line-height: 1.45;
-    letter-spacing: -0.011em;
+    font-size: 14px;
+    line-height: 1.5;
     background: var(--bg-app);
     color: var(--fg-primary);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
   .font-mono {
     font-family: var(--font-mono);
-    letter-spacing: -0.01em;
   }
 
   .tabular-nums {
@@ -243,6 +257,72 @@ html.dark[data-app="collab"] {
   select option {
     background-color: var(--bg-elevated);
     color: var(--fg-primary);
+  }
+
+  .revision-ins {
+    color: var(--revision-ins);
+    background-color: var(--revision-ins-bg);
+    text-decoration: underline;
+    text-decoration-color: var(--revision-ins);
+    text-underline-offset: 2px;
+  }
+
+  .revision-del {
+    color: var(--revision-del);
+    background-color: var(--revision-del-bg);
+    text-decoration: line-through;
+    text-decoration-color: var(--revision-del);
+  }
+
+  .revision-comment {
+    color: var(--revision-comment);
+    background-color: var(--revision-comment-bg);
+    border-bottom: 1.5px solid var(--revision-comment-border);
+  }
+
+  .doc-column {
+    width: 100%;
+    max-width: 660px;
+    margin-inline: auto;
+    padding-inline: 16px;
+  }
+
+  .doc-title {
+    font-size: 28px;
+    line-height: 36px;
+    font-weight: 600;
+  }
+
+  .doc-heading {
+    font-size: 20px;
+    line-height: 28px;
+    font-weight: 600;
+  }
+
+  .doc-prose {
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 26px;
+    font-weight: 400;
+  }
+
+  .doc-prose > p + p,
+  .doc-prose > blockquote + p,
+  .doc-prose > p + blockquote {
+    margin-top: 12px;
+  }
+
+  .doc-prose blockquote {
+    font-family: var(--font-sans);
+    border-left: 2px solid var(--line-control);
+    padding-left: 12px;
+    color: var(--fg-secondary);
+  }
+
+  .doc-prose pre,
+  .doc-prose table {
+    max-width: 100%;
+    overflow-x: auto;
   }
 
   ::-webkit-scrollbar {
@@ -258,5 +338,16 @@ html.dark[data-app="collab"] {
   }
   ::-webkit-scrollbar-thumb:hover {
     background: rgba(140, 144, 156, 0.42);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

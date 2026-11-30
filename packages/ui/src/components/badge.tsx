@@ -3,7 +3,7 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 
 const variants = cva(
-  "inline-flex h-5 items-center gap-1.5 rounded-[5px] border px-1.5 text-[11px] font-medium whitespace-nowrap tabular-nums",
+  "inline-flex min-h-[20px] items-center gap-1.5 rounded-[6px] border px-1.5 text-[12px] leading-[18px] font-medium whitespace-nowrap tabular-nums",
   {
     variants: {
       variant: {
@@ -15,8 +15,9 @@ const variants = cva(
         success: "border-status-success/35 bg-status-success-bg text-status-success",
         warning: "border-status-warning/35 bg-status-warning-bg text-status-warning",
         destructive: "border-status-danger/35 bg-status-danger-bg text-status-danger",
-        ins: "border-revision-ins-border bg-revision-ins-bg text-revision-ins",
-        del: "border-revision-del-border bg-revision-del-bg text-revision-del",
+        ins: "border-revision-ins-border bg-revision-ins-bg text-revision-ins underline underline-offset-2",
+        del: "border-revision-del-border bg-revision-del-bg text-revision-del line-through",
+        comment: "border-revision-comment-border bg-revision-comment-bg text-revision-comment",
       },
     },
     defaultVariants: { variant: "default" },
@@ -24,10 +25,10 @@ const variants = cva(
 )
 
 const dotColors = {
-  emerald: "#27a644",
-  amber: "#f59e0b",
-  rose: "#e5484d",
-  accent: "var(--accent-brand)",
+  emerald: "var(--status-success)",
+  amber: "var(--status-warning)",
+  rose: "var(--status-danger)",
+  accent: "var(--status-info)",
   muted: "var(--fg-tertiary)",
 }
 
@@ -67,7 +68,7 @@ export function AvatarCircle({ text, hue = 250 }: { text: string; hue?: number }
         color: `hsl(${hue}, 65%, 58%)`,
         border: `1px solid hsla(${hue}, 55%, 52%, 0.25)`,
       }}
-      className="inline-flex size-[20px] shrink-0 items-center justify-center rounded-full text-[10px] font-semibold tracking-tight select-none"
+      className="inline-flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold select-none"
     >
       {text}
     </span>
@@ -80,9 +81,9 @@ export function Keycap({ children }: { children: React.ReactNode }) {
       style={{
         background: "var(--bg-subtle)",
         border: "1px solid var(--line-panel)",
-        color: "var(--fg-tertiary)",
+        color: "var(--fg-secondary)",
       }}
-      className="inline-flex h-[18px] items-center rounded-[4px] px-1 font-mono text-[10px] leading-none"
+      className="inline-flex h-[18px] items-center rounded-[4px] px-1 font-mono text-[11px] leading-none"
     >
       {children}
     </kbd>

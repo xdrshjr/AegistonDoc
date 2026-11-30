@@ -5,7 +5,10 @@ export function SidebarLayout({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="sidebar-layout"
-      className={cn("flex h-dvh w-full overflow-hidden bg-background text-foreground", className)}
+      className={cn(
+        "relative flex h-dvh w-full overflow-hidden bg-background text-foreground",
+        className,
+      )}
       {...props}
     />
   )
@@ -14,14 +17,19 @@ export function SidebarLayout({ className, ...props }: ComponentProps<"div">) {
 export function Sidebar({
   className,
   collapsed = false,
+  mobileOpen,
   ...props
-}: ComponentProps<"aside"> & { collapsed?: boolean }) {
+}: ComponentProps<"aside"> & { collapsed?: boolean; mobileOpen?: boolean }) {
   return (
     <aside
       data-slot="sidebar"
+      data-mobile-open={mobileOpen ? "true" : undefined}
       className={cn(
-        "flex shrink-0 flex-col justify-between py-2.5 pl-2.5 pr-1.5 transition-[width] duration-150",
+        "flex shrink-0 flex-col justify-between bg-sidebar py-2 pl-2 pr-1.5 transition-[width] duration-150",
         collapsed ? "w-[48px]" : "w-[220px]",
+        mobileOpen === true &&
+          "max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-40 max-md:w-[220px] max-md:border-r max-md:border-border max-md:shadow-[var(--shadow-modal)]",
+        mobileOpen === false && "max-md:hidden",
         className,
       )}
       {...props}
@@ -44,7 +52,7 @@ export function SidebarInset({ className, ...props }: ComponentProps<"main">) {
     <main
       data-slot="sidebar-inset"
       className={cn(
-        "my-[6px] mr-[6px] flex min-w-0 flex-1 flex-col overflow-hidden rounded-[9px] border border-border bg-card text-card-foreground shadow-[var(--shadow-panel)]",
+        "m-0 flex min-w-0 flex-1 flex-col overflow-hidden rounded-none border-0 bg-card text-card-foreground md:my-2 md:mr-2 md:rounded-[10px] md:border md:border-border",
         className,
       )}
       {...props}
@@ -80,7 +88,7 @@ export function SidebarItem({ className, ...props }: ComponentProps<"a">) {
     <a
       data-slot="sidebar-item"
       className={cn(
-        "flex h-7 w-full items-center justify-between gap-2 rounded-[6px] px-2 text-[12.5px] font-medium text-sidebar-foreground transition-colors hover:bg-[var(--bg-hover)] hover:text-foreground focus-visible:outline-sidebar-ring aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-sidebar-accent-foreground",
+        "flex h-8 w-full items-center justify-between gap-2 rounded-[6px] px-2 text-[13px] leading-[20px] font-medium text-sidebar-foreground outline-none transition-colors hover:bg-[var(--bg-hover)] hover:text-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring/50 aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-sidebar-accent-foreground",
         className,
       )}
       {...props}
@@ -93,7 +101,7 @@ export function AppBrandBadge({ className, ...props }: ComponentProps<"span">) {
     <span
       data-slot="app-brand-badge"
       className={cn(
-        "inline-flex size-[18px] shrink-0 items-center justify-center rounded-[4.5px] bg-primary font-mono text-[10px] font-semibold text-primary-foreground",
+        "inline-flex size-[18px] shrink-0 items-center justify-center rounded-[5px] bg-primary font-mono text-[11px] font-semibold text-primary-foreground",
         className,
       )}
       {...props}
@@ -109,7 +117,10 @@ export function SidebarGroupLabel({ className, ...props }: ComponentProps<"div">
   return (
     <div
       data-slot="sidebar-group-label"
-      className={cn("px-2 pb-1 text-[11px] font-medium text-[var(--fg-tertiary)]", className)}
+      className={cn(
+        "px-2 pb-1 text-[12px] leading-[18px] font-medium text-[var(--fg-secondary)]",
+        className,
+      )}
       {...props}
     />
   )
@@ -120,7 +131,7 @@ export function WorkbenchTopbar({ className, ...props }: ComponentProps<"header"
     <header
       data-slot="workbench-topbar"
       className={cn(
-        "flex h-10 shrink-0 items-center justify-between gap-3 border-b border-border px-4",
+        "flex h-11 shrink-0 items-center justify-between gap-3 border-b border-border px-4 text-[13px] leading-[20px]",
         className,
       )}
       {...props}
@@ -133,7 +144,7 @@ export function SubToolbar({ className, ...props }: ComponentProps<"div">) {
     <div
       data-slot="sub-toolbar"
       className={cn(
-        "flex h-[38px] shrink-0 items-center justify-between gap-3 border-b border-border px-5",
+        "flex min-h-[38px] shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border px-4 py-1 text-[13px] leading-[20px]",
         className,
       )}
       {...props}

@@ -24,7 +24,8 @@ type ChartOption = ComposeOption<
   | TooltipComponentOption
 >
 
-const mono = '"JetBrains Mono", "Geist Mono", monospace'
+const mono =
+  '"Geist Mono Variable", "Geist Mono", "SFMono-Regular", Consolas, "Liberation Mono", "Noto Sans SC Variable", "Noto Sans SC", monospace'
 const percent = (value: number | null) => (value == null ? null : Math.round(value * 10000) / 100)
 
 function chartColors(dark: boolean) {
@@ -218,7 +219,7 @@ export function EChart({
 
   return (
     <figure className={className}>
-      <figcaption className="px-4 pt-3 font-medium">{label}</figcaption>
+      <figcaption className="px-4 pt-3 text-[13px] leading-[20px] font-medium">{label}</figcaption>
       {supported && !failed ? (
         <div ref={host} role="img" aria-label={label} className="h-64 w-full" />
       ) : (

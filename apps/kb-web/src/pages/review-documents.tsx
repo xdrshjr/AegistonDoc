@@ -66,16 +66,16 @@ function DocumentDetail({ id }: { id: string }) {
     <section aria-label="文献详情" className="min-w-0">
       <ListGroupHeader>
         <Icons.Doc />
-        <h2 className="min-w-0 truncate font-serif" title={data.title}>
+        <h2 className="min-w-0 truncate text-[14px] leading-[21px] font-medium" title={data.title}>
           {data.title}
         </h2>
         <span className="ml-auto shrink-0">
           <Status value={data.parse_status} />
         </span>
       </ListGroupHeader>
-      <QueryStatus pending={false} error={doc.error} />
+      <QueryStatus pending={false} error={doc.error} onRetry={() => void doc.refetch()} />
       {(data.authors.length > 0 || data.venue || data.published_year) && (
-        <p className="border-b border-[var(--line-subtle)] px-5 py-2 font-serif text-muted-foreground">
+        <p className="border-b border-[var(--line-subtle)] px-4 py-2 text-[13px] leading-[20px] text-muted-foreground">
           {[data.authors.join("、"), data.venue].filter(Boolean).join(" · ")}
           {data.published_year && <span className={numeric}> {data.published_year}</span>}
         </p>
@@ -91,7 +91,7 @@ function DocumentDetail({ id }: { id: string }) {
           </span>
         </Metric>
       </MetricStrip>
-      <div className="flex flex-wrap items-center gap-2 border-b border-[var(--line-subtle)] px-5 py-2">
+      <div className="flex flex-wrap items-center gap-2 border-b border-[var(--line-subtle)] px-4 py-2">
         <Action
           disabled={action.busy}
           onClick={() =>
@@ -147,7 +147,7 @@ function DocumentDetail({ id }: { id: string }) {
         </Action>
       </div>
       {taskId && (
-        <p role="status" className="px-5 py-2 text-muted-foreground">
+        <p role="status" className="px-4 py-2 text-[13px] leading-[20px] text-muted-foreground">
           已派发解析任务 <span className={numeric}>{taskId}</span>
         </p>
       )}
@@ -199,13 +199,21 @@ export function Documents() {
     queryKey: ["kb", "documents", "list", query],
     queryFn: async ({ signal }) => (await listKbDocuments({ ...options, signal, query })).data,
   })
+  const hasFilters = Boolean(q.trim() || type || parseStatus || reviewStatus)
+  function clearFilters() {
+    setSearch("")
+    setType(undefined)
+    setParseStatus(undefined)
+    setReviewStatus(undefined)
+    setPage(1)
+  }
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2 border-b border-[var(--line-subtle)] px-5 py-2">
+      <div className="flex flex-wrap items-center gap-2 border-b border-[var(--line-subtle)] px-4 py-2">
         <Input
           aria-label="PGroonga 文献关键词"
           placeholder="搜索文献关键词（PGroonga）"
-          className="w-60"
+          className="h-8 w-60 text-[13px] leading-[20px]"
           type="search"
           value={q}
           onChange={(event) => {
@@ -240,6 +248,11 @@ export function Documents() {
             setPage(1)
           }}
         />
+        {hasFilters && (
+          <Action size="sm" variant="outline" onClick={clearFilters}>
+            清除筛选
+          </Action>
+        )}
       </div>
       <div className={selected ? "grid xl:grid-cols-[minmax(22rem,2fr)_minmax(0,3fr)]" : ""}>
         <section
@@ -255,6 +268,9 @@ export function Documents() {
             pending={documents.isPending}
             error={documents.error}
             empty={documents.data?.items.length === 0}
+            onRetry={() => void documents.refetch()}
+            filtered={hasFilters}
+            onResetFilters={clearFilters}
           />
           {!!documents.data?.items.length && (
             <KbTable label="文献" columns={["标题", "类型", "刊物与年份", "解析", "审核"]}>
@@ -279,7 +295,7 @@ export function Documents() {
                       <Chip dot="muted">{doc.doc_type}</Chip>
                     </TableCell>
                     <TableCell>
-                      <span className="font-serif">{doc.venue || "—"}</span>{" "}
+                      <span>{doc.venue || "—"}</span>{" "}
                       <span className={numeric}>{doc.published_year}</span>
                     </TableCell>
                     <TableCell>
@@ -297,7 +313,7 @@ export function Documents() {
         </section>
         {selected && (
           <div className="min-w-0">
-            <div className="flex justify-end border-b border-[var(--line-subtle)] px-5 py-1">
+            <div className="flex justify-end border-b border-[var(--line-subtle)] px-4 py-1">
               <Action
                 onClick={() =>
                   setParams((current) => {

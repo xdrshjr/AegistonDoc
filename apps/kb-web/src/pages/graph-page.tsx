@@ -170,6 +170,13 @@ function GraphWorkbench({ entity, triple, hops: initialHops }: GraphLink) {
     setSearch("")
   }
 
+  const hasFilters = Boolean(q || entityTypes.length || predicates.length)
+  function clearFilters() {
+    clearSearch()
+    setEntityTypes([])
+    setPredicates([])
+  }
+
   function expand(name: string) {
     clearSearch()
     setCenter(name)
@@ -183,9 +190,9 @@ function GraphWorkbench({ entity, triple, hops: initialHops }: GraphLink) {
 
   return (
     <section aria-label="知识图谱与溯源" className="bg-[var(--bg-panel)]">
-      <SubToolbar className="h-auto min-h-[38px] flex-wrap justify-start gap-2 px-4 py-1">
+      <SubToolbar className="justify-start gap-2">
         <form
-          className="flex min-w-0 flex-wrap items-center gap-1"
+          className="flex min-w-0 flex-wrap items-center gap-1.5"
           onSubmit={(event) => {
             event.preventDefault()
             setSearch(draft.trim())
@@ -194,7 +201,7 @@ function GraphWorkbench({ entity, triple, hops: initialHops }: GraphLink) {
           <Input
             aria-label="搜索图谱实体"
             placeholder="实体名称或关键词"
-            className="w-52 max-w-full"
+            className="h-8 w-52 max-w-full text-[13px] leading-[20px]"
             type="search"
             maxLength={256}
             value={draft}
@@ -203,18 +210,24 @@ function GraphWorkbench({ entity, triple, hops: initialHops }: GraphLink) {
               if (!event.target.value) setSearch("")
             }}
           />
-          <Action type="submit" variant="outline" aria-label="搜索">
+          <Action size="sm" type="submit" variant="outline" aria-label="搜索">
             <Icons.Search /> 搜索
           </Action>
-          <Action type="button" aria-label="清除搜索" disabled={!draft && !q} onClick={clearSearch}>
+          <Action
+            size="sm"
+            type="button"
+            aria-label="清除搜索"
+            disabled={!draft && !q}
+            onClick={clearSearch}
+          >
             <Icons.Close /> 清除
           </Action>
         </form>
-        <label className="flex items-center gap-1 text-xs text-[var(--fg-secondary)]">
+        <label className="flex items-center gap-1.5 text-[13px] leading-[20px] font-medium text-[var(--fg-secondary)]">
           多跳深度
           <Select
             aria-label="多跳深度"
-            className={numeric}
+            className={`h-8 ${numeric}`}
             value={hops}
             onChange={(event) => setHops(Number(event.target.value))}
           >
@@ -223,11 +236,11 @@ function GraphWorkbench({ entity, triple, hops: initialHops }: GraphLink) {
             ))}
           </Select>
         </label>
-        <label className="flex items-center gap-1 text-xs text-[var(--fg-secondary)]">
+        <label className="flex items-center gap-1.5 text-[13px] leading-[20px] font-medium text-[var(--fg-secondary)]">
           最大边数
           <Select
             aria-label="最大边数"
-            className={numeric}
+            className={`h-8 ${numeric}`}
             value={limit}
             onChange={(event) => setLimit(Number(event.target.value))}
           >
@@ -236,6 +249,11 @@ function GraphWorkbench({ entity, triple, hops: initialHops }: GraphLink) {
             ))}
           </Select>
         </label>
+        {hasFilters && (
+          <Action size="sm" variant="outline" onClick={clearFilters}>
+            清除筛选
+          </Action>
+        )}
       </SubToolbar>
       <div className="space-y-1 border-b border-[var(--line-subtle)] px-4 py-2">
         <FilterButtons
@@ -271,6 +289,9 @@ function GraphWorkbench({ entity, triple, hops: initialHops }: GraphLink) {
             pending={graph.isPending}
             error={graph.error}
             empty={data?.nodes.length === 0}
+            onRetry={() => void graph.refetch()}
+            filtered={hasFilters}
+            onResetFilters={clearFilters}
           />
           {!!data?.nodes.length && (
             <GraphCanvas

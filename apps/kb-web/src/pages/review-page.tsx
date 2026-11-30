@@ -17,7 +17,7 @@ export function ReviewPage() {
   const { View } = sections.find((section) => section.label === selected) ?? sections[0]
   return (
     <section aria-label="文献与知识审核">
-      <SubToolbar className="overflow-x-auto whitespace-nowrap">
+      <SubToolbar>
         <Segments
           items={sections.map((section) => section.label)}
           value={selected}

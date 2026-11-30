@@ -217,14 +217,21 @@ export function Triples() {
       await refresh()
     })
   }
+  const hasFilters = Boolean(q.trim() || status || predicate)
+  function clearFilters() {
+    setSearch("")
+    setStatus(undefined)
+    setPredicate(undefined)
+    setPage(1)
+  }
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2 border-b border-[var(--line-subtle)] px-5 py-2">
+      <div className="flex flex-wrap items-center gap-2 border-b border-[var(--line-subtle)] px-4 py-2">
         <Input
           aria-label="三元组关键词"
           placeholder="搜索三元组"
           type="search"
-          className="w-56"
+          className="h-8 w-56 text-[13px] leading-[20px]"
           value={q}
           onChange={(event) => {
             setSearch(event.target.value)
@@ -249,8 +256,14 @@ export function Triples() {
             setPage(1)
           }}
         />
+        {hasFilters && (
+          <Action size="sm" variant="outline" onClick={clearFilters}>
+            清除筛选
+          </Action>
+        )}
         <ReviewWrite>
           <Action
+            size="sm"
             className="ml-auto"
             variant="default"
             disabled={action.busy}
@@ -268,6 +281,9 @@ export function Triples() {
         pending={triples.isPending}
         error={triples.error}
         empty={triples.data?.items.length === 0}
+        onRetry={() => void triples.refetch()}
+        filtered={hasFilters}
+        onResetFilters={clearFilters}
       />
       {!!triples.data?.items.length && (
         <KbTable
@@ -276,7 +292,7 @@ export function Triples() {
             "主语 → 谓词 → 宾语",
             "指标 / 单位 / 工况",
             "来源页码与 BBox",
-            "置信度",
+            { label: "置信度", numeric: true },
             "AGE 边",
             "审核状态",
             "",
@@ -297,7 +313,7 @@ export function Triples() {
               <TableCell className={"whitespace-nowrap " + numeric}>
                 {formatBbox(triple.page_no ?? 1, triple.bbox)}
               </TableCell>
-              <TableCell className={numeric}>{triple.confidence ?? 1}</TableCell>
+              <TableCell className={`text-right ${numeric}`}>{triple.confidence ?? 1}</TableCell>
               <TableCell>
                 <Chip dot={triple.age_edge_id ? "emerald" : "muted"} mono>
                   {triple.age_edge_id ?? "未同步"}

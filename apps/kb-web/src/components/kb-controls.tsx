@@ -19,8 +19,16 @@ export function ReviewWrite({ children }: { children: ReactNode }) {
 export function Metric({ label, children }: { label: string; children: ReactNode }) {
   return (
     <MetricCell>
-      <p className="mb-2 text-[11.5px] text-muted-foreground">{label}</p>
-      <div className={typeof children === "number" ? numeric : "font-medium"}>{children}</div>
+      <p className="mb-2 text-[12px] leading-[18px] text-muted-foreground">{label}</p>
+      <div
+        className={
+          typeof children === "number"
+            ? `${numeric} text-[14px] leading-[21px] font-medium`
+            : "text-[14px] leading-[21px] font-medium"
+        }
+      >
+        {children}
+      </div>
     </MetricCell>
   )
 }
@@ -49,6 +57,7 @@ export function Filter<T extends string>({
   return (
     <Select
       aria-label={label}
+      className="h-8"
       value={value ?? ""}
       onChange={(event) => change(items.find((item) => item === event.target.value))}
     >
@@ -60,13 +69,15 @@ export function Filter<T extends string>({
   )
 }
 
+export type KbColumn = string | { label: string; numeric?: boolean }
+
 export function KbTable({
   label,
   columns,
   children,
 }: {
   label: string
-  columns: string[]
+  columns: readonly KbColumn[]
   children: ReactNode
 }) {
   return (
@@ -74,11 +85,19 @@ export function KbTable({
       <Table aria-label={label}>
         <TableHeader>
           <TableRow>
-            {columns.map((column, index) => (
-              <TableHead key={index} scope="col">
-                {column}
-              </TableHead>
-            ))}
+            {columns.map((column, index) => {
+              const title = typeof column === "string" ? column : column.label
+              const isNumeric = typeof column !== "string" && column.numeric === true
+              return (
+                <TableHead
+                  key={index}
+                  scope="col"
+                  className={isNumeric ? "text-right tabular-nums" : undefined}
+                >
+                  {title}
+                </TableHead>
+              )
+            })}
           </TableRow>
         </TableHeader>
         <TableBody>{children}</TableBody>
@@ -89,21 +108,26 @@ export function KbTable({
 
 export function FormDialog({
   title,
+  description,
   close,
   save,
   submit = "保存",
+  destructive = false,
   children,
 }: {
   title: string
+  description?: ReactNode
   close: () => void
   save: (fields: FormData) => Promise<void>
   submit?: string
+  destructive?: boolean
   children: ReactNode
 }) {
   const action = useAction()
   return (
     <Modal
       title={title}
+      description={description}
       close={() => {
         if (!action.busy) close()
       }}
@@ -124,10 +148,15 @@ export function FormDialog({
         </fieldset>
         <Feedback error={action.error} />
         <div className="flex justify-end gap-2">
-          <Action disabled={action.busy} onClick={close}>
+          <Action size="sm" disabled={action.busy} onClick={close}>
             取消
           </Action>
-          <Action type="submit" size="sm" variant="default" disabled={action.busy}>
+          <Action
+            type="submit"
+            size="sm"
+            variant={destructive ? "destructive" : "default"}
+            disabled={action.busy}
+          >
             {submit}
           </Action>
         </div>

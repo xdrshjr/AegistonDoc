@@ -1,9 +1,11 @@
 import { Dialog as Primitive } from "@base-ui/react/dialog"
 import type { ComponentProps } from "react"
 import { cn } from "cn"
+
 export const Dialog = Primitive.Root
 export const DialogTrigger = Primitive.Trigger
 export const DialogClose = Primitive.Close
+
 export function DialogContent({
   className,
   ...props
@@ -14,7 +16,7 @@ export function DialogContent({
       <Primitive.Popup
         data-slot="dialog-content"
         className={cn(
-          "fixed left-1/2 top-1/2 z-50 grid max-h-[90dvh] w-[min(28rem,90vw)] -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-[10px] border border-[var(--line-panel)] bg-popover p-0 text-popover-foreground shadow-[var(--shadow-modal)] [&:not(:has(>[data-slot^=dialog-header],>[data-slot^=dialog-body],>[data-slot^=dialog-footer]))]:gap-3 [&:not(:has(>[data-slot^=dialog-header],>[data-slot^=dialog-body],>[data-slot^=dialog-footer]))]:p-5",
+          "fixed left-1/2 top-1/2 z-50 grid max-h-[90dvh] w-[min(28rem,92vw)] -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-[10px] border border-[var(--line-panel)] bg-popover p-0 text-popover-foreground shadow-[var(--shadow-modal)] [&:not(:has(>[data-slot^=dialog-header],>[data-slot^=dialog-body],>[data-slot^=dialog-footer]))]:gap-3 [&:not(:has(>[data-slot^=dialog-header],>[data-slot^=dialog-body],>[data-slot^=dialog-footer]))]:p-4",
           className,
         )}
         {...props}
@@ -22,6 +24,7 @@ export function DialogContent({
     </Primitive.Portal>
   )
 }
+
 export function DialogTitle({
   className,
   ...props
@@ -29,11 +32,12 @@ export function DialogTitle({
   return (
     <Primitive.Title
       data-slot="dialog-title"
-      className={cn("text-[13.5px] font-medium", className)}
+      className={cn("text-[14px] leading-[21px] font-semibold", className)}
       {...props}
     />
   )
 }
+
 export function DialogDescription({
   className,
   ...props
@@ -41,7 +45,7 @@ export function DialogDescription({
   return (
     <Primitive.Description
       data-slot="dialog-description"
-      className={cn("text-[12px] text-muted-foreground", className)}
+      className={cn("text-[12px] leading-[18px] text-muted-foreground", className)}
       {...props}
     />
   )
@@ -51,14 +55,14 @@ export function DialogHeader({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="dialog-header"
-      className={cn("border-b border-[var(--line-subtle)] px-5 py-3.5", className)}
+      className={cn("border-b border-[var(--line-subtle)] px-4 py-3", className)}
       {...props}
     />
   )
 }
 
 export function DialogBody({ className, ...props }: ComponentProps<"div">) {
-  return <div data-slot="dialog-body" className={cn("px-5 py-4", className)} {...props} />
+  return <div data-slot="dialog-body" className={cn("px-4 py-4", className)} {...props} />
 }
 
 export function DialogFooter({ className, ...props }: ComponentProps<"div">) {
@@ -66,7 +70,7 @@ export function DialogFooter({ className, ...props }: ComponentProps<"div">) {
     <div
       data-slot="dialog-footer"
       className={cn(
-        "flex items-center justify-end gap-2 border-t border-[var(--line-subtle)] bg-[var(--bg-subtle)] px-5 py-3",
+        "flex items-center justify-end gap-2 border-t border-[var(--line-subtle)] bg-[var(--bg-subtle)] px-4 py-3",
         className,
       )}
       {...props}

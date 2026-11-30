@@ -11,7 +11,9 @@ export function ChannelToggles() {
   const [channels, setChannels] = useState(zChannelName.options)
   return (
     <fieldset className="flex flex-wrap gap-1.5">
-      <legend className="mb-1.5 text-xs text-[var(--fg-secondary)]">检索通道</legend>
+      <legend className="mb-1.5 text-[13px] leading-[20px] font-medium text-[var(--fg-secondary)]">
+        检索通道
+      </legend>
       {zChannelName.options.map((channel) => {
         const active = channels.includes(channel)
         return (
@@ -49,7 +51,7 @@ export function ToggleField({
   defaultChecked?: boolean
 }) {
   return (
-    <label className="inline-flex w-fit items-center gap-2 text-xs text-[var(--fg-secondary)]">
+    <label className="inline-flex w-fit items-center gap-2 text-[13px] leading-[20px] font-medium text-[var(--fg-secondary)]">
       <Switch aria-label={label} name={name} defaultChecked={defaultChecked} />
       {label}
     </label>

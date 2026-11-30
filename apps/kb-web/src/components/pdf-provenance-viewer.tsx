@@ -115,7 +115,7 @@ function BboxHighlights({ source, pageNo, size }: Omit<PageProps, "zoom"> & { si
             {selected && (
               <span
                 aria-hidden="true"
-                className="absolute -top-px -left-px rounded-br-sm bg-[var(--accent-brand)] px-1 font-mono text-[9px] leading-3 text-black"
+                className="absolute -top-px -left-px rounded-br-sm bg-[var(--accent-brand)] px-1 font-mono text-[10px] leading-3 text-primary-foreground"
               >
                 BBox
               </span>
@@ -248,8 +248,10 @@ export function PdfProvenanceViewer({ source }: { source: ProvenanceSource }) {
     <section aria-label="PDF 原文页码与 Bounding Box 高亮溯源">
       <ListGroupHeader>PDF 原文页码与 Bounding Box 高亮溯源</ListGroupHeader>
       <div className="space-y-2 px-4 py-3">
-        <h3 className="font-serif font-medium break-words">{source.documentTitle}</h3>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+        <h3 className="text-[14px] leading-[21px] font-medium break-words">
+          {source.documentTitle}
+        </h3>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] leading-[18px]">
           <Link
             to={`/review?document=${encodeURIComponent(source.documentId)}`}
             className="text-primary hover:underline"

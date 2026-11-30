@@ -216,13 +216,16 @@ export function GraphCanvas({
         />
       )}
       {(!supported || failed) && (
-        <p role="status" className="px-5 py-4 text-[var(--fg-secondary)]">
+        <p
+          role="status"
+          className="px-4 py-4 text-[13px] leading-[20px] text-[var(--fg-secondary)]"
+        >
           图谱画布不可用，可通过节点与关系索引浏览。
         </p>
       )}
       <div
         aria-label="图例"
-        className="flex flex-wrap items-center gap-x-4 gap-y-1 border-y border-[var(--line-subtle)] px-5 py-2 text-xs text-[var(--fg-secondary)]"
+        className="flex flex-wrap items-center gap-x-4 gap-y-1 border-y border-[var(--line-subtle)] px-4 py-2 text-[12px] leading-[18px] text-[var(--fg-secondary)]"
       >
         {Object.entries(entities).map(([label, color]) => (
           <span key={label} className="inline-flex items-center gap-1.5">
@@ -244,7 +247,7 @@ export function GraphCanvas({
         </span>
       </div>
       <details open>
-        <summary className="cursor-pointer bg-[var(--bg-subtle)] px-5 py-2 font-medium focus-visible:outline-ring">
+        <summary className="cursor-pointer bg-[var(--bg-subtle)] px-4 py-2 text-[13px] leading-[20px] font-medium focus-visible:outline-ring">
           节点与关系索引
         </summary>
         <div className="grid max-h-64 overflow-auto sm:grid-cols-2 sm:divide-x sm:divide-[var(--line-subtle)]">

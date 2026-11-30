@@ -2,7 +2,7 @@ import type { ComponentProps } from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 
-const variants = cva("grid gap-1 rounded-[7px] border px-3 py-2 text-[12px]", {
+const variants = cva("grid gap-1 rounded-[8px] border px-3 py-2 text-[13px] leading-[20px]", {
   variants: {
     variant: {
       default: "bg-card text-card-foreground",

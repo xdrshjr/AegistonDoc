@@ -81,8 +81,10 @@ export function ConflictComparisons({ conflicts }: { conflicts: readonly Conflic
               ] as const
             ).map(([label, side]) => (
               <div key={label} className="min-w-0 space-y-1 px-4 py-3">
-                <h4 className="font-medium">来源 {label}</h4>
-                <p className="font-serif break-words">{side.document_title}</p>
+                <h4 className="text-[13px] leading-[20px] font-medium">来源 {label}</h4>
+                <p className="text-[14px] leading-[21px] font-medium break-words">
+                  {side.document_title}
+                </p>
                 <p>
                   <span className={numeric}>
                     {[side.value, side.unit].filter(Boolean).join(" ")}
@@ -149,13 +151,15 @@ export function CitationList({
               }
             >
               <span className={numeric}>[{citation.index}]</span>
-              <span className="font-serif break-words">{citation.document_title}</span>
+              <span className="text-[14px] leading-[21px] font-medium break-words">
+                {citation.document_title}
+              </span>
             </Action>
-            <p className="flex flex-wrap gap-2 text-xs text-[var(--fg-secondary)]">
+            <p className="flex flex-wrap gap-2 text-[12px] leading-[18px] text-[var(--fg-secondary)]">
               {citation.section_path}{" "}
               <span className={numeric}>{formatBbox(citation.page_no, citation.bbox)}</span>
             </p>
-            <blockquote className="font-serif whitespace-pre-wrap break-words">
+            <blockquote className="border-l-2 border-[var(--line-control)] pl-3 text-[14px] leading-[21px] text-[var(--fg-secondary)] whitespace-pre-wrap break-words">
               {citation.quote}
             </blockquote>
             {citation.latex_content && <Formula latex={citation.latex_content} />}

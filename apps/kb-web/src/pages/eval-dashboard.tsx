@@ -76,10 +76,15 @@ function ReportControls({ runId }: { runId: string }) {
       </div>
       <Feedback error={action.error} />
       {preview !== undefined && (
-        <Modal title="Markdown 报告预览" close={() => setPreview(undefined)}>
+        <Modal
+          title="Markdown 报告预览"
+          description="评测结果导出的完整 Markdown 报告内容。"
+          close={() => setPreview(undefined)}
+        >
           <pre
             className={
-              "max-h-[65vh] overflow-auto whitespace-pre-wrap break-words text-xs " + numeric
+              "max-h-[65vh] overflow-auto rounded-[6px] bg-secondary p-3 whitespace-pre-wrap break-words text-[13px] leading-[20px] " +
+              numeric
             }
           >
             {preview}
@@ -100,7 +105,18 @@ function EvalRunDetails({ run }: { run: EvalRunInfo }) {
       ) : (
         <KbTable
           label="逐题评测明细"
-          columns={["问题", "标签", ...labels, "冲突数", "延迟 (ms)", "合成模式", "操作"]}
+          columns={[
+            "问题",
+            "标签",
+            { label: labels[0], numeric: true },
+            { label: labels[1], numeric: true },
+            { label: labels[2], numeric: true },
+            { label: labels[3], numeric: true },
+            { label: "冲突数", numeric: true },
+            { label: "延迟 (ms)", numeric: true },
+            "合成模式",
+            "操作",
+          ]}
         >
           {run.item_results.map((result) => (
             <TableRow key={result.item_id}>
@@ -113,16 +129,18 @@ function EvalRunDetails({ run }: { run: EvalRunInfo }) {
                 </div>
               </TableCell>
               {evalMetrics.slice(0, 3).map(([key]) => (
-                <TableCell key={key} className={numeric}>
+                <TableCell key={key} className={`text-right ${numeric}`}>
                   {percentage(result[key])}
                 </TableCell>
               ))}
-              <TableCell className={numeric}>
+              <TableCell className={`text-right ${numeric}`}>
                 {percentage(result.citation_traceability)} · {result.traceable_citation_count}/
                 {result.citation_count}
               </TableCell>
-              <TableCell className={numeric}>{result.conflict_count}</TableCell>
-              <TableCell className={numeric}>{latency(result.latency_ms)}</TableCell>
+              <TableCell className={`text-right ${numeric}`}>{result.conflict_count}</TableCell>
+              <TableCell className={`text-right ${numeric}`}>
+                {latency(result.latency_ms)}
+              </TableCell>
               <TableCell>
                 <Chip>{result.synthesized_by}</Chip>
               </TableCell>
@@ -189,7 +207,12 @@ export function EvalDashboard({
   const run = runs.data?.find((item) => item.id === selected) ?? runs.data?.[0]
   return (
     <>
-      <QueryStatus pending={runs.isPending} error={runs.error} empty={!run} />
+      <QueryStatus
+        pending={runs.isPending}
+        error={runs.error}
+        empty={!run}
+        onRetry={() => void runs.refetch()}
+      />
       {run && runs.data && (
         <>
           <div className="border-b border-[var(--line-subtle)] px-4 py-2">
@@ -197,6 +220,7 @@ export function EvalDashboard({
               <Field label="历史评测">
                 <Select
                   aria-label="历史评测"
+                  className="h-8"
                   value={run.id}
                   onChange={(event) => select(event.target.value)}
                 >

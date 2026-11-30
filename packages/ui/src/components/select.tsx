@@ -1,8 +1,10 @@
 import { Select as Primitive } from "@base-ui/react/select"
 import { Icons } from "./icons"
 import { cn } from "cn"
+
 export const Select = Primitive.Root
 export const SelectValue = Primitive.Value
+
 export function SelectTrigger({
   className,
   children,
@@ -12,7 +14,7 @@ export function SelectTrigger({
     <Primitive.Trigger
       data-slot="select-trigger"
       className={cn(
-        "flex h-8 items-center justify-between gap-2 rounded-[6px] border border-input bg-[var(--bg-subtle)] px-2.5 text-[13px] outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/25 aria-invalid:border-destructive",
+        "flex h-9 items-center justify-between gap-2 rounded-[6px] border border-input bg-[var(--bg-subtle)] px-3 text-[13px] leading-[20px] outline-none transition-colors focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 aria-invalid:border-destructive disabled:opacity-50",
         className,
       )}
       {...props}
@@ -24,6 +26,7 @@ export function SelectTrigger({
     </Primitive.Trigger>
   )
 }
+
 export function SelectContent({
   className,
   children,
@@ -35,7 +38,7 @@ export function SelectContent({
         <Primitive.Popup
           data-slot="select-content"
           className={cn(
-            "max-h-[var(--available-height)] min-w-[var(--anchor-width)] overflow-auto rounded-[8px] border border-border bg-popover p-1 text-popover-foreground shadow-[var(--shadow-modal)]",
+            "max-h-[var(--available-height)] min-w-[var(--anchor-width)] overflow-auto rounded-[8px] border border-border bg-popover p-1 text-popover-foreground shadow-[var(--shadow-modal)] outline-none",
             className,
           )}
           {...props}
@@ -46,6 +49,7 @@ export function SelectContent({
     </Primitive.Portal>
   )
 }
+
 export function SelectItem({
   className,
   children,
@@ -55,7 +59,7 @@ export function SelectItem({
     <Primitive.Item
       data-slot="select-item"
       className={cn(
-        "flex min-h-7 items-center justify-between gap-2 rounded-[5px] px-2 py-1 text-[12.5px] data-highlighted:bg-accent data-disabled:opacity-50",
+        "flex min-h-8 items-center justify-between gap-2 rounded-[6px] px-2 py-1 text-[13px] leading-[20px] outline-none transition-colors data-highlighted:bg-accent data-disabled:opacity-50",
         className,
       )}
       {...props}

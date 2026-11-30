@@ -127,7 +127,7 @@ function KeyReceipt({ receipt, close }: { receipt: ServiceApiKeyReceipt; close: 
       <p>{receipt.key.name}</p>
       <code
         className={
-          "block rounded-sm border border-[var(--line-subtle)] bg-[var(--bg-subtle)] p-2 break-all select-all " +
+          "block rounded-[6px] border border-[var(--line-subtle)] bg-[var(--bg-subtle)] p-3 text-[13px] leading-[20px] break-all select-all " +
           numeric
         }
       >
@@ -209,8 +209,8 @@ function KeysWorkbench() {
   }
   return (
     <>
-      <SubToolbar className="h-auto min-h-9 flex-wrap gap-2 py-1">
-        <label className="inline-flex items-center gap-2">
+      <SubToolbar>
+        <label className="inline-flex items-center gap-2 text-[13px] leading-[20px] font-medium">
           <Switch
             aria-label="显示已吊销"
             checked={includeRevoked}
@@ -221,12 +221,19 @@ function KeysWorkbench() {
           />
           显示已吊销
         </label>
-        <Action disabled={listing.isFetching || summary.isFetching} onClick={() => void refresh()}>
-          刷新
-        </Action>
-        <Action variant="default" onClick={() => setIssue(true)}>
-          签发服务密钥
-        </Action>
+        <div className="flex flex-wrap items-center gap-2">
+          <Action
+            size="sm"
+            variant="surface"
+            disabled={listing.isFetching || summary.isFetching}
+            onClick={() => void refresh()}
+          >
+            刷新
+          </Action>
+          <Action size="sm" variant="default" onClick={() => setIssue(true)}>
+            签发服务密钥
+          </Action>
+        </div>
       </SubToolbar>
       <MetricStrip>
         <Metric label="密钥总数">{all?.length ?? "—"}</Metric>
@@ -237,11 +244,12 @@ function KeysWorkbench() {
           {all?.filter((key) => keyState(key, now) === "revoked").length ?? "—"}
         </Metric>
       </MetricStrip>
-      <Feedback error={!completePage && summary.error} />
+      <Feedback error={!completePage && summary.error} onRetry={() => void refresh()} />
       <QueryStatus
         pending={listing.isPending}
         error={listing.error}
         empty={listing.data?.items.length === 0}
+        onRetry={() => void refresh()}
       />
       {listing.data && listing.data.items.length > 0 && (
         <KbTable
@@ -250,7 +258,7 @@ function KeysWorkbench() {
             "名称",
             "密钥前缀",
             "授权范围",
-            "限流",
+            { label: "限流", numeric: true },
             "IP 白名单",
             "过期时间",
             "最近调用",
@@ -262,7 +270,7 @@ function KeysWorkbench() {
             const state = keyState(key, now)
             return (
               <TableRow key={key.id}>
-                <TableCell>{key.name}</TableCell>
+                <TableCell className="font-medium">{key.name}</TableCell>
                 <TableCell className={numeric}>{key.key_prefix}</TableCell>
                 <TableCell>
                   <div className="flex flex-wrap gap-1">
@@ -271,7 +279,7 @@ function KeysWorkbench() {
                     ))}
                   </div>
                 </TableCell>
-                <TableCell className={numeric}>{key.rate_limit_rpm} RPM</TableCell>
+                <TableCell className={`text-right ${numeric}`}>{key.rate_limit_rpm} RPM</TableCell>
                 <TableCell className={numeric}>
                   {key.allowed_ips.length ? key.allowed_ips.join(", ") : "不限"}
                 </TableCell>
@@ -311,7 +319,13 @@ function KeysWorkbench() {
       {confirm && (
         <FormDialog
           title={confirm.kind === "rotate" ? "轮换服务密钥" : "吊销服务密钥"}
+          description={
+            confirm.kind === "rotate"
+              ? "此操作不可撤销。轮换将立即作废旧密钥并生成新凭证。"
+              : "此操作不可撤销。吊销后所有使用该密钥的请求将被拒绝。"
+          }
           submit={confirm.kind === "rotate" ? "确认轮换" : "确认吊销"}
+          destructive={confirm.kind === "revoke"}
           close={() => setConfirm(undefined)}
           save={async () => {
             const path = { key_id: confirm.key.id }

@@ -235,11 +235,20 @@ function Sources({ showRuns }: { showRuns: () => void }) {
         pending={sources.isPending}
         error={sources.error}
         empty={sources.data?.length === 0}
+        onRetry={() => void sources.refetch()}
       />
       {!!total && (
         <KbTable
           label="采集源"
-          columns={["名称", "类型", "Cron（UTC）", "RPM", "上次运行", "启用", "操作"]}
+          columns={[
+            "名称",
+            "类型",
+            "Cron（UTC）",
+            { label: "RPM", numeric: true },
+            "上次运行",
+            "启用",
+            "操作",
+          ]}
         >
           {sources.data
             ?.slice((currentPage - 1) * pageSize, currentPage * pageSize)
@@ -250,7 +259,7 @@ function Sources({ showRuns }: { showRuns: () => void }) {
                   <Chip dot="accent">{source.source_type}</Chip>
                 </TableCell>
                 <TableCell className={numeric}>{source.cron_expr ?? "—"}</TableCell>
-                <TableCell className={numeric}>{source.rate_limit_rpm}</TableCell>
+                <TableCell className={`text-right ${numeric}`}>{source.rate_limit_rpm}</TableCell>
                 <TableCell className={numeric}>{source.last_run_at ?? "—"}</TableCell>
                 <TableCell>
                   <Switch
@@ -306,7 +315,9 @@ function Sources({ showRuns }: { showRuns: () => void }) {
       {deleting && (
         <FormDialog
           title="删除采集源"
+          description="此操作不可撤销。删除后该采集源及其调度配置将被永久移除。"
           submit="确认删除"
+          destructive
           close={() => setDeleting(undefined)}
           save={async () => {
             await deleteKbSource({ ...options, path: { source_id: deleting.id } })
@@ -331,9 +342,13 @@ function Runs() {
     queryKey: ["kb", "crawl-runs", query],
     queryFn: async ({ signal }) => (await listKbCrawlRuns({ ...options, signal, query })).data,
   })
+  function clearFilters() {
+    setStatus(undefined)
+    setPage(1)
+  }
   return (
     <>
-      <div className="flex items-center gap-2 border-b border-[var(--line-subtle)] px-5 py-2">
+      <div className="flex flex-wrap items-center gap-2 border-b border-[var(--line-subtle)] px-4 py-2">
         <Filter
           label="任务状态"
           items={statuses}
@@ -343,7 +358,17 @@ function Runs() {
             setPage(1)
           }}
         />
-        <Action variant="surface" disabled={runs.isFetching} onClick={() => void runs.refetch()}>
+        {status && (
+          <Action size="sm" variant="outline" onClick={clearFilters}>
+            清除筛选
+          </Action>
+        )}
+        <Action
+          size="sm"
+          variant="surface"
+          disabled={runs.isFetching}
+          onClick={() => void runs.refetch()}
+        >
           <Icons.Refresh /> 刷新
         </Action>
       </div>
@@ -352,6 +377,9 @@ function Runs() {
         pending={runs.isPending}
         error={runs.error}
         empty={runs.data?.items.length === 0}
+        onRetry={() => void runs.refetch()}
+        filtered={Boolean(status)}
+        onResetFilters={clearFilters}
       />
       {!!runs.data?.items.length && (
         <KbTable
@@ -360,10 +388,10 @@ function Runs() {
             "状态",
             "触发方式",
             "Celery Task ID",
-            "抓取",
-            "入库",
-            "去重",
-            "失败",
+            { label: "抓取", numeric: true },
+            { label: "入库", numeric: true },
+            { label: "去重", numeric: true },
+            { label: "失败", numeric: true },
             "开始时间",
             "完成时间",
             "错误摘要",
@@ -379,10 +407,10 @@ function Runs() {
                 <Chip dot="muted">{run.trigger_type}</Chip>
               </TableCell>
               <TableCell className={numeric}>{run.celery_task_id ?? "—"}</TableCell>
-              <TableCell className={numeric}>{run.fetched_count}</TableCell>
-              <TableCell className={numeric}>{run.ingested_count}</TableCell>
-              <TableCell className={numeric}>{run.deduped_count}</TableCell>
-              <TableCell className={numeric}>{run.failed_count}</TableCell>
+              <TableCell className={`text-right ${numeric}`}>{run.fetched_count}</TableCell>
+              <TableCell className={`text-right ${numeric}`}>{run.ingested_count}</TableCell>
+              <TableCell className={`text-right ${numeric}`}>{run.deduped_count}</TableCell>
+              <TableCell className={`text-right ${numeric}`}>{run.failed_count}</TableCell>
               <TableCell className={numeric}>{run.started_at ?? "—"}</TableCell>
               <TableCell className={numeric}>{run.finished_at ?? "—"}</TableCell>
               <TableCell className="min-w-36 whitespace-pre-wrap">
@@ -424,7 +452,7 @@ function Upload() {
   return (
     <>
       <form
-        className="max-w-2xl px-5 py-4"
+        className="max-w-2xl px-4 py-4"
         onSubmit={(event) => {
           event.preventDefault()
           const form = event.currentTarget
@@ -496,7 +524,7 @@ function Upload() {
             <Metric label="失败数">{result.failed_count}</Metric>
           </MetricStrip>
           {result.errors.length > 0 && (
-            <ul aria-label="错误明细" className="space-y-1 px-5 py-3 text-destructive">
+            <ul aria-label="错误明细" className="space-y-1 px-4 py-3 text-destructive">
               {result.errors.map((error, index) => (
                 <li key={index}>{error}</li>
               ))}
@@ -525,7 +553,7 @@ export function CrawlPage() {
   const section = admin ? selected : uploadLabel
   return (
     <section aria-label="采集与批量上传">
-      <SubToolbar className="overflow-x-auto">
+      <SubToolbar>
         <Segments
           items={admin ? [sourcesLabel, runsLabel, uploadLabel] : [uploadLabel]}
           value={section}
