@@ -62,6 +62,9 @@ export function OverviewExtra() {
             <Link to="/review" className="inline-flex items-center gap-2 hover:text-primary">
               <Icons.Doc /> 文献与知识审核 <Icons.ChevronRight />
             </Link>
+            <Link to="/graph" className="inline-flex items-center gap-2 hover:text-primary">
+              <Icons.Graph /> 知识图谱与溯源 <Icons.ChevronRight />
+            </Link>
             <PermissionGate allowSysRoles={kbEditors}>
               <Link to="/crawl" className="inline-flex items-center gap-2 hover:text-primary">
                 <Icons.Upload /> 采集与批量上传 <Icons.ChevronRight />

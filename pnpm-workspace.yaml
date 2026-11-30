@@ -7,3 +7,8 @@ packages:
 allowBuilds:
   esbuild: true
   lefthook: true
+packageExtensions:
+  # The published ESM imports tslib, but the package declares it as dev-only.
+  '@antv/component@2.1.12':
+    dependencies:
+      tslib: ^2.8.1

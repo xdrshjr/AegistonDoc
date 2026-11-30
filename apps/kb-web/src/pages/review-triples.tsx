@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { useSearchParams } from "react-router"
+import { Link, useSearchParams } from "react-router"
 import {
   createKbTriple,
   listKbTriples,
@@ -307,6 +307,12 @@ export function Triples() {
                 <Status value={triple.review_status} />
               </TableCell>
               <TableCell>
+                <Link
+                  to={`/graph?triple=${encodeURIComponent(triple.id)}&entity=${encodeURIComponent(triple.subject_name)}`}
+                  className="inline-flex items-center gap-1 whitespace-nowrap text-primary hover:underline"
+                >
+                  <Icons.Graph /> 图谱溯源
+                </Link>
                 <ReviewWrite>
                   <div className="flex items-center gap-1">
                     <Action
