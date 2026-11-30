@@ -100,6 +100,7 @@ async def query_neighbors(
     names = ", ".join(_literal(name) for name in entity_names)
     result = await _query(
         session,
-        f"MATCH p=(s)-[*1..{max_hops}]-(n) WHERE s.name IN [{names}] RETURN p LIMIT {limit}",
+        f"MATCH p=(s)-[*1..{max_hops}]-(n) WHERE s.name IN [{names}] "
+        f"RETURN p ORDER BY length(p), id(s), id(n) LIMIT {limit}",
     )
     return [parse_agtype(value) for value in result.scalars()]

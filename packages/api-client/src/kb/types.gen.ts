@@ -126,6 +126,220 @@ export type ChangePasswordRequest = {
     old_password: string;
 };
 
+export type ChannelName = 'keyword' | 'vector' | 'graph';
+
+/**
+ * ChannelScores
+ */
+export type ChannelScores = {
+    /**
+     * Graph
+     */
+    graph?: number | null;
+    /**
+     * Keyword
+     */
+    keyword?: number | null;
+    /**
+     * Rerank
+     */
+    rerank?: number | null;
+    /**
+     * Rrf
+     */
+    rrf: number;
+    /**
+     * Vector
+     */
+    vector?: number | null;
+};
+
+/**
+ * CitationItem
+ */
+export type CitationItem = {
+    /**
+     * Bbox
+     */
+    bbox: Array<number> | null;
+    /**
+     * Chunk Id
+     */
+    chunk_id: string;
+    /**
+     * Document Id
+     */
+    document_id: string;
+    /**
+     * Document Title
+     */
+    document_title: string;
+    /**
+     * Index
+     */
+    index: number;
+    /**
+     * Latex Content
+     */
+    latex_content?: string | null;
+    /**
+     * Page No
+     */
+    page_no: number;
+    /**
+     * Quote
+     */
+    quote: string;
+    /**
+     * Section Path
+     */
+    section_path: string;
+};
+
+/**
+ * ClaimInput
+ */
+export type ClaimInput = {
+    /**
+     * Claim Id
+     */
+    claim_id: string;
+    /**
+     * Claimed Unit
+     */
+    claimed_unit?: string | null;
+    /**
+     * Claimed Value
+     */
+    claimed_value?: string | null;
+    /**
+     * Object Name
+     */
+    object_name?: string | null;
+    /**
+     * Subject Name
+     */
+    subject_name?: string | null;
+    /**
+     * Text
+     */
+    text: string;
+};
+
+/**
+ * ClaimVerdict
+ */
+export type ClaimVerdict = {
+    /**
+     * Claim Id
+     */
+    claim_id: string;
+    /**
+     * Confidence
+     */
+    confidence: number;
+    /**
+     * Conflicts
+     */
+    conflicts: Array<ConflictComparison>;
+    /**
+     * Contradicting Citations
+     */
+    contradicting_citations: Array<CitationItem>;
+    /**
+     * Explanation
+     */
+    explanation: string;
+    /**
+     * Supporting Citations
+     */
+    supporting_citations: Array<CitationItem>;
+    /**
+     * Text
+     */
+    text: string;
+    verdict: Verdict;
+};
+
+/**
+ * ConflictComparison
+ */
+export type ConflictComparison = {
+    /**
+     * Conflict Id
+     */
+    conflict_id?: string | null;
+    /**
+     * Metric Key
+     */
+    metric_key: string;
+    /**
+     * Object Name
+     */
+    object_name: string;
+    /**
+     * Predicate
+     */
+    predicate: string;
+    /**
+     * Resolution Status
+     */
+    resolution_status?: string;
+    severity: Severity;
+    side_a: ConflictSide;
+    side_b: ConflictSide;
+    /**
+     * Subject Name
+     */
+    subject_name: string;
+    /**
+     * Summary
+     */
+    summary: string;
+};
+
+/**
+ * ConflictSide
+ */
+export type ConflictSide = {
+    /**
+     * Bbox
+     */
+    bbox: Array<number> | null;
+    /**
+     * Chunk Id
+     */
+    chunk_id: string | null;
+    /**
+     * Condition
+     */
+    condition: string;
+    /**
+     * Document Id
+     */
+    document_id: string;
+    /**
+     * Document Title
+     */
+    document_title: string;
+    /**
+     * Page No
+     */
+    page_no: number;
+    /**
+     * Triple Id
+     */
+    triple_id: string;
+    /**
+     * Unit
+     */
+    unit: string | null;
+    /**
+     * Value
+     */
+    value: string;
+};
+
 /**
  * CreateKbGlossaryTerm
  */
@@ -321,6 +535,124 @@ export type ErrorInfo = {
      * Trace Id
      */
     trace_id: string | null;
+};
+
+/**
+ * GraphEdgeItem
+ */
+export type GraphEdgeItem = {
+    /**
+     * Bbox
+     */
+    bbox?: Array<number> | null;
+    /**
+     * Chunk Id
+     */
+    chunk_id?: string | null;
+    /**
+     * Condition
+     */
+    condition?: string;
+    /**
+     * Document Id
+     */
+    document_id?: string | null;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Metric Unit
+     */
+    metric_unit?: string | null;
+    /**
+     * Metric Value
+     */
+    metric_value?: string | null;
+    /**
+     * Page No
+     */
+    page_no?: number | null;
+    predicate: Edge;
+    /**
+     * Review Status
+     */
+    review_status?: string;
+    /**
+     * Source
+     */
+    source: string;
+    /**
+     * Target
+     */
+    target: string;
+    /**
+     * Triple Id
+     */
+    triple_id?: string | null;
+};
+
+/**
+ * GraphNodeItem
+ */
+export type GraphNodeItem = {
+    /**
+     * Degree
+     */
+    degree?: number;
+    /**
+     * Id
+     */
+    id: string;
+    label: Vertex;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Open Conflict Count
+     */
+    open_conflict_count?: number;
+};
+
+/**
+ * GraphProvenanceResponse
+ */
+export type GraphProvenanceResponse = {
+    /**
+     * Chunks
+     */
+    chunks: Array<ProvenanceChunkItem>;
+    /**
+     * Conflicts
+     */
+    conflicts: Array<ConflictComparison>;
+    /**
+     * Entity Name
+     */
+    entity_name: string | null;
+    /**
+     * Triples
+     */
+    triples: Array<KbTripleInfo>;
+};
+
+/**
+ * GraphSubgraphResponse
+ */
+export type GraphSubgraphResponse = {
+    /**
+     * Edges
+     */
+    edges: Array<GraphEdgeItem>;
+    /**
+     * Nodes
+     */
+    nodes: Array<GraphNodeItem>;
+    /**
+     * Total Triples
+     */
+    total_triples: number;
 };
 
 /**
@@ -1274,7 +1606,145 @@ export type ProbeResultKbSlotType = {
     slot_type: KbSlotType;
 };
 
+/**
+ * ProvenanceChunkItem
+ */
+export type ProvenanceChunkItem = {
+    /**
+     * Bbox
+     */
+    bbox: Array<number> | null;
+    /**
+     * Chunk Id
+     */
+    chunk_id: string;
+    /**
+     * Content
+     */
+    content: string;
+    /**
+     * Content Type
+     */
+    content_type: string;
+    /**
+     * Document Id
+     */
+    document_id: string;
+    /**
+     * Document Title
+     */
+    document_title: string;
+    /**
+     * Download Url
+     */
+    download_url: string | null;
+    /**
+     * Figure Oss Key
+     */
+    figure_oss_key: string | null;
+    /**
+     * Figure Url
+     */
+    figure_url: string | null;
+    /**
+     * File Name
+     */
+    file_name: string;
+    /**
+     * Latex Content
+     */
+    latex_content: string | null;
+    /**
+     * Mime Type
+     */
+    mime_type: string;
+    /**
+     * Page No
+     */
+    page_no: number;
+    /**
+     * Section Path
+     */
+    section_path: string;
+};
+
 export type Provider = 'dashscope' | 'vllm' | 'openai_compatible';
+
+/**
+ * QaRequest
+ */
+export type QaRequest = {
+    /**
+     * Approved Only
+     */
+    approved_only?: boolean;
+    /**
+     * Channels
+     */
+    channels?: Array<ChannelName>;
+    /**
+     * Content Types
+     */
+    content_types?: Array<string>;
+    /**
+     * Doc Types
+     */
+    doc_types?: Array<string>;
+    /**
+     * Include Conflicts
+     */
+    include_conflicts?: boolean;
+    /**
+     * Max Hops
+     */
+    max_hops?: number;
+    /**
+     * Query
+     */
+    query: string;
+    /**
+     * Top K
+     */
+    top_k?: number;
+    /**
+     * Use Rerank
+     */
+    use_rerank?: boolean;
+};
+
+/**
+ * QaResponse
+ */
+export type QaResponse = {
+    /**
+     * Answer
+     */
+    answer: string;
+    /**
+     * Citations
+     */
+    citations: Array<CitationItem>;
+    /**
+     * Conflicts
+     */
+    conflicts: Array<ConflictComparison>;
+    /**
+     * Latency Ms
+     */
+    latency_ms: number;
+    /**
+     * Query
+     */
+    query: string;
+    /**
+     * Retrieved
+     */
+    retrieved: Array<RetrievedChunk>;
+    /**
+     * Synthesized By
+     */
+    synthesized_by: 'llm' | 'extractive_fallback';
+};
 
 /**
  * Receipt[KbRole]
@@ -1325,6 +1795,169 @@ export type ResolveKbConflict = {
      * Resolution Status
      */
     resolution_status: 'resolved' | 'dismissed';
+};
+
+/**
+ * RetrieveRequest
+ */
+export type RetrieveRequest = {
+    /**
+     * Approved Only
+     */
+    approved_only?: boolean;
+    /**
+     * Channels
+     */
+    channels?: Array<ChannelName>;
+    /**
+     * Content Types
+     */
+    content_types?: Array<string>;
+    /**
+     * Doc Types
+     */
+    doc_types?: Array<string>;
+    /**
+     * Max Hops
+     */
+    max_hops?: number;
+    /**
+     * Query
+     */
+    query: string;
+    /**
+     * Top K
+     */
+    top_k?: number;
+    /**
+     * Use Rerank
+     */
+    use_rerank?: boolean;
+};
+
+/**
+ * RetrieveResponse
+ */
+export type RetrieveResponse = {
+    /**
+     * Channel Latencies Ms
+     */
+    channel_latencies_ms: {
+        [key: string]: number;
+    };
+    /**
+     * Channel Status
+     */
+    channel_status: {
+        [key: string]: string;
+    };
+    /**
+     * Conflicts
+     */
+    conflicts: Array<ConflictComparison>;
+    /**
+     * Graph Edges
+     */
+    graph_edges: Array<GraphEdgeItem>;
+    /**
+     * Graph Nodes
+     */
+    graph_nodes: Array<GraphNodeItem>;
+    /**
+     * Items
+     */
+    items: Array<RetrievedChunk>;
+    /**
+     * Latency Ms
+     */
+    latency_ms: number;
+    /**
+     * Matched Terms
+     */
+    matched_terms: Array<string>;
+    /**
+     * Normalized Query
+     */
+    normalized_query: string;
+    /**
+     * Query
+     */
+    query: string;
+    /**
+     * Reranked
+     */
+    reranked: boolean;
+};
+
+/**
+ * RetrievedChunk
+ */
+export type RetrievedChunk = {
+    /**
+     * Bbox
+     */
+    bbox: Array<number> | null;
+    /**
+     * Channels
+     */
+    channels: Array<ChannelName>;
+    /**
+     * Chunk Id
+     */
+    chunk_id: string;
+    /**
+     * Chunk Index
+     */
+    chunk_index: number;
+    /**
+     * Content
+     */
+    content: string;
+    /**
+     * Content Type
+     */
+    content_type: string;
+    /**
+     * Doc Type
+     */
+    doc_type: string;
+    /**
+     * Document Id
+     */
+    document_id: string;
+    /**
+     * Document Title
+     */
+    document_title: string;
+    /**
+     * Doi
+     */
+    doi: string | null;
+    /**
+     * Figure Oss Key
+     */
+    figure_oss_key: string | null;
+    /**
+     * Latex Content
+     */
+    latex_content: string | null;
+    /**
+     * Page No
+     */
+    page_no: number;
+    /**
+     * Published Year
+     */
+    published_year: number | null;
+    scores: ChannelScores;
+    /**
+     * Section Path
+     */
+    section_path: string;
+    /**
+     * Venue
+     */
+    venue: string;
 };
 
 /**
@@ -1457,6 +2090,8 @@ export type ServiceApiKeyReceipt = {
 };
 
 export type ServiceKeyScope = 'kb:retrieve' | 'kb:qa' | 'kb:verify';
+
+export type Severity = 'low' | 'medium' | 'high';
 
 /**
  * SlotView[KbSlotType]
@@ -1706,6 +2341,40 @@ export type ValidationError = {
      * Error Type
      */
     type: string;
+};
+
+export type Verdict = 'supported' | 'contradicted' | 'conflicting_sources' | 'insufficient_evidence';
+
+/**
+ * VerifyClaimsRequest
+ */
+export type VerifyClaimsRequest = {
+    /**
+     * Approved Only
+     */
+    approved_only?: boolean;
+    /**
+     * Claims
+     */
+    claims: Array<ClaimInput>;
+    /**
+     * Top K
+     */
+    top_k?: number;
+};
+
+/**
+ * VerifyClaimsResponse
+ */
+export type VerifyClaimsResponse = {
+    /**
+     * Latency Ms
+     */
+    latency_ms: number;
+    /**
+     * Results
+     */
+    results: Array<ClaimVerdict>;
 };
 
 export type Vertex = 'Metric' | 'Algorithm' | 'Device' | 'Literature';
@@ -3051,6 +3720,140 @@ export type UpdateKbGlossaryTermResponses = {
 
 export type UpdateKbGlossaryTermResponse = UpdateKbGlossaryTermResponses[keyof UpdateKbGlossaryTermResponses];
 
+export type GetKbGraphProvenanceData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Entity Name
+         */
+        entity_name?: string | null;
+        /**
+         * Triple Id
+         */
+        triple_id?: string | null;
+    };
+    url: '/api/v1/kb/graph/provenance';
+};
+
+export type GetKbGraphProvenanceErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetKbGraphProvenanceError = GetKbGraphProvenanceErrors[keyof GetKbGraphProvenanceErrors];
+
+export type GetKbGraphProvenanceResponses = {
+    /**
+     * Successful Response
+     */
+    200: GraphProvenanceResponse;
+};
+
+export type GetKbGraphProvenanceResponse = GetKbGraphProvenanceResponses[keyof GetKbGraphProvenanceResponses];
+
+export type GetKbGraphSubgraphData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Entity Name
+         */
+        entity_name?: string | null;
+        /**
+         * Q
+         */
+        q?: string | null;
+        /**
+         * Entity Types
+         */
+        entity_types?: Array<Vertex> | null;
+        /**
+         * Predicates
+         */
+        predicates?: Array<Edge> | null;
+        /**
+         * Max Hops
+         */
+        max_hops?: number;
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/api/v1/kb/graph/subgraph';
+};
+
+export type GetKbGraphSubgraphErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetKbGraphSubgraphError = GetKbGraphSubgraphErrors[keyof GetKbGraphSubgraphErrors];
+
+export type GetKbGraphSubgraphResponses = {
+    /**
+     * Successful Response
+     */
+    200: GraphSubgraphResponse;
+};
+
+export type GetKbGraphSubgraphResponse = GetKbGraphSubgraphResponses[keyof GetKbGraphSubgraphResponses];
+
+export type AskKbQuestionData = {
+    body: QaRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/kb/qa';
+};
+
+export type AskKbQuestionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AskKbQuestionError = AskKbQuestionErrors[keyof AskKbQuestionErrors];
+
+export type AskKbQuestionResponses = {
+    /**
+     * Successful Response
+     */
+    200: QaResponse;
+};
+
+export type AskKbQuestionResponse = AskKbQuestionResponses[keyof AskKbQuestionResponses];
+
+export type RetrieveKbData = {
+    body: RetrieveRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/kb/retrieve';
+};
+
+export type RetrieveKbErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type RetrieveKbError = RetrieveKbErrors[keyof RetrieveKbErrors];
+
+export type RetrieveKbResponses = {
+    /**
+     * Successful Response
+     */
+    200: RetrieveResponse;
+};
+
+export type RetrieveKbResponse = RetrieveKbResponses[keyof RetrieveKbResponses];
+
 export type ListKbSourcesData = {
     body?: never;
     path?: never;
@@ -3305,6 +4108,31 @@ export type ReviewKbTripleResponses = {
 
 export type ReviewKbTripleResponse = ReviewKbTripleResponses[keyof ReviewKbTripleResponses];
 
+export type VerifyKbClaimsData = {
+    body: VerifyClaimsRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/kb/verify-claims';
+};
+
+export type VerifyKbClaimsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type VerifyKbClaimsError = VerifyKbClaimsErrors[keyof VerifyKbClaimsErrors];
+
+export type VerifyKbClaimsResponses = {
+    /**
+     * Successful Response
+     */
+    200: VerifyClaimsResponse;
+};
+
+export type VerifyKbClaimsResponse = VerifyKbClaimsResponses[keyof VerifyKbClaimsResponses];
+
 export type ListKbKnowledgeVersionsData = {
     body?: never;
     path?: never;
@@ -3346,3 +4174,108 @@ export type ListKbKnowledgeVersionsResponses = {
 };
 
 export type ListKbKnowledgeVersionsResponse = ListKbKnowledgeVersionsResponses[keyof ListKbKnowledgeVersionsResponses];
+
+export type OpenAskKbQuestionData = {
+    body: QaRequest;
+    headers?: {
+        /**
+         * X-Kb-Api-Key
+         */
+        'X-KB-API-Key'?: string | null;
+        /**
+         * X-Caller-Trace
+         */
+        'X-Caller-Trace'?: string | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/open/v1/kb/qa';
+};
+
+export type OpenAskKbQuestionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type OpenAskKbQuestionError = OpenAskKbQuestionErrors[keyof OpenAskKbQuestionErrors];
+
+export type OpenAskKbQuestionResponses = {
+    /**
+     * Successful Response
+     */
+    200: QaResponse;
+};
+
+export type OpenAskKbQuestionResponse = OpenAskKbQuestionResponses[keyof OpenAskKbQuestionResponses];
+
+export type OpenRetrieveKbData = {
+    body: RetrieveRequest;
+    headers?: {
+        /**
+         * X-Kb-Api-Key
+         */
+        'X-KB-API-Key'?: string | null;
+        /**
+         * X-Caller-Trace
+         */
+        'X-Caller-Trace'?: string | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/open/v1/kb/retrieve';
+};
+
+export type OpenRetrieveKbErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type OpenRetrieveKbError = OpenRetrieveKbErrors[keyof OpenRetrieveKbErrors];
+
+export type OpenRetrieveKbResponses = {
+    /**
+     * Successful Response
+     */
+    200: RetrieveResponse;
+};
+
+export type OpenRetrieveKbResponse = OpenRetrieveKbResponses[keyof OpenRetrieveKbResponses];
+
+export type OpenVerifyKbClaimsData = {
+    body: VerifyClaimsRequest;
+    headers?: {
+        /**
+         * X-Kb-Api-Key
+         */
+        'X-KB-API-Key'?: string | null;
+        /**
+         * X-Caller-Trace
+         */
+        'X-Caller-Trace'?: string | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/open/v1/kb/verify-claims';
+};
+
+export type OpenVerifyKbClaimsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type OpenVerifyKbClaimsError = OpenVerifyKbClaimsErrors[keyof OpenVerifyKbClaimsErrors];
+
+export type OpenVerifyKbClaimsResponses = {
+    /**
+     * Successful Response
+     */
+    200: VerifyClaimsResponse;
+};
+
+export type OpenVerifyKbClaimsResponse = OpenVerifyKbClaimsResponses[keyof OpenVerifyKbClaimsResponses];

@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { ChangePasswordData, ChangePasswordErrors, ChangePasswordResponses, CreateInviteCodeData, CreateInviteCodeErrors, CreateInviteCodeResponses, CreateKbGlossaryTermData, CreateKbGlossaryTermErrors, CreateKbGlossaryTermResponses, CreateKbSourceData, CreateKbSourceErrors, CreateKbSourceResponses, CreateKbTripleData, CreateKbTripleErrors, CreateKbTripleResponses, CreateServiceApiKeyData, CreateServiceApiKeyErrors, CreateServiceApiKeyResponses, CreateUserData, CreateUserErrors, CreateUserResponses, DeleteKbGlossaryTermData, DeleteKbGlossaryTermErrors, DeleteKbGlossaryTermResponses, DeleteKbSourceData, DeleteKbSourceErrors, DeleteKbSourceResponses, DeleteModelSlotData, DeleteModelSlotErrors, DeleteModelSlotResponses, GetAuthMeData, GetAuthMeResponses, GetHealthData, GetHealthResponses, GetKbChunkFigureUrlData, GetKbChunkFigureUrlErrors, GetKbChunkFigureUrlResponses, GetKbDocumentDetailData, GetKbDocumentDetailErrors, GetKbDocumentDetailResponses, GetKbDocumentDownloadUrlData, GetKbDocumentDownloadUrlErrors, GetKbDocumentDownloadUrlResponses, ImportUsersCsvData, ImportUsersCsvErrors, ImportUsersCsvResponses, ListAuditLogsData, ListAuditLogsErrors, ListAuditLogsResponses, ListErrorLogsData, ListErrorLogsErrors, ListErrorLogsResponses, ListInviteCodesData, ListInviteCodesErrors, ListInviteCodesResponses, ListKbConflictsData, ListKbConflictsErrors, ListKbConflictsResponses, ListKbCrawlRunsData, ListKbCrawlRunsErrors, ListKbCrawlRunsResponses, ListKbDocumentChunksData, ListKbDocumentChunksErrors, ListKbDocumentChunksResponses, ListKbDocumentsData, ListKbDocumentsErrors, ListKbDocumentsResponses, ListKbGlossaryTermsData, ListKbGlossaryTermsErrors, ListKbGlossaryTermsResponses, ListKbKnowledgeVersionsData, ListKbKnowledgeVersionsErrors, ListKbKnowledgeVersionsResponses, ListKbSourcesData, ListKbSourcesErrors, ListKbSourcesResponses, ListKbTriplesData, ListKbTriplesErrors, ListKbTriplesResponses, ListModelSlotsData, ListModelSlotsResponses, ListServiceApiKeysData, ListServiceApiKeysErrors, ListServiceApiKeysResponses, ListUsersData, ListUsersErrors, ListUsersResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, PutModelSlotData, PutModelSlotErrors, PutModelSlotResponses, RefreshData, RefreshErrors, RefreshResponses, RegisterByInviteData, RegisterByInviteErrors, RegisterByInviteResponses, ResetPasswordData, ResetPasswordErrors, ResetPasswordResponses, ResolveKbConflictData, ResolveKbConflictErrors, ResolveKbConflictResponses, RetryKbCrawlRunData, RetryKbCrawlRunErrors, RetryKbCrawlRunResponses, ReviewKbDocumentData, ReviewKbDocumentErrors, ReviewKbDocumentResponses, ReviewKbTripleData, ReviewKbTripleErrors, ReviewKbTripleResponses, RevokeInviteCodeData, RevokeInviteCodeErrors, RevokeInviteCodeResponses, RevokeServiceApiKeyData, RevokeServiceApiKeyErrors, RevokeServiceApiKeyResponses, RotateServiceApiKeyData, RotateServiceApiKeyErrors, RotateServiceApiKeyResponses, TestModelSlotData, TestModelSlotErrors, TestModelSlotResponses, TriggerKbDocumentParseData, TriggerKbDocumentParseErrors, TriggerKbDocumentParseResponses, TriggerKbSourceCrawlData, TriggerKbSourceCrawlErrors, TriggerKbSourceCrawlResponses, UpdateKbChunkData, UpdateKbChunkErrors, UpdateKbChunkResponses, UpdateKbGlossaryTermData, UpdateKbGlossaryTermErrors, UpdateKbGlossaryTermResponses, UpdateKbSourceData, UpdateKbSourceErrors, UpdateKbSourceResponses, UpdateUserData, UpdateUserErrors, UpdateUserResponses, UploadKbDocumentsData, UploadKbDocumentsErrors, UploadKbDocumentsResponses } from './types.gen';
+import type { AskKbQuestionData, AskKbQuestionErrors, AskKbQuestionResponses, ChangePasswordData, ChangePasswordErrors, ChangePasswordResponses, CreateInviteCodeData, CreateInviteCodeErrors, CreateInviteCodeResponses, CreateKbGlossaryTermData, CreateKbGlossaryTermErrors, CreateKbGlossaryTermResponses, CreateKbSourceData, CreateKbSourceErrors, CreateKbSourceResponses, CreateKbTripleData, CreateKbTripleErrors, CreateKbTripleResponses, CreateServiceApiKeyData, CreateServiceApiKeyErrors, CreateServiceApiKeyResponses, CreateUserData, CreateUserErrors, CreateUserResponses, DeleteKbGlossaryTermData, DeleteKbGlossaryTermErrors, DeleteKbGlossaryTermResponses, DeleteKbSourceData, DeleteKbSourceErrors, DeleteKbSourceResponses, DeleteModelSlotData, DeleteModelSlotErrors, DeleteModelSlotResponses, GetAuthMeData, GetAuthMeResponses, GetHealthData, GetHealthResponses, GetKbChunkFigureUrlData, GetKbChunkFigureUrlErrors, GetKbChunkFigureUrlResponses, GetKbDocumentDetailData, GetKbDocumentDetailErrors, GetKbDocumentDetailResponses, GetKbDocumentDownloadUrlData, GetKbDocumentDownloadUrlErrors, GetKbDocumentDownloadUrlResponses, GetKbGraphProvenanceData, GetKbGraphProvenanceErrors, GetKbGraphProvenanceResponses, GetKbGraphSubgraphData, GetKbGraphSubgraphErrors, GetKbGraphSubgraphResponses, ImportUsersCsvData, ImportUsersCsvErrors, ImportUsersCsvResponses, ListAuditLogsData, ListAuditLogsErrors, ListAuditLogsResponses, ListErrorLogsData, ListErrorLogsErrors, ListErrorLogsResponses, ListInviteCodesData, ListInviteCodesErrors, ListInviteCodesResponses, ListKbConflictsData, ListKbConflictsErrors, ListKbConflictsResponses, ListKbCrawlRunsData, ListKbCrawlRunsErrors, ListKbCrawlRunsResponses, ListKbDocumentChunksData, ListKbDocumentChunksErrors, ListKbDocumentChunksResponses, ListKbDocumentsData, ListKbDocumentsErrors, ListKbDocumentsResponses, ListKbGlossaryTermsData, ListKbGlossaryTermsErrors, ListKbGlossaryTermsResponses, ListKbKnowledgeVersionsData, ListKbKnowledgeVersionsErrors, ListKbKnowledgeVersionsResponses, ListKbSourcesData, ListKbSourcesErrors, ListKbSourcesResponses, ListKbTriplesData, ListKbTriplesErrors, ListKbTriplesResponses, ListModelSlotsData, ListModelSlotsResponses, ListServiceApiKeysData, ListServiceApiKeysErrors, ListServiceApiKeysResponses, ListUsersData, ListUsersErrors, ListUsersResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, OpenAskKbQuestionData, OpenAskKbQuestionErrors, OpenAskKbQuestionResponses, OpenRetrieveKbData, OpenRetrieveKbErrors, OpenRetrieveKbResponses, OpenVerifyKbClaimsData, OpenVerifyKbClaimsErrors, OpenVerifyKbClaimsResponses, PutModelSlotData, PutModelSlotErrors, PutModelSlotResponses, RefreshData, RefreshErrors, RefreshResponses, RegisterByInviteData, RegisterByInviteErrors, RegisterByInviteResponses, ResetPasswordData, ResetPasswordErrors, ResetPasswordResponses, ResolveKbConflictData, ResolveKbConflictErrors, ResolveKbConflictResponses, RetrieveKbData, RetrieveKbErrors, RetrieveKbResponses, RetryKbCrawlRunData, RetryKbCrawlRunErrors, RetryKbCrawlRunResponses, ReviewKbDocumentData, ReviewKbDocumentErrors, ReviewKbDocumentResponses, ReviewKbTripleData, ReviewKbTripleErrors, ReviewKbTripleResponses, RevokeInviteCodeData, RevokeInviteCodeErrors, RevokeInviteCodeResponses, RevokeServiceApiKeyData, RevokeServiceApiKeyErrors, RevokeServiceApiKeyResponses, RotateServiceApiKeyData, RotateServiceApiKeyErrors, RotateServiceApiKeyResponses, TestModelSlotData, TestModelSlotErrors, TestModelSlotResponses, TriggerKbDocumentParseData, TriggerKbDocumentParseErrors, TriggerKbDocumentParseResponses, TriggerKbSourceCrawlData, TriggerKbSourceCrawlErrors, TriggerKbSourceCrawlResponses, UpdateKbChunkData, UpdateKbChunkErrors, UpdateKbChunkResponses, UpdateKbGlossaryTermData, UpdateKbGlossaryTermErrors, UpdateKbGlossaryTermResponses, UpdateKbSourceData, UpdateKbSourceErrors, UpdateKbSourceResponses, UpdateUserData, UpdateUserErrors, UpdateUserResponses, UploadKbDocumentsData, UploadKbDocumentsErrors, UploadKbDocumentsResponses, VerifyKbClaimsData, VerifyKbClaimsErrors, VerifyKbClaimsResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -496,6 +496,54 @@ export const updateKbGlossaryTerm = <ThrowOnError extends boolean = false>(optio
 });
 
 /**
+ * Provenance
+ */
+export const getKbGraphProvenance = <ThrowOnError extends boolean = false>(options?: Options<GetKbGraphProvenanceData, ThrowOnError>): RequestResult<GetKbGraphProvenanceResponses, GetKbGraphProvenanceErrors, ThrowOnError> => (options?.client ?? client).get<GetKbGraphProvenanceResponses, GetKbGraphProvenanceErrors, ThrowOnError>({
+    responseType: 'json',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/kb/graph/provenance',
+    ...options
+});
+
+/**
+ * Subgraph
+ */
+export const getKbGraphSubgraph = <ThrowOnError extends boolean = false>(options?: Options<GetKbGraphSubgraphData, ThrowOnError>): RequestResult<GetKbGraphSubgraphResponses, GetKbGraphSubgraphErrors, ThrowOnError> => (options?.client ?? client).get<GetKbGraphSubgraphResponses, GetKbGraphSubgraphErrors, ThrowOnError>({
+    responseType: 'json',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/kb/graph/subgraph',
+    ...options
+});
+
+/**
+ * Question
+ */
+export const askKbQuestion = <ThrowOnError extends boolean = false>(options: Options<AskKbQuestionData, ThrowOnError>): RequestResult<AskKbQuestionResponses, AskKbQuestionErrors, ThrowOnError> => (options.client ?? client).post<AskKbQuestionResponses, AskKbQuestionErrors, ThrowOnError>({
+    responseType: 'json',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/kb/qa',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Retrieve
+ */
+export const retrieveKb = <ThrowOnError extends boolean = false>(options: Options<RetrieveKbData, ThrowOnError>): RequestResult<RetrieveKbResponses, RetrieveKbErrors, ThrowOnError> => (options.client ?? client).post<RetrieveKbResponses, RetrieveKbErrors, ThrowOnError>({
+    responseType: 'json',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/kb/retrieve',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
  * Sources
  */
 export const listKbSources = <ThrowOnError extends boolean = false>(options?: Options<ListKbSourcesData, ThrowOnError>): RequestResult<ListKbSourcesResponses, ListKbSourcesErrors, ThrowOnError> => (options?.client ?? client).get<ListKbSourcesResponses, ListKbSourcesErrors, ThrowOnError>({
@@ -591,6 +639,20 @@ export const reviewKbTriple = <ThrowOnError extends boolean = false>(options: Op
 });
 
 /**
+ * Verify
+ */
+export const verifyKbClaims = <ThrowOnError extends boolean = false>(options: Options<VerifyKbClaimsData, ThrowOnError>): RequestResult<VerifyKbClaimsResponses, VerifyKbClaimsErrors, ThrowOnError> => (options.client ?? client).post<VerifyKbClaimsResponses, VerifyKbClaimsErrors, ThrowOnError>({
+    responseType: 'json',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/kb/verify-claims',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
  * Versions
  */
 export const listKbKnowledgeVersions = <ThrowOnError extends boolean = false>(options?: Options<ListKbKnowledgeVersionsData, ThrowOnError>): RequestResult<ListKbKnowledgeVersionsResponses, ListKbKnowledgeVersionsErrors, ThrowOnError> => (options?.client ?? client).get<ListKbKnowledgeVersionsResponses, ListKbKnowledgeVersionsErrors, ThrowOnError>({
@@ -598,4 +660,43 @@ export const listKbKnowledgeVersions = <ThrowOnError extends boolean = false>(op
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/v1/kb/versions',
     ...options
+});
+
+/**
+ * Question
+ */
+export const openAskKbQuestion = <ThrowOnError extends boolean = false>(options: Options<OpenAskKbQuestionData, ThrowOnError>): RequestResult<OpenAskKbQuestionResponses, OpenAskKbQuestionErrors, ThrowOnError> => (options.client ?? client).post<OpenAskKbQuestionResponses, OpenAskKbQuestionErrors, ThrowOnError>({
+    responseType: 'json',
+    url: '/open/v1/kb/qa',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Retrieve
+ */
+export const openRetrieveKb = <ThrowOnError extends boolean = false>(options: Options<OpenRetrieveKbData, ThrowOnError>): RequestResult<OpenRetrieveKbResponses, OpenRetrieveKbErrors, ThrowOnError> => (options.client ?? client).post<OpenRetrieveKbResponses, OpenRetrieveKbErrors, ThrowOnError>({
+    responseType: 'json',
+    url: '/open/v1/kb/retrieve',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Verify
+ */
+export const openVerifyKbClaims = <ThrowOnError extends boolean = false>(options: Options<OpenVerifyKbClaimsData, ThrowOnError>): RequestResult<OpenVerifyKbClaimsResponses, OpenVerifyKbClaimsErrors, ThrowOnError> => (options.client ?? client).post<OpenVerifyKbClaimsResponses, OpenVerifyKbClaimsErrors, ThrowOnError>({
+    responseType: 'json',
+    url: '/open/v1/kb/verify-claims',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
