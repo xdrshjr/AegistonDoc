@@ -53,6 +53,15 @@ export const zBodyUploadKbDocuments = z.object({
     venue: z.string().max(256).optional().default('')
 });
 
+export const zEdge = z.enum([
+    'APPLIES_TO',
+    'MEASURES',
+    'CITES',
+    'USES',
+    'ACHIEVES',
+    'BELONGS_TO'
+]);
+
 /**
  * ErrorInfo
  */
@@ -73,6 +82,25 @@ export const zHealthResponse = z.object({
     service: z.string(),
     status: z.literal('ok').optional().default('ok'),
     version: z.string()
+});
+
+/**
+ * KbConflictInfo
+ */
+export const zKbConflictInfo = z.object({
+    id: z.uuid(),
+    metric_key: z.string(),
+    predicate: z.string(),
+    resolution_note: z.string(),
+    resolution_status: z.string(),
+    resolved_at: z.iso.datetime().nullable(),
+    resolved_by_id: z.uuid().nullable(),
+    severity: z.string(),
+    subject_name: z.string(),
+    triple_a_id: z.uuid(),
+    triple_b_id: z.uuid(),
+    value_a: z.string(),
+    value_b: z.string()
 });
 
 /**
@@ -97,6 +125,61 @@ export const zKbCrawlRunInfo = z.object({
 });
 
 /**
+ * KbDocumentChunkInfo
+ */
+export const zKbDocumentChunkInfo = z.object({
+    bbox: z.tuple([
+        z.number(),
+        z.number(),
+        z.number(),
+        z.number()
+    ]).nullable(),
+    chunk_index: z.int(),
+    content: z.string(),
+    content_type: z.string(),
+    document_id: z.uuid(),
+    embedding_model: z.string(),
+    figure_oss_key: z.string().nullable(),
+    has_embedding: z.boolean(),
+    id: z.uuid(),
+    latex_content: z.string().nullable(),
+    page_no: z.int(),
+    section_path: z.string(),
+    structured_data: z.record(z.string(), z.unknown()),
+    version: z.int()
+});
+
+/**
+ * KbDocumentDetail
+ */
+export const zKbDocumentDetail = z.object({
+    authors: z.array(z.string()),
+    chunk_count: z.int(),
+    crawl_run_id: z.uuid().nullable(),
+    created_at: z.iso.datetime(),
+    doc_type: z.string(),
+    doi: z.string().nullable(),
+    external_id: z.string().nullable(),
+    file_name: z.string(),
+    id: z.uuid(),
+    mime_type: z.string(),
+    open_conflict_count: z.int(),
+    page_count: z.int(),
+    parse_status: z.string(),
+    provenance: z.record(z.string(), z.unknown()),
+    published_year: z.int().nullable(),
+    review_status: z.string(),
+    sha256: z.string(),
+    source_id: z.uuid().nullable(),
+    source_url: z.string(),
+    title: z.string(),
+    triple_count: z.int(),
+    updated_at: z.iso.datetime(),
+    venue: z.string(),
+    version: z.int()
+});
+
+/**
  * KbDocumentInfo
  */
 export const zKbDocumentInfo = z.object({
@@ -109,6 +192,7 @@ export const zKbDocumentInfo = z.object({
     file_name: z.string(),
     id: z.uuid(),
     mime_type: z.string(),
+    page_count: z.int(),
     parse_status: z.string(),
     provenance: z.record(z.string(), z.unknown()),
     published_year: z.int().nullable(),
@@ -117,7 +201,9 @@ export const zKbDocumentInfo = z.object({
     source_id: z.uuid().nullable(),
     source_url: z.string(),
     title: z.string(),
-    venue: z.string()
+    updated_at: z.iso.datetime(),
+    venue: z.string(),
+    version: z.int()
 });
 
 /**
@@ -131,6 +217,20 @@ export const zBatchUploadResponse = z.object({
     fetched_count: z.int(),
     ingested_count: z.int(),
     run: zKbCrawlRunInfo
+});
+
+/**
+ * KbKnowledgeVersionInfo
+ */
+export const zKbKnowledgeVersionInfo = z.object({
+    change_reason: z.string(),
+    changed_by_id: z.uuid().nullable(),
+    created_at: z.iso.datetime(),
+    entity_id: z.uuid(),
+    entity_type: z.string(),
+    id: z.uuid(),
+    snapshot: z.record(z.string(), z.unknown()),
+    version_no: z.int()
 });
 
 export const zKbRole = z.enum([
@@ -211,10 +311,26 @@ export const zPageInviteInfoKbRole = z.object({
 });
 
 /**
+ * Page[KbConflictInfo]
+ */
+export const zPageKbConflictInfo = z.object({
+    items: z.array(zKbConflictInfo),
+    total: z.int()
+});
+
+/**
  * Page[KbCrawlRunInfo]
  */
 export const zPageKbCrawlRunInfo = z.object({
     items: z.array(zKbCrawlRunInfo),
+    total: z.int()
+});
+
+/**
+ * Page[KbDocumentChunkInfo]
+ */
+export const zPageKbDocumentChunkInfo = z.object({
+    items: z.array(zKbDocumentChunkInfo),
     total: z.int()
 });
 
@@ -224,6 +340,22 @@ export const zPageKbCrawlRunInfo = z.object({
 export const zPageKbDocumentInfo = z.object({
     items: z.array(zKbDocumentInfo),
     total: z.int()
+});
+
+/**
+ * Page[KbKnowledgeVersionInfo]
+ */
+export const zPageKbKnowledgeVersionInfo = z.object({
+    items: z.array(zKbKnowledgeVersionInfo),
+    total: z.int()
+});
+
+/**
+ * ParseDispatchResponse
+ */
+export const zParseDispatchResponse = z.object({
+    celery_task_id: z.string(),
+    document_id: z.uuid()
 });
 
 /**
@@ -269,6 +401,62 @@ export const zRegisterRequest = z.object({
     invite_code: z.string(),
     password: z.string().min(10).max(64).regex(/^(?:(?=[\s\S]*[A-Z])(?=[\s\S]*[a-z])(?=[\s\S]*[0-9])|(?=[\s\S]*[A-Z])(?=[\s\S]*[a-z])(?=[\s\S]*[\x21-\x2f\x3a-\x40\x5b-\x60\x7b-\x7e])|(?=[\s\S]*[A-Z])(?=[\s\S]*[0-9])(?=[\s\S]*[\x21-\x2f\x3a-\x40\x5b-\x60\x7b-\x7e])|(?=[\s\S]*[a-z])(?=[\s\S]*[0-9])(?=[\s\S]*[\x21-\x2f\x3a-\x40\x5b-\x60\x7b-\x7e]))/),
     username: z.string().min(1).max(64).regex(/^\S+$/)
+});
+
+/**
+ * ResolveKbConflict
+ */
+export const zResolveKbConflict = z.object({
+    resolution_note: z.string(),
+    resolution_status: z.enum(['resolved', 'dismissed'])
+});
+
+export const zReviewStatus = z.enum([
+    'approved',
+    'pending',
+    'rejected'
+]);
+
+/**
+ * CreateKbGlossaryTerm
+ */
+export const zCreateKbGlossaryTerm = z.object({
+    aliases: z.array(z.string().min(1).max(128)).optional(),
+    canonical_name: z.string().min(1).max(128),
+    category: z.string().min(1).max(32),
+    description: z.string().optional().default(''),
+    review_status: zReviewStatus.optional().default('approved'),
+    unit: z.string().max(64).optional().default('')
+});
+
+/**
+ * KbGlossaryTermInfo
+ */
+export const zKbGlossaryTermInfo = z.object({
+    aliases: z.array(z.string().min(1).max(128)).optional(),
+    canonical_name: z.string().min(1).max(128),
+    category: z.string().min(1).max(32),
+    description: z.string().optional().default(''),
+    id: z.uuid(),
+    review_status: zReviewStatus.optional().default('approved'),
+    unit: z.string().max(64).optional().default(''),
+    updated_by_id: z.uuid().nullable()
+});
+
+/**
+ * Page[KbGlossaryTermInfo]
+ */
+export const zPageKbGlossaryTermInfo = z.object({
+    items: z.array(zKbGlossaryTermInfo),
+    total: z.int()
+});
+
+/**
+ * ReviewDocument
+ */
+export const zReviewDocument = z.object({
+    change_reason: z.string().max(256).optional().default(''),
+    review_status: zReviewStatus
 });
 
 export const zServiceKeyScope = z.enum([
@@ -418,6 +606,30 @@ export const zPatchUserKbRole = z.object({
 });
 
 /**
+ * UpdateKbChunk
+ */
+export const zUpdateKbChunk = z.object({
+    change_reason: z.string().max(256).optional().default(''),
+    content: z.string().nullish(),
+    latex_content: z.string().nullish(),
+    section_path: z.string().max(512).nullish(),
+    structured_data: z.record(z.string(), z.unknown()).nullish()
+});
+
+/**
+ * UpdateKbGlossaryTerm
+ */
+export const zUpdateKbGlossaryTerm = z.object({
+    aliases: z.array(z.string().min(1).max(128)).nullish(),
+    canonical_name: z.string().min(1).max(128).nullish(),
+    category: z.string().min(1).max(32).nullish(),
+    change_reason: z.string().max(256).optional().default(''),
+    description: z.string().nullish(),
+    review_status: zReviewStatus.nullish(),
+    unit: z.string().max(64).nullish()
+});
+
+/**
  * UpdateKbSource
  */
 export const zUpdateKbSource = z.object({
@@ -484,6 +696,98 @@ export const zValidationError = z.object({
  */
 export const zHttpValidationError = z.object({
     detail: z.array(zValidationError).optional()
+});
+
+export const zVertex = z.enum([
+    'Metric',
+    'Algorithm',
+    'Device',
+    'Literature'
+]);
+
+/**
+ * CreateKbTriple
+ */
+export const zCreateKbTriple = z.object({
+    bbox: z.tuple([
+        z.number(),
+        z.number(),
+        z.number(),
+        z.number()
+    ]).nullish(),
+    chunk_id: z.uuid().nullish(),
+    condition: z.string().max(256).optional().default(''),
+    confidence: z.number().gte(0).lte(1).optional().default(1),
+    document_id: z.uuid(),
+    metric_unit: z.string().max(64).nullish(),
+    metric_value: z.string().min(1).max(128).nullish(),
+    object_name: z.string().min(1).max(256),
+    object_type: zVertex,
+    page_no: z.int().gte(1).optional().default(1),
+    predicate: zEdge,
+    subject_name: z.string().min(1).max(256),
+    subject_type: zVertex
+});
+
+/**
+ * KbTripleInfo
+ */
+export const zKbTripleInfo = z.object({
+    age_edge_id: z.string().nullable(),
+    bbox: z.tuple([
+        z.number(),
+        z.number(),
+        z.number(),
+        z.number()
+    ]).nullish(),
+    chunk_id: z.uuid().nullish(),
+    condition: z.string().max(256).optional().default(''),
+    confidence: z.number().gte(0).lte(1).optional().default(1),
+    document_id: z.uuid(),
+    id: z.uuid(),
+    metric_unit: z.string().max(64).nullish(),
+    metric_value: z.string().min(1).max(128).nullish(),
+    object_name: z.string().min(1).max(256),
+    object_type: zVertex,
+    page_no: z.int().gte(1).optional().default(1),
+    predicate: zEdge,
+    review_status: zReviewStatus,
+    reviewed_by_id: z.uuid().nullable(),
+    subject_name: z.string().min(1).max(256),
+    subject_type: zVertex,
+    version: z.int()
+});
+
+/**
+ * Page[KbTripleInfo]
+ */
+export const zPageKbTripleInfo = z.object({
+    items: z.array(zKbTripleInfo),
+    total: z.int()
+});
+
+/**
+ * ReviewTriple
+ */
+export const zReviewTriple = z.object({
+    bbox: z.tuple([
+        z.number(),
+        z.number(),
+        z.number(),
+        z.number()
+    ]).nullish(),
+    change_reason: z.string().max(256).optional().default(''),
+    condition: z.string().max(256).nullish(),
+    confidence: z.number().gte(0).lte(1).nullish(),
+    metric_unit: z.string().max(64).nullish(),
+    metric_value: z.string().min(1).max(128).nullish(),
+    object_name: z.string().min(1).max(256).nullish(),
+    object_type: zVertex.nullish(),
+    page_no: z.int().gte(1).nullish(),
+    predicate: zEdge.nullish(),
+    review_status: zReviewStatus.nullish(),
+    subject_name: z.string().min(1).max(256).nullish(),
+    subject_type: zVertex.nullish()
 });
 
 /**
@@ -715,6 +1019,49 @@ export const zRegisterByInviteResponse = zTokenResponseKbRole;
  */
 export const zGetHealthResponse = zHealthResponse;
 
+export const zUpdateKbChunkBody = zUpdateKbChunk;
+
+export const zUpdateKbChunkPath = z.object({
+    chunk_id: z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zUpdateKbChunkResponse = zKbDocumentChunkInfo;
+
+export const zGetKbChunkFigureUrlPath = z.object({
+    chunk_id: z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zGetKbChunkFigureUrlResponse = zPresignedUrl;
+
+export const zListKbConflictsQuery = z.object({
+    resolution_status: z.string().nullish(),
+    metric_key: z.string().nullish(),
+    page: z.int().gte(1).optional().default(1),
+    page_size: z.int().gte(1).lte(200).optional().default(50)
+});
+
+/**
+ * Successful Response
+ */
+export const zListKbConflictsResponse = zPageKbConflictInfo;
+
+export const zResolveKbConflictBody = zResolveKbConflict;
+
+export const zResolveKbConflictPath = z.object({
+    conflict_id: z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zResolveKbConflictResponse = zKbConflictInfo;
+
 export const zListKbCrawlRunsQuery = z.object({
     source_id: z.uuid().nullish(),
     status: z.string().nullish(),
@@ -757,6 +1104,31 @@ export const zUploadKbDocumentsBody = zBodyUploadKbDocuments;
  */
 export const zUploadKbDocumentsResponse = zBatchUploadResponse;
 
+export const zGetKbDocumentDetailPath = z.object({
+    doc_id: z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zGetKbDocumentDetailResponse = zKbDocumentDetail;
+
+export const zListKbDocumentChunksPath = z.object({
+    doc_id: z.uuid()
+});
+
+export const zListKbDocumentChunksQuery = z.object({
+    content_type: z.string().nullish(),
+    page_no: z.int().nullish(),
+    page: z.int().gte(1).optional().default(1),
+    page_size: z.int().gte(1).lte(200).optional().default(50)
+});
+
+/**
+ * Successful Response
+ */
+export const zListKbDocumentChunksResponse = zPageKbDocumentChunkInfo;
+
 export const zGetKbDocumentDownloadUrlPath = z.object({
     doc_id: z.uuid()
 });
@@ -765,6 +1137,65 @@ export const zGetKbDocumentDownloadUrlPath = z.object({
  * Successful Response
  */
 export const zGetKbDocumentDownloadUrlResponse = zPresignedUrl;
+
+export const zTriggerKbDocumentParsePath = z.object({
+    doc_id: z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zTriggerKbDocumentParseResponse = zParseDispatchResponse;
+
+export const zReviewKbDocumentBody = zReviewDocument;
+
+export const zReviewKbDocumentPath = z.object({
+    doc_id: z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zReviewKbDocumentResponse = zKbDocumentInfo;
+
+export const zListKbGlossaryTermsQuery = z.object({
+    category: z.string().nullish(),
+    q: z.string().nullish(),
+    page: z.int().gte(1).optional().default(1),
+    page_size: z.int().gte(1).lte(200).optional().default(50)
+});
+
+/**
+ * Successful Response
+ */
+export const zListKbGlossaryTermsResponse = zPageKbGlossaryTermInfo;
+
+export const zCreateKbGlossaryTermBody = zCreateKbGlossaryTerm;
+
+/**
+ * Successful Response
+ */
+export const zCreateKbGlossaryTermResponse = zKbGlossaryTermInfo;
+
+export const zDeleteKbGlossaryTermPath = z.object({
+    term_id: z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zDeleteKbGlossaryTermResponse = z.void();
+
+export const zUpdateKbGlossaryTermBody = zUpdateKbGlossaryTerm;
+
+export const zUpdateKbGlossaryTermPath = z.object({
+    term_id: z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zUpdateKbGlossaryTermResponse = zKbGlossaryTermInfo;
 
 export const zListKbSourcesQuery = z.object({
     page: z.int().gte(1).optional().default(1),
@@ -811,3 +1242,47 @@ export const zTriggerKbSourceCrawlPath = z.object({
  * Successful Response
  */
 export const zTriggerKbSourceCrawlResponse = zKbCrawlRunInfo;
+
+export const zListKbTriplesQuery = z.object({
+    document_id: z.uuid().nullish(),
+    review_status: z.string().nullish(),
+    predicate: z.string().nullish(),
+    q: z.string().nullish(),
+    page: z.int().gte(1).optional().default(1),
+    page_size: z.int().gte(1).lte(200).optional().default(50)
+});
+
+/**
+ * Successful Response
+ */
+export const zListKbTriplesResponse = zPageKbTripleInfo;
+
+export const zCreateKbTripleBody = zCreateKbTriple;
+
+/**
+ * Successful Response
+ */
+export const zCreateKbTripleResponse = zKbTripleInfo;
+
+export const zReviewKbTripleBody = zReviewTriple;
+
+export const zReviewKbTriplePath = z.object({
+    triple_id: z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zReviewKbTripleResponse = zKbTripleInfo;
+
+export const zListKbKnowledgeVersionsQuery = z.object({
+    entity_type: z.string().nullish(),
+    entity_id: z.uuid().nullish(),
+    page: z.int().gte(1).optional().default(1),
+    page_size: z.int().gte(1).lte(200).optional().default(50)
+});
+
+/**
+ * Successful Response
+ */
+export const zListKbKnowledgeVersionsResponse = zPageKbKnowledgeVersionInfo;

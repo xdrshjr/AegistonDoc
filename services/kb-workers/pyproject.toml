@@ -7,6 +7,7 @@ dependencies = [
     "httpx",
     "celery[redis]>=5.7.0",
     "shared-py",
+    "pypdf[image]>=5",
 ]
 
 [tool.uv.sources]

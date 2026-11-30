@@ -108,8 +108,11 @@ class KbDocumentInfo(Schema):
     sha256: str
     parse_status: str
     review_status: str
+    page_count: int
+    version: int
     provenance: dict[str, Any]
     created_at: datetime
+    updated_at: datetime
 
 
 class BatchUploadResponse(Counts):

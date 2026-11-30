@@ -5,10 +5,14 @@ from pathlib import Path
 from uuid import uuid4
 
 import asyncpg
+import httpx
 import pytest
 from alembic import command
 from alembic.config import Config
-from shared_py.config import get_kb_settings
+from kb_server.main import create_app
+from shared_py.auth.security import access_token
+from shared_py.config import KbSettings, get_kb_settings
+from shared_py.db.models import User
 from sqlalchemy.engine import make_url
 
 
@@ -72,3 +76,50 @@ def migration_rows(kb_database):
         return [r[0] for r in asyncio.run(admin_sql(kb_database[1], sql))]
 
     return rows
+
+
+class Dispatcher:
+    def __init__(self):
+        self.ids = []
+
+    async def enqueue_crawl(self, run_id):
+        self.ids.append(run_id)
+        return str(uuid4())
+
+    async def enqueue_parse(self, document_id):
+        self.ids.append(document_id)
+        return str(uuid4())
+
+
+@pytest.fixture
+async def service(kb_database, tmp_path):
+    settings = KbSettings(
+        kb_database_url=kb_database[2],
+        local_storage_dir=tmp_path / ".storage",
+        log_dir=tmp_path,
+        phoenix_enabled=False,
+        bootstrap_admin_username="",
+        bootstrap_admin_password="",
+    )
+    app = create_app(settings)
+    async with app.router.lifespan_context(app):
+        app.state.task_dispatcher = Dispatcher()
+        roles = {}
+        async with app.state.db.session_factory.begin() as session:
+            for role in ("kb_admin", "kb_editor", "kb_viewer"):
+                user = User(
+                    username=uuid4().hex,
+                    display_name=role,
+                    sys_role=role,
+                    password_hash="unused",
+                    must_change_password=False,
+                )
+                session.add(user)
+                await session.flush()
+                roles[role] = {
+                    "Authorization": "Bearer " + access_token(settings, user)
+                }
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://kb"
+        ) as client:
+            yield app, client, roles

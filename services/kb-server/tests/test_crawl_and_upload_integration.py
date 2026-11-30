@@ -7,59 +7,12 @@ from uuid import UUID, uuid4
 import httpx
 import pytest
 from kb_server.ingestion import IngestCandidate, ingest_candidates
-from kb_server.main import create_app
 from kb_server.models import KbCrawlRun, KbDocument
 from kb_workers.collectors import CrawlRateLimiter
 from kb_workers.tasks import dispatch_due_sources_async, execute_crawl_run
-from shared_py.auth.security import access_token
-from shared_py.config import KbSettings
-from shared_py.db.models import User
 from sqlalchemy import select
 
 BASE = "/api/v1/kb"
-
-
-class Dispatcher:
-    def __init__(self):
-        self.ids = []
-
-    async def enqueue_crawl(self, run_id):
-        self.ids.append(run_id)
-        return str(uuid4())
-
-
-@pytest.fixture
-async def service(kb_database, tmp_path):
-    settings = KbSettings(
-        kb_database_url=kb_database[2],
-        local_storage_dir=tmp_path / ".storage",
-        log_dir=tmp_path,
-        phoenix_enabled=False,
-        bootstrap_admin_username="",
-        bootstrap_admin_password="",
-    )
-    app = create_app(settings)
-    async with app.router.lifespan_context(app):
-        app.state.task_dispatcher = Dispatcher()
-        roles = {}
-        async with app.state.db.session_factory.begin() as session:
-            for role in ("kb_admin", "kb_editor", "kb_viewer"):
-                user = User(
-                    username=uuid4().hex,
-                    display_name=role,
-                    sys_role=role,
-                    password_hash="unused",
-                    must_change_password=False,
-                )
-                session.add(user)
-                await session.flush()
-                roles[role] = {
-                    "Authorization": "Bearer " + access_token(settings, user)
-                }
-        async with httpx.AsyncClient(
-            transport=httpx.ASGITransport(app=app), base_url="http://kb"
-        ) as client:
-            yield app, client, roles
 
 
 async def test_concurrent_ingest_and_savepoint_recovery(service):

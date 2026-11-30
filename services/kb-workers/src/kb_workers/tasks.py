@@ -16,6 +16,7 @@ from sqlalchemy import select
 
 from .celery_app import celery_app
 from .collectors import CollectorConfig, CrawlRateLimiter, get_collector
+from .parse_pipeline import execute_parse_document
 
 
 def _summary(run):
@@ -193,3 +194,12 @@ def run_source_crawl(self, run_id):
 @celery_app.task(name="kb_workers.crawl.dispatch_due_sources")
 def dispatch_due_sources():
     return asyncio.run(dispatch_due_sources_async(settings=get_kb_settings()))
+
+
+@celery_app.task(name="kb_workers.parse.run_document", reject_on_worker_lost=True)
+def run_document_parse(document_id):
+    return asyncio.run(
+        execute_parse_document(
+            UUID(document_id), settings=get_kb_settings(), pending_only=True
+        )
+    )

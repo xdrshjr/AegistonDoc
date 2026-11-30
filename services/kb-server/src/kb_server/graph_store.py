@@ -5,8 +5,10 @@ import re
 from collections.abc import Sequence
 from typing import Any
 
-from sqlalchemy import text
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from .models import KbTriple
 
 KB_GRAPH_NAME = "kb_kg"
 VERTEX_LABELS = ("Metric", "Algorithm", "Device", "Literature")
@@ -18,6 +20,11 @@ _AGTYPE_TOKEN = re.compile(r'"(?:\\.|[^"\\])*"|::(?:vertex|edge|path|numeric)\b'
 
 async def ensure_age_search_path(session: AsyncSession) -> None:
     await session.execute(text('SET LOCAL search_path = ag_catalog, "$user", public'))
+
+
+async def lock_graph_writes(session: AsyncSession) -> None:
+    # AGE MERGE alone cannot enforce uniqueness between concurrent writers.
+    await session.execute(text("SELECT pg_advisory_xact_lock(hashtext('kb_kg.merge'))"))
 
 
 def parse_agtype(raw: Any) -> Any:
@@ -54,8 +61,7 @@ async def upsert_triple_in_graph(
         raise ValueError("Unknown vertex label")
     if predicate not in EDGE_LABELS:
         raise ValueError("Unknown edge label")
-    # AGE MERGE alone cannot enforce uniqueness between concurrent writers.
-    await session.execute(text("SELECT pg_advisory_xact_lock(hashtext('kb_kg.merge'))"))
+    await lock_graph_writes(session)
     result = await _query(
         session,
         f"MERGE (s:{subject_type} {{name: {_literal(subject_name)}}}) "
@@ -63,6 +69,19 @@ async def upsert_triple_in_graph(
         f"MERGE (s)-[r:{predicate}]->(o) RETURN id(r)",
     )
     return str(parse_agtype(result.scalar_one()))
+
+
+async def remove_unused_edges(session: AsyncSession, edge_ids) -> None:
+    if not edge_ids:
+        return
+    await lock_graph_writes(session)
+    live = await session.scalars(
+        select(KbTriple.age_edge_id).where(KbTriple.age_edge_id.in_(edge_ids))
+    )
+    unused = set(edge_ids).difference(live)
+    if unused:
+        ids = ", ".join(str(int(value)) for value in unused)
+        await _query(session, f"MATCH ()-[r]->() WHERE id(r) IN [{ids}] DELETE r")
 
 
 async def query_neighbors(

@@ -123,6 +123,10 @@ class KbDocument(KbBase):
 
 
 class KbDocumentChunk(KbBase):
+    @property
+    def has_embedding(self) -> bool:
+        return self.embedding is not None
+
     __tablename__ = "kb_document_chunks"
     __table_args__ = (
         UniqueConstraint("document_id", "chunk_index"),
@@ -241,7 +245,7 @@ class KbConflict(KbBase):
     __tablename__ = "kb_conflicts"
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
-    metric_key: Mapped[str] = mapped_column(String(256), index=True)
+    metric_key: Mapped[str] = mapped_column(Text, index=True)
     subject_name: Mapped[str] = mapped_column(String(256))
     predicate: Mapped[str] = mapped_column(String(64))
     triple_a_id: Mapped[UUID] = mapped_column(
