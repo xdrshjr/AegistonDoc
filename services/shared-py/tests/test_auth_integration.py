@@ -1,4 +1,5 @@
 import asyncio
+import json
 from uuid import uuid4
 
 import httpx
@@ -6,6 +7,7 @@ import pytest
 from collab_server.main import create_app as collab_app
 from fastapi.testclient import TestClient
 from kb_server.main import create_app as kb_app
+from kb_server.models import KB_EMBEDDING_DIM
 from shared_py.config import CollabSettings, KbSettings
 from shared_py.db.models import AiModelSlot
 from sqlalchemy import select
@@ -285,8 +287,17 @@ def test_model_slot_administration(service, monkeypatch):
         "base_url": "http://model.test/v1",
         "model_name": "model-one",
         "max_concurrency": 2,
-        "extra_config": {} if collab else {"locked": True, "dimensions": 2},
+        "extra_config": {} if collab else {"locked": True},
     }
+    if not collab:
+        invalid = api.call(
+            "PUT",
+            path,
+            422,
+            headers=admin,
+            json={**config, "extra_config": {"dimensions": 4}},
+        )
+        assert invalid.json()["detail"] == "Embedding dimensions must be 1024"
     view = api.call(
         "PUT", path, headers=admin, json={**config, "api_key": "mock-secret"}
     ).json()
@@ -295,6 +306,8 @@ def test_model_slot_administration(service, monkeypatch):
         and "api_key" not in view
         and "api_key_encrypted" not in view
     )
+    if not collab:
+        assert view["extra_config"]["dimensions"] == KB_EMBEDDING_DIM
     portal = api.client.portal
     hub = api.client.app.state.model_hub
 
@@ -317,12 +330,20 @@ def test_model_slot_administration(service, monkeypatch):
         "PUT",
         path,
         headers=admin,
-        json={**config, "timeout_seconds": 35, "api_key": None},
+        json={
+            **config,
+            "base_url": config["base_url"] + "/",
+            "timeout_seconds": 35,
+            "api_key": None,
+            "extra_config": {},
+        },
     )
     assert not portal.call(hub.redis.exists, hub.cache_key(key))
     updated = portal.call(hub.slot, key)
     assert updated.timeout_seconds == 35 and updated.api_key_encrypted == encrypted
     assert hub.endpoint(updated)[1] == "mock-secret"
+    if not collab:
+        assert updated.extra_config["locked"] is True
 
     other = api.user(admin, "auditor" if collab else "kb_editor")
     initial = other["initial_password"]
@@ -340,14 +361,26 @@ def test_model_slot_administration(service, monkeypatch):
     else:
         for changes in (
             {"model_name": "other"},
-            {"extra_config": {"dimensions": 4}},
+            {"provider": "dashscope"},
+            {"base_url": "http://other.test/v1"},
+            {"extra_config": {"send_dimensions": False}},
+            {"model_name": "other", "extra_config": {"locked": False}},
             {"slot_type": "chat"},
         ):
-            api.call("PUT", path, 409, headers=admin, json={**config, **changes})
+            response = api.call(
+                "PUT", path, 409, headers=admin, json={**config, **changes}
+            )
+            assert response.json()["detail"] == (
+                "Unlock the embedding slot before changing its vector space"
+            )
         api.call("DELETE", path, 409, headers=admin)
 
     active = peak = 0
     fail_once = True
+    embedding_inputs = []
+    vector = [1.0] + [0.0] * (KB_EMBEDDING_DIM - 1)
+    probe_vectors = None
+    probe_status = None
 
     async def respond(request):
         nonlocal active, peak, fail_once
@@ -358,8 +391,18 @@ def test_model_slot_administration(service, monkeypatch):
             if fail_once:
                 fail_once = False
                 return httpx.Response(503, json={"error": {"message": "mock failure"}})
-            result = (
-                {
+            if probe_status is not None:
+                return httpx.Response(
+                    probe_status,
+                    json={
+                        "error": {
+                            "message": "Provider rejected the request for mock-secret"
+                            + "!" * 256
+                        }
+                    },
+                )
+            if collab:
+                result = {
                     "choices": [
                         {
                             "index": 0,
@@ -368,19 +411,33 @@ def test_model_slot_administration(service, monkeypatch):
                         }
                     ]
                 }
-                if collab
-                else {"data": [{"index": 0, "embedding": [1.0, 0.0]}]}
-            )
+            else:
+                inputs = json.loads(request.content)["input"]
+                embedding_inputs.append(inputs)
+                vectors = (
+                    probe_vectors
+                    if probe_vectors is not None
+                    else [vector] * len(inputs)
+                )
+                result = {
+                    "data": [
+                        {"index": i, "embedding": item}
+                        for i, item in enumerate(vectors)
+                    ]
+                }
             return httpx.Response(
                 200,
-                json={
-                    **result,
-                    "usage": {
-                        "prompt_tokens": 5,
-                        "completion_tokens": 1,
-                        "total_tokens": 6,
-                    },
-                },
+                headers={"content-type": "application/json"},
+                content=json.dumps(
+                    {
+                        **result,
+                        "usage": {
+                            "prompt_tokens": 5,
+                            "completion_tokens": 1,
+                            "total_tokens": 6,
+                        },
+                    }
+                ),
             )
         finally:
             active -= 1
@@ -409,7 +466,9 @@ def test_model_slot_administration(service, monkeypatch):
         "POST", base + "/test", headers=admin, json={"slot_key": key}
     ).json()
     assert probe["ok"] and probe["model_name"] == config["model_name"]
-    portal.call(upstream.aclose)
+    if not collab:
+        assert probe["detail"] == "OK · 1024d · batch<=10"
+        assert embedding_inputs[-1] == ["ping", "pong"]
     logs = api.call(
         "GET", "admin/audit-logs", headers=admin, params={"action": "model.invoke"}
     ).json()
@@ -423,7 +482,53 @@ def test_model_slot_administration(service, monkeypatch):
     ] == [5, 1, 6]
     assert details["latency_ms"] > 0 and details["provider"] == "vllm"
     if not collab:
-        config["extra_config"] = {"dimensions": 2, "locked": False}
+        for vectors, reason in (
+            ([vector[:2]], "Unexpected embedding count"),
+            (
+                [vector, vector[:2]],
+                "Embedding dimension mismatch: expected 1024, got 2",
+            ),
+            (
+                [vector, [0.0] * KB_EMBEDDING_DIM],
+                "Embedding vector must be finite and nonzero",
+            ),
+            (
+                [vector, [float("nan"), *vector[1:]]],
+                "Embedding vector must be finite and nonzero",
+            ),
+        ):
+            probe_vectors = vectors
+            probe = api.call(
+                "POST", base + "/test", headers=admin, json={"slot_key": key}
+            ).json()
+            assert not probe["ok"] and probe["detail"] == reason
+
+        probe_vectors = None
+        for probe_status in (400, 401):
+            probe = api.call(
+                "POST", base + "/test", headers=admin, json={"slot_key": key}
+            ).json()
+            assert not probe["ok"]
+            assert probe["detail"].startswith(
+                f"HTTP {probe_status} · Provider rejected the request for [redacted]"
+            )
+            assert "mock-secret" not in probe["detail"] and len(probe["detail"]) <= 256
+        probe_status = None
+
+        api.call(
+            "PUT",
+            path,
+            headers=admin,
+            json={**config, "extra_config": {"batch_size": 1}},
+        )
+        probe = api.call(
+            "POST", base + "/test", headers=admin, json={"slot_key": key}
+        ).json()
+        assert probe["ok"] and probe["detail"] == "OK · 1024d · batch<=1"
+        assert embedding_inputs[-2:] == [["ping"], ["pong"]]
+
+        config["extra_config"] = {"locked": False}
+    portal.call(upstream.aclose)
     assert not api.call(
         "PUT", path, headers=admin, json={**config, "api_key": ""}
     ).json()["has_api_key"]

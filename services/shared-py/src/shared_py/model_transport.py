@@ -3,8 +3,9 @@
 import asyncio
 import json
 import re
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 from time import monotonic
+from typing import Protocol
 from uuid import uuid4
 
 import httpx
@@ -31,23 +32,42 @@ _CREDENTIAL = re.compile(
         [^\s"'&,;<>{}]+
     """
 )
+ERROR_SUMMARY_EXTENSION = "model_slot.error_summary"
 
 
-def _error_summary(response: httpx.Response) -> str:
+class _ErrorRequest(Protocol):
+    @property
+    def url(self) -> object: ...
+
+    @property
+    def headers(self) -> Mapping[str, str]: ...
+
+
+def redact_error_message(message: str, request: _ErrorRequest | None = None) -> str:
+    if request is not None:
+        message = message.replace(str(request.url), "[redacted]")
+        scheme, _, credential = request.headers.get("Authorization", "").partition(" ")
+        if scheme.lower() == "bearer" and credential:
+            message = message.replace(credential, "[redacted]")
+    redacted = _CREDENTIAL.sub("[redacted]", message)
+    printable = "".join(char if char.isprintable() else " " for char in redacted)
+    return " ".join(printable.split())[:256]
+
+
+def upstream_error_summary(body: str, request: _ErrorRequest) -> str:
     try:
-        payload = response.json()
+        payload = json.loads(body)
     except (ValueError, RecursionError):
-        message = response.text
+        message = body
     else:
         error = payload.get("error") if isinstance(payload, dict) else None
-        error = error if isinstance(error, dict) else {}
         fields = (
             (
-                error.get("message"),
+                error.get("message") if isinstance(error, dict) else error,
                 payload.get("message"),
                 payload.get("detail"),
                 payload.get("code"),
-                error.get("code"),
+                error.get("code") if isinstance(error, dict) else None,
             )
             if isinstance(payload, dict)
             else ()
@@ -60,9 +80,7 @@ def _error_summary(response: httpx.Response) -> str:
             ),
             "",
         )
-    redacted = _CREDENTIAL.sub("[redacted]", message)
-    printable = "".join(char if char.isprintable() else " " for char in redacted)
-    return " ".join(printable.split())[:256] or f"HTTP {response.status_code}"
+    return redact_error_message(message, request)
 
 
 class MeteredStream(httpx.AsyncByteStream):
@@ -189,7 +207,12 @@ class SlotTransport(httpx.AsyncBaseTransport):
                     ):
                         usage = payload["usage"]
                 else:
-                    error_summary = _error_summary(response)
+                    error_summary = (
+                        upstream_error_summary(response.text, request)
+                        or f"HTTP {status}"
+                    )
+                    # The SDK strips Authorization from the request on status errors.
+                    response.extensions[ERROR_SUMMARY_EXTENSION] = error_summary
                 return httpx.Response(
                     status,
                     headers=headers,
