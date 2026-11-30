@@ -1,7 +1,12 @@
 import base64
+from hashlib import sha256
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
 from uuid import UUID, uuid4
 
+import httpx2
 import pytest
+from fastapi import HTTPException
 from kb_server.graph_store import query_neighbors
 from kb_server.models import (
     KbConflict,
@@ -12,8 +17,15 @@ from kb_server.models import (
 )
 from kb_workers.extractor import TripleExtractionResult
 from kb_workers.parse_pipeline import execute_parse_document
-from kb_workers.parser import ChartSummaryDTO, MinerUAdapter
-from shared_py.db.models import AuditLog
+from kb_workers.parser import (
+    ChartSummaryDTO,
+    MinerUAdapter,
+    ParsedChunk,
+    ParsedDocument,
+)
+from openai import BadRequestError
+from shared_py.db.models import AuditLog, SystemErrorLog
+from shared_py.model_transport import ERROR_SUMMARY_EXTENSION
 from sqlalchemy import func, select
 
 BASE = "/api/v1/kb"
@@ -30,13 +42,17 @@ BANDWIDTH_TRIPLE = {
 
 
 class OfflineHub:
-    def __init__(self, dimensions=1024):
+    def __init__(self, dimensions=1024, *, model="text-embedding-v4"):
         self.dimensions = dimensions
+        self.model = model
         self.schema = None
         self.vision_calls = 0
+        self.embedding_calls = 0
+        self.chat_slots = []
 
     async def get_chat_model(self, slot):
         assert slot in {"vision_vl", "kg_extract"}
+        self.chat_slots.append(slot)
         return self
 
     def with_structured_output(self, schema):
@@ -77,9 +93,10 @@ class OfflineHub:
             }
         )
 
-    async def get_embeddings(self, slot):
+    async def resolve_embeddings(self, slot):
         assert slot == "embedding"
-        return self
+        self.embedding_calls += 1
+        return self, SimpleNamespace(model_name=self.model)
 
     async def aembed_documents(self, texts):
         return [
@@ -194,6 +211,7 @@ async def test_parse_and_review(service):
     assert (await parse(first, parsed_paper()))["status"] == "parsed"
     assert (await parse(second))["status"] == "parsed"
     assert hub.vision_calls == 1
+    assert hub.embedding_calls == 2
 
     async with sessions() as session:
         rows = (
@@ -244,7 +262,7 @@ async def test_parse_and_review(service):
     ]
     assert all(
         chunk["has_embedding"]
-        and chunk["embedding_model"] == "bge-m3"
+        and chunk["embedding_model"] == "text-embedding-v4"
         and "embedding" not in chunk
         for chunk in chunks
     )
@@ -416,14 +434,53 @@ async def test_parse_and_review(service):
         assert (
             row.parse_status == "failed"
             and row.provenance["parse_error"] == "ValueError"
+            and row.provenance["parse_error_message"]
+            == "Embedding dimension mismatch: expected 1024, got 768"
+        )
+        error_log = (
+            await session.scalars(
+                select(SystemErrorLog).where(
+                    SystemErrorLog.service == "kb-workers",
+                    SystemErrorLog.context["document_id"].astext == str(first),
+                )
+            )
+        ).one()
+        assert error_log.logger_name == "kb_workers.parse_pipeline"
+        assert error_log.message == "Document parse failed"
+        assert error_log.context["error_type"] == "ValueError"
+        assert error_log.stack_trace and "ValueError: Embedding dimension mismatch" in (
+            error_log.stack_trace
         )
         assert (
             await session.get_one(KbDocumentChunk, UUID(formula["id"]))
         ).latex_content == "SNR=10x"
         assert await session.get(KbConflict, conflict.id) is not None
 
+    message = (
+        "Embedding model mismatch with existing indexed chunks; rebuild vectors first"
+    )
+    with pytest.raises(ValueError, match=message):
+        await parse(first, parsed_paper(), OfflineHub(model="other-embedding-model"))
+    async with sessions() as session:
+        row = await session.get_one(KbDocument, first)
+        assert row.parse_status == "failed"
+        assert row.provenance["parse_error_message"] == message
+        assert (
+            await session.get_one(KbDocumentChunk, UUID(formula["id"]))
+        ).latex_content == "SNR=10x"
+        assert set(
+            await session.scalars(
+                select(KbDocumentChunk.embedding_model).where(
+                    KbDocumentChunk.document_id == second
+                )
+            )
+        ) == {"text-embedding-v4"}
+
     assert (await parse(first, parsed_paper()))["status"] == "parsed"
     async with sessions() as session:
+        row = await session.get_one(KbDocument, first)
+        assert "parse_error" not in row.provenance
+        assert "parse_error_message" not in row.provenance
         versions = (
             await session.scalars(
                 select(KbKnowledgeVersion)
@@ -441,3 +498,115 @@ async def test_parse_and_review(service):
         assert await session.scalar(select(func.count()).select_from(KbConflict)) == 1
         paths = await query_neighbors(session, ["AD9361"], max_hops=1)
         assert all(path[1]["label"] != "MEASURES" for path in paths)
+
+
+@pytest.mark.parametrize(
+    "status, detail",
+    [(404, "Model slot is not configured"), (409, "Model slot is disabled")],
+)
+async def test_embedding_preflight_fails_before_chat_calls(
+    service, monkeypatch, status, detail
+):
+    app, _, _ = service
+    sessions = app.state.db.session_factory
+    async with sessions.begin() as session:
+        doc = KbDocument(
+            title="Preflight test",
+            doc_type="paper",
+            sha256=sha256(uuid4().bytes).hexdigest(),
+        )
+        session.add(doc)
+        await session.flush()
+    hub = OfflineHub()
+    resolve = AsyncMock(side_effect=HTTPException(status, detail))
+    monkeypatch.setattr(hub, "resolve_embeddings", resolve)
+    with pytest.raises(HTTPException) as exc:
+        await execute_parse_document(
+            doc.id,
+            settings=app.state.settings,
+            storage=app.state.storage,
+            model_hub=hub,
+            parsed=parsed_paper(),
+        )
+    assert exc.value.status_code == status
+    resolve.assert_awaited_once_with("embedding")
+    assert not hub.chat_slots
+    async with sessions() as session:
+        row = await session.get_one(KbDocument, doc.id)
+        assert row.parse_status == "failed"
+        assert row.provenance["parse_error"] == "HTTPException"
+        assert row.provenance["parse_error_message"] == f"HTTP {status} · {detail}"
+
+
+async def test_parse_redacts_provider_error_and_persists_empty_chunk(
+    service, monkeypatch
+):
+    app, _, _ = service
+    sessions = app.state.db.session_factory
+    async with sessions.begin() as session:
+        doc = KbDocument(
+            title="Embedding response test",
+            doc_type="paper",
+            sha256=sha256(uuid4().bytes).hexdigest(),
+        )
+        session.add(doc)
+        await session.flush()
+    parsed = ParsedDocument(
+        page_count=1,
+        parser_engine="offline",
+        chunks=[
+            ParsedChunk(content_type="figure", content=" \n"),
+            ParsedChunk(content_type="text", content="A receiver"),
+        ],
+    )
+    hub = OfflineHub()
+    upstream = httpx2.Response(
+        400,
+        request=httpx2.Request("POST", "https://provider.invalid/embeddings"),
+        extensions={
+            ERROR_SUMMARY_EXTENSION: (
+                "batch size is invalid; api_key=provider-secret " + "x" * 500
+            )
+        },
+    )
+    with monkeypatch.context() as patch:
+        patch.setattr(
+            hub,
+            "aembed_documents",
+            AsyncMock(
+                side_effect=BadRequestError(
+                    "Invalid request", response=upstream, body=None
+                )
+            ),
+        )
+        with pytest.raises(BadRequestError):
+            await execute_parse_document(
+                doc.id,
+                settings=app.state.settings,
+                storage=app.state.storage,
+                model_hub=hub,
+                parsed=parsed,
+            )
+    async with sessions() as session:
+        row = await session.get_one(KbDocument, doc.id)
+        assert row.parse_status == "failed"
+        assert row.provenance["parse_error"] == "BadRequestError"
+        summary = row.provenance["parse_error_message"]
+        assert summary.startswith("HTTP 400 · batch size is invalid; [redacted]")
+        assert len(summary) <= 500 and "provider-secret" not in summary
+
+    await execute_parse_document(
+        doc.id,
+        settings=app.state.settings,
+        storage=app.state.storage,
+        model_hub=hub,
+        parsed=parsed,
+    )
+    async with sessions() as session:
+        empty, embedded = await session.scalars(
+            select(KbDocumentChunk)
+            .where(KbDocumentChunk.document_id == doc.id)
+            .order_by(KbDocumentChunk.chunk_index)
+        )
+        assert empty.embedding is None and empty.embedding_model == ""
+        assert embedded.embedding is not None and embedded.embedding_model == hub.model

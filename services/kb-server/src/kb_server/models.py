@@ -158,7 +158,7 @@ class KbDocumentChunk(KbBase):
     bbox: Mapped[list[float] | None] = mapped_column(JSONB)
     figure_oss_key: Mapped[str | None] = mapped_column(String(512))
     embedding: Mapped[Any] = mapped_column(Vector(KB_EMBEDDING_DIM), nullable=True)
-    embedding_model: Mapped[str] = mapped_column(String(128), default="bge-m3")
+    embedding_model: Mapped[str] = mapped_column(String(128), default="")
     version: Mapped[int] = mapped_column(default=1)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()

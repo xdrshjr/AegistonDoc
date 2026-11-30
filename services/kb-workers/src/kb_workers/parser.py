@@ -22,6 +22,10 @@ from pypdf import PdfReader
 
 type BBox = Annotated[list[float], Field(min_length=4, max_length=4)]
 
+MAX_TEXT_CHUNK_CHARS = 3000
+CHUNK_OVERLAP = 200
+_WHITESPACE = re.compile(r"\s+")
+
 
 class ParsedChunk(BaseModel):
     chunk_index: int = 0
@@ -463,12 +467,9 @@ class BuiltinDocumentParser:
         lines = text.count("\n") + 1
 
         def append(kind, body, start, end, **extra):
-            nonlocal section
             body = body.strip()
             if not body and kind == "text":
                 return
-            if kind == "text" and body.startswith("#"):
-                section = body.splitlines()[0].lstrip("# ")
             # Approximate line coordinates for plain text with no layout metadata.
             bbox = [
                 0,
@@ -487,9 +488,40 @@ class BuiltinDocumentParser:
                 )
             )
 
+        def append_text(start, stop):
+            nonlocal section
+            body = text[start:stop].lstrip()
+            if body.startswith("#"):
+                section = body.splitlines()[0].lstrip("# ")
+            while stop - start > MAX_TEXT_CHUNK_CHARS:
+                end = start + MAX_TEXT_CHUNK_CHARS
+                # Prefer natural breaks in the latter half of the window.
+                search_start = start + MAX_TEXT_CHUNK_CHARS // 2
+                paragraph = text.rfind("\n\n", search_start, end)
+                newline = text.rfind("\n", search_start, end)
+                if paragraph >= 0:
+                    end = paragraph + 2
+                elif newline >= 0:
+                    end = newline + 1
+                else:
+                    end = max(
+                        (
+                            m.end()
+                            for m in _WHITESPACE.finditer(text, search_start, end)
+                        ),
+                        default=end,
+                    )
+                append("text", text[start:end], start, end)
+                start = end - CHUNK_OVERLAP
+                if not text[start - 1].isspace():
+                    boundary = _WHITESPACE.search(text, start, end)
+                    if boundary:
+                        start = boundary.end()
+            append("text", text[start:stop], start, stop)
+
         start = 0
         for match in _BLOCK.finditer(text):
-            append("text", text[start : match.start()], start, match.start())
+            append_text(start, match.start())
             span = match.span()
             if match["formula"]:
                 append("formula", match[0], *span, latex_content=match[0])
@@ -506,7 +538,7 @@ class BuiltinDocumentParser:
                     figure_mime_type=mime,
                 )
             start = match.end()
-        append("text", text[start:], start, len(text))
+        append_text(start, len(text))
         return chunks
 
     def parse(self, raw: bytes, mime_type="text/plain"):

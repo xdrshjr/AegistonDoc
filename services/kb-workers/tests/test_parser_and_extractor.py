@@ -1,4 +1,6 @@
 import io
+from itertools import pairwise
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
 
 import pytest
@@ -9,8 +11,11 @@ from kb_workers.extractor import (
     ExtractedTriple,
     embed_chunks,
     extract_triples_for_chunks,
+    resolve_embedding_model,
 )
 from kb_workers.parser import (
+    CHUNK_OVERLAP,
+    MAX_TEXT_CHUNK_CHARS,
     BuiltinDocumentParser,
     DoclingAdapter,
     MinerUAdapter,
@@ -197,6 +202,33 @@ def test_builtin_markdown(formula):
     assert all(c.bbox and len(c.bbox) == 4 for c in parsed.chunks)
 
 
+@pytest.mark.parametrize("separator", ["\n\n", "\n", " "])
+def test_builtin_splits_long_text_at_boundaries(separator):
+    words = [f"word-{i:04d}" for i in range(700)]
+    parsed = BuiltinDocumentParser().parse(separator.join(words).encode())
+    assert parsed.page_count == 1
+    assert len(parsed.chunks) > 1
+    assert all(
+        chunk.content_type == "text" and len(chunk.content) <= MAX_TEXT_CHUNK_CHARS
+        for chunk in parsed.chunks
+    )
+    contents = [chunk.content.split() for chunk in parsed.chunks]
+    assert (
+        list(dict.fromkeys(word for content in contents for word in content)) == words
+    )
+    assert all(left[-1] in right for left, right in pairwise(contents))
+
+
+def test_builtin_splits_long_unbroken_text_without_losing_content():
+    body = "".join(chr(0x4E00 + index) for index in range(7000))
+    parsed = BuiltinDocumentParser().parse(body.encode())
+    first, *rest = [chunk.content for chunk in parsed.chunks]
+    assert rest and all(
+        len(content) <= MAX_TEXT_CHUNK_CHARS for content in [first, *rest]
+    )
+    assert first + "".join(content[CHUNK_OVERLAP:] for content in rest) == body
+
+
 def pdf_fixture():
     writer = PdfWriter()
     page = writer.add_blank_page(width=612, height=792)
@@ -308,16 +340,70 @@ def test_conflict_thresholds(a, ua, b, ub, expected):
     [
         ([[0.0] * 768], "Embedding dimension mismatch: expected 1024, got 768"),
         ([], "Embedding count mismatch: expected 1, got 0"),
+        ([[0.0] * 1024], "Embedding vector must be finite and nonzero"),
+        (
+            [[float("nan")] + [1.0] * 1023],
+            "Embedding vector must be finite and nonzero",
+        ),
+        (
+            [[float("inf")] + [1.0] * 1023],
+            "Embedding vector must be finite and nonzero",
+        ),
     ],
 )
 async def test_embedding_guards(value, expected):
-    model = Mock(
+    model = SimpleNamespace(
         get_embeddings=AsyncMock(
-            return_value=Mock(aembed_documents=AsyncMock(return_value=value))
+            return_value=SimpleNamespace(aembed_documents=AsyncMock(return_value=value))
         )
     )
     with pytest.raises(ValueError, match=expected):
         await embed_chunks([ParsedChunk(content_type="text", content="SNR")], model)
+
+
+@pytest.mark.parametrize("name_field", ["model", "model_name"])
+async def test_embedding_fallback_accepts_non_bge_model(name_field):
+    vector = [1.0] * 1024
+    embeddings = SimpleNamespace(
+        aembed_documents=AsyncMock(return_value=[vector]),
+        **{name_field: "text-embedding-v4"},
+    )
+    hub = SimpleNamespace(get_embeddings=AsyncMock(return_value=embeddings))
+    assert await resolve_embedding_model(hub) == (embeddings, "text-embedding-v4")
+    chunks = [ParsedChunk(content_type="text", content="signal")]
+    assert await embed_chunks(chunks, hub) == [vector]
+
+
+async def test_embedding_preserves_positions_and_reuses_resolved_slot():
+    vectors = [[1.0] * 1024, [2.0] * 1024]
+    embeddings = SimpleNamespace(aembed_documents=AsyncMock(return_value=vectors))
+    hub = SimpleNamespace(
+        resolve_embeddings=AsyncMock(
+            return_value=(embeddings, SimpleNamespace(model_name="text-embedding-v4"))
+        )
+    )
+    resolved = await resolve_embedding_model(hub)
+    assert resolved == (embeddings, "text-embedding-v4")
+    chunks = [
+        ParsedChunk(content_type="text", content=content)
+        for content in ["", "signal", " \t\n", "noise", " "]
+    ]
+    assert await embed_chunks(chunks, hub, embedding_model=resolved) == [
+        None,
+        vectors[0],
+        None,
+        vectors[1],
+        None,
+    ]
+    embeddings.aembed_documents.assert_awaited_once_with(["signal", "noise"])
+    hub.resolve_embeddings.assert_awaited_once_with("embedding")
+
+    embeddings.aembed_documents.reset_mock()
+    hub.resolve_embeddings.reset_mock()
+    assert await embed_chunks(chunks[::2], hub) == [None, None, None]
+    assert await embed_chunks([], hub) == []
+    embeddings.aembed_documents.assert_not_awaited()
+    hub.resolve_embeddings.assert_not_awaited()
 
 
 @pytest.mark.parametrize(

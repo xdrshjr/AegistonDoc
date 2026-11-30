@@ -1,9 +1,9 @@
+import math
+
 from fastapi import HTTPException
 from kb_server.models import KB_EMBEDDING_DIM
 from kb_server.review_schemas import Box, TripleFields
 from pydantic import BaseModel
-
-BGE_M3_MODEL = "bge-m3"
 
 
 class ExtractedTriple(TripleFields):
@@ -56,23 +56,43 @@ async def extract_triples_for_chunks(chunks, model_hub, normalizer):
     return triples
 
 
-async def embed_chunks(chunks, model_hub):
-    if not chunks:
-        return []
-    model = await model_hub.get_embeddings("embedding")
-    vectors = await model.aembed_documents([chunk.content for chunk in chunks])
-    if len(vectors) != len(chunks):
+async def resolve_embedding_model(model_hub):
+    resolve = getattr(model_hub, "resolve_embeddings", None)
+    if resolve is not None:
+        embeddings, slot = await resolve("embedding")
+        return embeddings, slot.model_name
+    embeddings = await model_hub.get_embeddings("embedding")
+    model_name = (
+        getattr(embeddings, "model", None)
+        or getattr(embeddings, "model_name", None)
+        or ""
+    )
+    return embeddings, model_name
+
+
+async def embed_chunks(
+    chunks, model_hub, *, embedding_model=None
+) -> list[list[float] | None]:
+    result: list[list[float] | None] = [None] * len(chunks)
+    non_empty = [index for index, chunk in enumerate(chunks) if chunk.content.strip()]
+    if not non_empty:
+        return result
+    if embedding_model is None:
+        embedding_model = await resolve_embedding_model(model_hub)
+    embeddings, _ = embedding_model
+    vectors = await embeddings.aembed_documents(
+        [chunks[index].content for index in non_empty]
+    )
+    if len(vectors) != len(non_empty):
         raise ValueError(
-            f"Embedding count mismatch: expected {len(chunks)}, got {len(vectors)}"
+            f"Embedding count mismatch: expected {len(non_empty)}, got {len(vectors)}"
         )
-    for vector in vectors:
+    for index, vector in zip(non_empty, vectors, strict=True):
         if len(vector) != KB_EMBEDDING_DIM:
             raise ValueError(
                 f"Embedding dimension mismatch: expected {KB_EMBEDDING_DIM}, got {len(vector)}"
             )
-    name = getattr(model, "model", None)
-    if isinstance(name, str) and name.rsplit("/", 1)[-1].casefold() != BGE_M3_MODEL:
-        raise ValueError(
-            f"Embedding model mismatch: expected {BGE_M3_MODEL}, got {name}"
-        )
-    return vectors
+        if not all(map(math.isfinite, vector)) or not any(vector):
+            raise ValueError("Embedding vector must be finite and nonzero")
+        result[index] = vector
+    return result
