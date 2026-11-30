@@ -5,11 +5,14 @@ import {
   getKbDocumentDetail,
   getKbDocumentDownloadUrl,
   listKbDocuments,
+  reembedKbDocument,
   reviewKbDocument,
   triggerKbDocumentParse,
   type DocType,
 } from "@workspace/api-client/kb"
 import { zDocType, zReviewDocument, zReviewStatus } from "@workspace/api-client/kb/zod"
+import { PermissionGate } from "@workspace/ui/auth"
+import { Alert } from "@workspace/ui/components/alert"
 import { Icons } from "@workspace/ui/components/icons"
 import { Input } from "@workspace/ui/components/input"
 import { ListGroupHeader, MetricStrip, TableCell, TableRow } from "@workspace/ui/components/table"
@@ -34,6 +37,8 @@ function DocumentDetail({ id }: { id: string }) {
   const options = useKbOptions()
   const cache = useQueryClient()
   const action = useAction()
+  const reembed = useAction()
+  const [reembedMessage, setReembedMessage] = useState<string>()
   const [taskId, setTaskId] = useState<string>()
   const [download, setDownload] = useState<string>()
   const [decision, setDecision] = useState<Decision>()
@@ -62,6 +67,33 @@ function DocumentDetail({ id }: { id: string }) {
   const refresh = () => cache.invalidateQueries({ queryKey: ["kb", "documents"] })
   const data = doc.data
   if (!data) return <QueryStatus pending={doc.isPending} error={doc.error} />
+  const parseError = [data.provenance?.parse_error_message, data.provenance?.parse_error].find(
+    (reason): reason is string => typeof reason === "string" && reason.trim().length > 0,
+  )
+
+  function reembedMissingChunks() {
+    void reembed.run(async () => {
+      setReembedMessage(undefined)
+      const {
+        data: { embedded_count, skipped_empty_count },
+      } = await reembedKbDocument(scope)
+      let message = "当前没有缺失向量的切片"
+      if (embedded_count > 0) {
+        message = `已补算 ${embedded_count} 个切片向量`
+      } else if (skipped_empty_count > 0) {
+        message = "当前没有可补算向量的切片"
+      }
+      if (skipped_empty_count > 0) {
+        message += ` · 已跳过 ${skipped_empty_count} 个空切片`
+      }
+      setReembedMessage(message)
+      await Promise.all([
+        cache.invalidateQueries({ queryKey: ["kb", "documents", "chunks", id] }),
+        cache.invalidateQueries({ queryKey: ["kb", "documents", "detail", id] }),
+      ])
+    })
+  }
+
   return (
     <section aria-label="文献详情" className="min-w-0">
       <ListGroupHeader>
@@ -121,6 +153,7 @@ function DocumentDetail({ id }: { id: string }) {
             variant="surface"
             disabled={
               action.busy ||
+              reembed.busy ||
               data.parse_status === "parsing" ||
               (!!taskId && data.parse_status === "pending")
             }
@@ -134,6 +167,11 @@ function DocumentDetail({ id }: { id: string }) {
           >
             触发解析
           </Action>
+          {data.parse_status === "parsed" && data.chunk_count > 0 && (
+            <Action disabled={action.busy || reembed.busy} onClick={reembedMissingChunks}>
+              {reembed.busy ? "补算中…" : "补算缺失向量"}
+            </Action>
+          )}
           <Action disabled={action.busy} onClick={() => setDecision("approved")}>
             审核通过
           </Action>
@@ -146,6 +184,22 @@ function DocumentDetail({ id }: { id: string }) {
           <Icons.Refresh /> 刷新文献
         </Action>
       </div>
+      {data.parse_status === "failed" && (
+        <Alert variant="destructive" className="mx-4 mt-2 break-words">
+          <p>{parseError ?? "解析失败，请查看异常堆栈"}</p>
+          <PermissionGate allowSysRoles={["kb_admin"]}>
+            <Link to="/admin/models" className="w-fit underline">
+              前往模型与异常日志排查
+            </Link>
+          </PermissionGate>
+        </Alert>
+      )}
+      {reembedMessage && (
+        <p role="status" className="px-4 py-2 text-[13px] leading-[20px] text-muted-foreground">
+          {reembedMessage}
+        </p>
+      )}
+      <Feedback error={reembed.error} />
       {taskId && (
         <p role="status" className="px-4 py-2 text-[13px] leading-[20px] text-muted-foreground">
           已派发解析任务 <span className={numeric}>{taskId}</span>

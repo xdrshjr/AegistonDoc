@@ -4,6 +4,7 @@ import {
   getKbChunkFigureUrl,
   listKbDocumentChunks,
   listKbKnowledgeVersions,
+  reembedKbChunk,
   updateKbChunk,
   type KbDocumentChunkInfo,
 } from "@workspace/api-client/kb"
@@ -185,8 +186,16 @@ function VersionHistory({ id, close }: { id: string; close: () => void }) {
 function ChunkRow({ chunk }: { chunk: KbDocumentChunkInfo }) {
   const options = useKbOptions()
   const cache = useQueryClient()
+  const reembed = useAction()
   const [editing, setEditing] = useState(false)
   const [history, setHistory] = useState(false)
+  const embeddingModel = chunk.has_embedding ? chunk.embedding_model : undefined
+  const refresh = () =>
+    Promise.all([
+      cache.invalidateQueries({ queryKey: ["kb", "documents", "chunks", chunk.document_id] }),
+      cache.invalidateQueries({ queryKey: ["kb", "versions", "chunk", chunk.id] }),
+    ])
+
   return (
     <article className="border-b border-[var(--line-subtle)]">
       <ListRow className="flex-wrap">
@@ -196,17 +205,33 @@ function ChunkRow({ chunk }: { chunk: KbDocumentChunkInfo }) {
           <span className="break-words text-muted-foreground">{chunk.section_path || "—"}</span>
         </div>
         <div className="flex flex-wrap items-center gap-1">
-          <Chip dot={chunk.has_embedding ? "emerald" : "muted"} title={chunk.embedding_model}>
+          <Chip dot={chunk.has_embedding ? "emerald" : "muted"} title={embeddingModel || undefined}>
             {chunk.has_embedding ? "向量就绪" : "向量待生成"}
-            {chunk.embedding_model && " · " + chunk.embedding_model}
+            {embeddingModel && " · " + embeddingModel}
           </Chip>
           <Action onClick={() => setHistory(true)}>版本历史</Action>
           <ReviewWrite>
-            <Action onClick={() => setEditing(true)}>校对切片</Action>
+            <Action disabled={reembed.busy} onClick={() => setEditing(true)}>
+              校对切片
+            </Action>
+            {!chunk.has_embedding && chunk.content.trim() !== "" && (
+              <Action
+                disabled={reembed.busy}
+                onClick={() =>
+                  void reembed.run(async () => {
+                    await reembedKbChunk({ ...options, path: { chunk_id: chunk.id } })
+                    await refresh()
+                  })
+                }
+              >
+                {reembed.busy ? "生成中…" : "重新生成向量"}
+              </Action>
+            )}
           </ReviewWrite>
         </div>
       </ListRow>
       <div className="px-4 py-3">
+        <Feedback error={reembed.error} />
         {chunk.content_type === "formula" && (chunk.latex_content || chunk.content) ? (
           <Formula latex={chunk.latex_content || chunk.content} />
         ) : chunk.content_type === "table" ? (
@@ -232,12 +257,7 @@ function ChunkRow({ chunk }: { chunk: KbDocumentChunkInfo }) {
                 change_reason: fieldText(fields, "change_reason").trim(),
               })
               await updateKbChunk({ ...options, path: { chunk_id: chunk.id }, body })
-              await Promise.all([
-                cache.invalidateQueries({
-                  queryKey: ["kb", "documents", "chunks", chunk.document_id],
-                }),
-                cache.invalidateQueries({ queryKey: ["kb", "versions", "chunk", chunk.id] }),
-              ])
+              await refresh()
             }}
           >
             <Field label="切片正文">

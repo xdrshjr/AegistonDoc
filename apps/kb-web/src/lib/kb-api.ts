@@ -28,6 +28,7 @@ const statusStyles = {
   partial: { dot: "amber", ring: "warning" },
   unconfigured: { dot: "amber", ring: "warning" },
   failed: blocked,
+  error: blocked,
   rejected: blocked,
   dismissed: blocked,
 } as const

@@ -459,7 +459,7 @@ it("lets viewers inspect KaTeX, cross-page tables, figures, versions and review 
   fireEvent.click(screen.getAllByRole("button", { name: "版本历史" })[0])
   await screen.findByText("初始抽取")
   click("关闭")
-  absentButtons("触发解析", "审核通过", "驳回", "校对切片")
+  absentButtons("触发解析", "审核通过", "驳回", "校对切片", "补算缺失向量")
 
   tab("三元组审核")
   await screen.findByText("ACHIEVES")
@@ -472,6 +472,128 @@ it("lets viewers inspect KaTeX, cross-page tables, figures, versions and review 
   absentButtons("裁决", "裁决冲突")
   expect(calls.every((call) => call.method === "get")).toBe(true)
 })
+
+it.each(["kb_admin", "kb_editor", "kb_viewer"] as const)(
+  "shows the redacted parse error with an admin-only diagnostic link for %s",
+  async (role) => {
+    const message = "向量服务返回 400，单批文本数超过上限"
+    asRole(role, "/review?document=" + docId, ({ path }) => {
+      if (path !== documentPath) return empty
+      return {
+        ...document,
+        parse_status: "failed",
+        provenance: { parse_error_message: message, parse_error: "BadRequestError" },
+      }
+    })
+
+    const detail = within(await screen.findByRole("region", { name: "文献详情" }))
+    const alert = within(detail.getByRole("alert"))
+    expect(alert.getByText(message)).toBeTruthy()
+    expect(alert.queryByText("BadRequestError")).toBeNull()
+    const linkName = { name: "前往模型与异常日志排查" }
+    if (role === "kb_admin") {
+      expect(alert.getByRole("link", linkName).getAttribute("href")).toBe("/admin/models")
+    } else {
+      expect(alert.queryByRole("link", linkName)).toBeNull()
+    }
+    absentButtons("补算缺失向量")
+  },
+)
+
+it.each([
+  {
+    provenance: { parse_error_message: 400, parse_error: "BadRequestError" },
+    message: "BadRequestError",
+  },
+  { provenance: { parse_error: { status: 400 } }, message: "解析失败，请查看异常堆栈" },
+])(
+  "falls back to $message when there is no readable parse error summary",
+  async ({ provenance, message }) => {
+    asRole("kb_viewer", "/review?document=" + docId, ({ path }) =>
+      path === documentPath ? { ...document, parse_status: "failed", provenance } : empty,
+    )
+
+    const detail = within(await screen.findByRole("region", { name: "文献详情" }))
+    expect(within(detail.getByRole("alert")).getByText(message)).toBeTruthy()
+  },
+)
+
+it("lets editors generate a missing chunk vector and refreshes the chunk and its version history", async () => {
+  let chunk = { ...formula, has_embedding: false }
+  const emptyChunk = { ...figure, content: " \n ", has_embedding: false }
+  const versionsKey = ["kb", "versions", "chunk", chunkId, 1]
+  const { calls, cache } = asRole("kb_editor", "/review?document=" + docId, ({ method, path }) => {
+    if (path === documentPath) return document
+    if (path === documentPath + "/chunks") return page(chunk, emptyChunk)
+    if (method === "post" && path === chunkPath + "/reembed") {
+      chunk = { ...chunk, has_embedding: true, embedding_model: "text-embedding-v4" }
+      return chunk
+    }
+    return empty
+  })
+  cache.setQueryData(versionsKey, empty)
+
+  const [chunkArticle, emptyArticle] = await screen.findAllByRole("article")
+  const row = within(chunkArticle)
+  const status = row.getByText("向量待生成")
+  expect(status.textContent).toBe("向量待生成")
+  expect(status.getAttribute("title")).toBeNull()
+  expect(within(emptyArticle).queryByRole("button", { name: "重新生成向量" })).toBeNull()
+
+  fireEvent.click(row.getByRole("button", { name: "重新生成向量" }))
+  expect(row.getByRole<HTMLButtonElement>("button", { name: "生成中…" }).disabled).toBe(true)
+  await row.findByText("向量就绪 · text-embedding-v4")
+  expect(request(calls, "post", chunkPath + "/reembed")).toBeDefined()
+  expect(row.queryByRole("button", { name: "重新生成向量" })).toBeNull()
+  expect(cache.getQueryState(versionsKey)?.isInvalidated).toBe(true)
+})
+
+it("shows a pending chunk vector to viewers without the generate action", async () => {
+  const { calls } = asRole("kb_viewer", "/review?document=" + docId, ({ path }) => {
+    if (path === documentPath) return document
+    if (path === documentPath + "/chunks") return page({ ...formula, has_embedding: false })
+    return empty
+  })
+
+  await screen.findByText("向量待生成")
+  expect(screen.queryByText(/向量待生成 · bge-m3/)).toBeNull()
+  absentButtons("重新生成向量", "补算缺失向量")
+  expect(calls.every((call) => call.method === "get")).toBe(true)
+})
+
+it.each([
+  [2, 1, "已补算 2 个切片向量 · 已跳过 1 个空切片"],
+  [0, 0, "当前没有缺失向量的切片"],
+  [0, 1, "当前没有可补算向量的切片 · 已跳过 1 个空切片"],
+] as const)(
+  "reports %i generated vectors and %i empty chunks after re-embedding a document",
+  async (embeddedCount, skippedEmptyCount, message) => {
+    const { calls } = asRole("kb_editor", "/review?document=" + docId, ({ method, path }) => {
+      if (path === documentPath) return document
+      if (path === documentPath + "/chunks") return page(formula)
+      if (method === "post" && path === documentPath + "/reembed") {
+        return {
+          document_id: docId,
+          embedded_count: embeddedCount,
+          skipped_empty_count: skippedEmptyCount,
+          embedding_model: "text-embedding-v4",
+        }
+      }
+      return empty
+    })
+
+    await screen.findByText("向量就绪 · bge-m3")
+    click("补算缺失向量")
+    const detail = within(screen.getByRole("region", { name: "文献详情" }))
+    expect((await detail.findByRole("status")).textContent).toBe(message)
+    expect(request(calls, "post", documentPath + "/reembed")).toBeDefined()
+    await waitFor(() => {
+      for (const path of [documentPath, documentPath + "/chunks"]) {
+        expect(calls.filter((call) => call.path === path && call.method === "get")).toHaveLength(2)
+      }
+    })
+  },
+)
 
 it("lets editors dispatch and review documents, correct formulas, approve triples, create terms and resolve conflicts", async () => {
   const { calls } = asRole("kb_editor", "/review?document=" + docId, reviewHandler())
