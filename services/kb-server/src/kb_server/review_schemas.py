@@ -43,6 +43,20 @@ class KbDocumentChunkInfo(Schema):
     version: int
 
 
+class ReembedDocumentResponse(Schema):
+    document_id: UUID
+    embedded_count: int
+    skipped_empty_count: int
+    embedding_model: str
+
+
+class KbEmbeddingSpaceSummary(Schema):
+    embedding_model_counts: dict[str, int] = Field(
+        description="Counts of embedded chunks by model. An empty key denotes a legacy vector without a model name."
+    )
+    missing_count: int
+
+
 class TripleFields(Schema):
     subject_name: Name
     subject_type: Vertex

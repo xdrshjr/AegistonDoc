@@ -69,3 +69,30 @@ assert set(build_openapi_documents()) == {"collab", "kb"}
         [sys.executable, "-c", script], cwd=tmp_path, env=os.environ.copy(), check=True
     )
     assert not list(tmp_path.iterdir())
+
+
+def test_kb_openapi_exports_embedding_review_contracts():
+    document = build_openapi_documents()["kb"]
+    for method, path, operation_id, schema in (
+        ("post", "/chunks/{chunk_id}/reembed", "reembedKbChunk", "KbDocumentChunkInfo"),
+        (
+            "post",
+            "/documents/{doc_id}/reembed",
+            "reembedKbDocument",
+            "ReembedDocumentResponse",
+        ),
+        ("get", "/embedding-space", "getKbEmbeddingSpace", "KbEmbeddingSpaceSummary"),
+    ):
+        operation = document["paths"][f"/api/v1/kb{path}"][method]
+        assert operation["operationId"] == operation_id
+        assert operation["responses"]["200"]["content"]["application/json"][
+            "schema"
+        ] == {"$ref": f"#/components/schemas/{schema}"}
+
+    response = document["components"]["schemas"]["ReembedDocumentResponse"]
+    assert set(response["required"]) == {
+        "document_id",
+        "embedded_count",
+        "skipped_empty_count",
+        "embedding_model",
+    }

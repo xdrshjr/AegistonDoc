@@ -1,4 +1,5 @@
 import base64
+from asyncio import wait_for
 from hashlib import sha256
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
@@ -9,6 +10,7 @@ import pytest
 from fastapi import HTTPException
 from kb_server.graph_store import query_neighbors
 from kb_server.models import (
+    KB_EMBEDDING_DIM,
     KbConflict,
     KbDocument,
     KbDocumentChunk,
@@ -23,7 +25,7 @@ from kb_workers.parser import (
     ParsedChunk,
     ParsedDocument,
 )
-from openai import BadRequestError
+from openai import BadRequestError, OpenAIError
 from shared_py.db.models import AuditLog, SystemErrorLog
 from shared_py.model_transport import ERROR_SUMMARY_EXTENSION
 from sqlalchemy import func, select
@@ -610,3 +612,188 @@ async def test_parse_redacts_provider_error_and_persists_empty_chunk(
         )
         assert empty.embedding is None and empty.embedding_model == ""
         assert embedded.embedding is not None and embedded.embedding_model == hub.model
+
+
+async def test_review_reembeds_single_chunk_and_missing_document_vectors(
+    service, monkeypatch
+):
+    app, client, roles = service
+    editor, viewer = roles["kb_editor"], roles["kb_viewer"]
+    hub = OfflineHub()
+    generate = AsyncMock(wraps=hub.aembed_documents)
+    monkeypatch.setattr(hub, "aembed_documents", generate)
+    app.state.model_hub = hub
+    sessions = app.state.db.session_factory
+    original_vector = [0.0, 1.0] + [0.0] * (KB_EMBEDDING_DIM - 2)
+    async with sessions.begin() as session:
+        doc = KbDocument(
+            title="Reembedding test",
+            doc_type="paper",
+            sha256=uuid4().hex,
+            parse_status="parsed",
+        )
+        session.add(doc)
+        await session.flush()
+        chunks = [
+            KbDocumentChunk(
+                document_id=doc.id,
+                chunk_index=index,
+                content_type="text",
+                content=content,
+                embedding=original_vector if index < 2 else None,
+                embedding_model=hub.model if index < 2 else "",
+            )
+            for index, content in enumerate(
+                [
+                    "Original text",
+                    "Already embedded",
+                    "Missing first",
+                    "  ",
+                    "Missing second",
+                ]
+            )
+        ]
+        session.add_all(chunks)
+        await session.flush()
+        doc_id = doc.id
+        edited, existing, missing_first, empty, missing_second = [
+            row.id for row in chunks
+        ]
+
+    before = await client.get(f"{BASE}/embedding-space", headers=viewer)
+    assert before.status_code == 200, before.text
+    chunk_path = f"{BASE}/chunks/{edited}"
+    chunk_reembed = f"{chunk_path}/reembed"
+    doc_reembed = f"{BASE}/documents/{doc_id}/reembed"
+    for url in (chunk_reembed, doc_reembed):
+        denied = await client.post(url, headers=viewer)
+        assert denied.status_code == 403, denied.text
+    response = await client.patch(
+        chunk_path, headers=editor, json={"content": "Edited by hand"}
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["has_embedding"] is False
+    assert response.json()["embedding_model"] == ""
+    patched_version = response.json()["version"]
+
+    response = await client.post(f"{BASE}/chunks/{empty}/reembed", headers=editor)
+    assert response.status_code == 422, response.text
+    assert response.json()["code"] == "KB_CHUNK_CONTENT_EMPTY"
+    with monkeypatch.context() as patch:
+        patch.setattr(
+            hub, "resolve_embeddings", AsyncMock(side_effect=HTTPException(404))
+        )
+        response = await client.post(chunk_reembed, headers=editor)
+    assert response.status_code == 409, response.text
+    assert response.json()["code"] == "KB_EMBEDDING_UNCONFIGURED"
+    with monkeypatch.context() as patch:
+        patch.setattr(hub, "model", "different-model")
+        response = await client.post(chunk_reembed, headers=editor)
+    assert response.status_code == 409, response.text
+    assert response.json()["code"] == "KB_EMBEDDING_MODEL_MISMATCH"
+    generate.assert_not_awaited()
+
+    response = await client.post(chunk_reembed, headers=editor)
+    assert response.status_code == 200, response.text
+    assert response.json()["has_embedding"] is True
+    assert response.json()["embedding_model"] == hub.model
+    assert response.json()["content"] == "Edited by hand"
+    assert response.json()["version"] == patched_version + 1
+    generate.assert_awaited_once_with(["Edited by hand"])
+
+    for invalid in (
+        [original_vector],
+        [[1.0], original_vector],
+        [
+            original_vector,
+            [float("nan"), *original_vector[1:]],
+        ],
+        [original_vector, [0.0] * KB_EMBEDDING_DIM],
+    ):
+        with monkeypatch.context() as patch:
+            patch.setattr(hub, "aembed_documents", AsyncMock(return_value=invalid))
+            response = await client.post(doc_reembed, headers=editor)
+        assert response.status_code == 502, response.text
+        assert response.json()["code"] == "KB_EMBEDDING_FAILED"
+    with monkeypatch.context() as patch:
+        patch.setattr(
+            hub,
+            "aembed_documents",
+            AsyncMock(side_effect=OpenAIError("Sensitive upstream error")),
+        )
+        response = await client.post(doc_reembed, headers=editor)
+    assert response.status_code == 502, response.text
+    assert response.json()["code"] == "KB_EMBEDDING_FAILED"
+    assert "Sensitive upstream error" not in response.text
+    async with sessions() as session:
+        for chunk_id in (missing_first, missing_second):
+            assert (await session.get_one(KbDocumentChunk, chunk_id)).embedding is None
+
+    response = await client.post(doc_reembed, headers=editor)
+    assert response.status_code == 200, response.text
+    assert response.json() == {
+        "document_id": str(doc_id),
+        "embedded_count": 2,
+        "skipped_empty_count": 1,
+        "embedding_model": hub.model,
+    }
+    generate.assert_awaited_with(["Missing first", "Missing second"])
+    noop = await client.post(doc_reembed, headers=editor)
+    assert noop.status_code == 200, noop.text
+    assert noop.json() == {**response.json(), "embedded_count": 0}
+    assert generate.await_count == 2
+
+    after = await client.get(f"{BASE}/embedding-space", headers=viewer)
+    assert after.status_code == 200, after.text
+    assert after.json()["missing_count"] == before.json()["missing_count"] - 2
+    assert (
+        after.json()["embedding_model_counts"][hub.model]
+        == before.json()["embedding_model_counts"][hub.model] + 2
+    )
+    async with sessions() as session:
+        for chunk_id in (edited, missing_first, missing_second):
+            row = await session.get_one(KbDocumentChunk, chunk_id)
+            assert len(row.embedding) == KB_EMBEDDING_DIM and row.embedding[0] == 1.0
+            assert row.embedding_model == hub.model
+        assert (
+            await session.get_one(KbDocumentChunk, existing)
+        ).embedding == original_vector
+        assert (await session.get_one(KbDocumentChunk, empty)).embedding is None
+        revision = (
+            await session.scalars(
+                select(KbKnowledgeVersion).where(
+                    KbKnowledgeVersion.entity_id == edited,
+                    KbKnowledgeVersion.version_no == patched_version + 1,
+                )
+            )
+        ).one()
+        assert revision.snapshot["content"] == "Edited by hand"
+        assert revision.snapshot["embedding_model"] == hub.model
+        actions = set(
+            await session.scalars(
+                select(AuditLog.action).where(
+                    AuditLog.resource_id.in_([str(doc_id), str(edited)])
+                )
+            )
+        )
+        assert {"kb.chunk.reembed", "kb.document.reembed"} <= actions
+
+    async def edit_during_embedding(texts):
+        assert texts == ["Edited by hand"]
+        patch_response = await wait_for(
+            client.patch(
+                chunk_path, headers=editor, json={"content": "Concurrent edit"}
+            ),
+            timeout=5,
+        )
+        assert patch_response.status_code == 200, patch_response.text
+        return [original_vector]
+
+    monkeypatch.setattr(hub, "aembed_documents", edit_during_embedding)
+    response = await client.post(chunk_reembed, headers=editor)
+    assert response.status_code == 409, response.text
+    assert response.json()["code"] == "KB_CHUNKS_CHANGED"
+    async with sessions() as session:
+        row = await session.get_one(KbDocumentChunk, edited)
+        assert row.content == "Concurrent edit"
+        assert row.embedding is None and row.embedding_model == ""

@@ -7,8 +7,10 @@ from dataclasses import dataclass, field
 from time import perf_counter
 from uuid import UUID
 
+import structlog
 from fastapi import HTTPException
 from shared_py.ai_hub import ModelHub
+from shared_py.model_transport import redact_error_message
 from sqlalchemy import (
     cast,
     func,
@@ -21,8 +23,13 @@ from sqlalchemy import (
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import defer
 
+from .embedding import (
+    EMBEDDING_ERRORS,
+    resolve_embedding_model,
+    validate_embedding_vector,
+)
 from .glossary import GlossaryNormalizer, load_glossary_normalizer
-from .models import KB_EMBEDDING_DIM, KbDocument, KbDocumentChunk
+from .models import KbDocument, KbDocumentChunk
 from .retrieval_conflicts import compare_metric_conflicts
 from .retrieval_graph import find_seed_entities, graph_hits, graph_items
 from .retrieval_schemas import (
@@ -38,6 +45,7 @@ from .retrieval_schemas import (
 
 UNCONFIGURED = (404, 409)
 ChunkRank = tuple[UUID, float]
+logger = structlog.get_logger(__name__)
 
 
 @dataclass
@@ -191,43 +199,46 @@ async def _vector_channel(
     limit: int,
 ) -> ChannelResult:
     try:
-        embeddings = await model_hub.get_embeddings("embedding")
+        embedding = await resolve_embedding_model(model_hub)
+        vector = await embedding.client.aembed_query(request.query)
+        validate_embedding_vector(vector)
+
+        filters = _filters(request)
+        if embedding.model_name:
+            filters.append(KbDocumentChunk.embedding_model == embedding.model_name)
+        distance = KbDocumentChunk.embedding.cosine_distance(vector)
+        nearest = (
+            select(KbDocumentChunk.id.label("chunk_id"), distance.label("distance"))
+            .join(KbDocument, KbDocument.id == KbDocumentChunk.document_id)
+            .where(KbDocumentChunk.embedding.is_not(None), *filters)
+            .order_by(distance)
+            .limit(limit)
+            .subquery()
+        )
+        async with read_session(session_factory) as session:
+            rows = await session.execute(
+                select(nearest.c.chunk_id, nearest.c.distance).order_by(
+                    nearest.c.distance, nearest.c.chunk_id
+                )
+            )
+        return ChannelResult(
+            [
+                (chunk_id, max(0.0, 1.0 - distance))
+                for chunk_id, distance in rows
+                if distance is not None and math.isfinite(distance)
+            ]
+        )
     except HTTPException as exc:
         if exc.status_code in UNCONFIGURED:
             return ChannelResult(status="unconfigured")
         raise
-    vector = await embeddings.aembed_query(request.query)
-    if (
-        len(vector) != KB_EMBEDDING_DIM
-        or not all(map(math.isfinite, vector))
-        or not any(vector)
-    ):
-        raise ValueError(
-            f"Embedding must be a finite, nonzero {KB_EMBEDDING_DIM}-dimensional vector"
+    except EMBEDDING_ERRORS as exc:
+        logger.warning(
+            "vector_channel_degraded",
+            error_type=type(exc).__name__,
+            detail=redact_error_message(str(exc)),
         )
-
-    distance = KbDocumentChunk.embedding.cosine_distance(vector)
-    nearest = (
-        select(KbDocumentChunk.id.label("chunk_id"), distance.label("distance"))
-        .join(KbDocument, KbDocument.id == KbDocumentChunk.document_id)
-        .where(KbDocumentChunk.embedding.is_not(None), *_filters(request))
-        .order_by(distance)
-        .limit(limit)
-        .subquery()
-    )
-    async with read_session(session_factory) as session:
-        rows = await session.execute(
-            select(nearest.c.chunk_id, nearest.c.distance).order_by(
-                nearest.c.distance, nearest.c.chunk_id
-            )
-        )
-    return ChannelResult(
-        [
-            (chunk_id, max(0.0, 1.0 - distance))
-            for chunk_id, distance in rows
-            if distance is not None and math.isfinite(distance)
-        ]
-    )
+        return ChannelResult(status="error")
 
 
 async def _graph_channel(

@@ -1,3 +1,4 @@
+from types import SimpleNamespace
 from typing import cast
 from unittest.mock import AsyncMock
 from uuid import UUID
@@ -13,6 +14,7 @@ from kb_server.rag_qa import (
 )
 from kb_server.retrieval import (
     ChunkRank,
+    _vector_channel,
     keyword_terms,
     reciprocal_rank_fusion,
     rerank_candidates,
@@ -27,10 +29,11 @@ from kb_server.retrieval_schemas import (
     RetrievedChunk,
     RetrieveRequest,
 )
+from openai import OpenAIError
 from pydantic import ValidationError
 from shared_py.ai_hub import ModelHub
 from shared_py.model_slots import RerankItem
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 
 def test_rrf_weights_deduplication_and_ties():
@@ -87,6 +90,29 @@ def test_retrieve_request_rejects_blank_query_and_empty_channels():
     assert RetrieveRequest(query="  OFDM\n", channels=["graph", "graph"]).model_dump(
         include={"query", "channels"}
     ) == {"query": "OFDM", "channels": ["graph"]}
+
+
+@pytest.mark.parametrize("error", [OpenAIError("upstream failure"), None])
+async def test_vector_channel_degrades_before_opening_database_session(error):
+    query = AsyncMock(return_value=[1.0], side_effect=error)
+    resolve = AsyncMock(
+        return_value=(
+            SimpleNamespace(aembed_query=query),
+            SimpleNamespace(model_name="current-model"),
+        )
+    )
+    sessions = AsyncMock()
+    result = await _vector_channel(
+        cast(async_sessionmaker[AsyncSession], sessions),
+        cast(ModelHub, SimpleNamespace(resolve_embeddings=resolve)),
+        RetrieveRequest(query="OFDM"),
+        20,
+    )
+    assert result.status == "error"
+    assert not result.ranking
+    resolve.assert_awaited_once_with("embedding")
+    query.assert_awaited_once_with("OFDM")
+    sessions.assert_not_called()
 
 
 def candidate(i):

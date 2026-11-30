@@ -402,6 +402,14 @@ export const zBatchUploadResponse = z.object({
 });
 
 /**
+ * KbEmbeddingSpaceSummary
+ */
+export const zKbEmbeddingSpaceSummary = z.object({
+    embedding_model_counts: z.record(z.string(), z.int()),
+    missing_count: z.int()
+});
+
+/**
  * KbKnowledgeVersionInfo
  */
 export const zKbKnowledgeVersionInfo = z.object({
@@ -631,6 +639,16 @@ export const zQaRequest = z.object({
     query: z.string().min(1).max(2000).regex(/\S/),
     top_k: z.int().gte(1).lte(50).optional().default(8),
     use_rerank: z.boolean().optional().default(true)
+});
+
+/**
+ * ReembedDocumentResponse
+ */
+export const zReembedDocumentResponse = z.object({
+    document_id: z.uuid(),
+    embedded_count: z.int(),
+    embedding_model: z.string(),
+    skipped_empty_count: z.int()
 });
 
 /**
@@ -1468,6 +1486,15 @@ export const zGetKbChunkFigureUrlPath = z.object({
  */
 export const zGetKbChunkFigureUrlResponse = zPresignedUrl;
 
+export const zReembedKbChunkPath = z.object({
+    chunk_id: z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zReembedKbChunkResponse = zKbDocumentChunkInfo;
+
 export const zListKbConflictsQuery = z.object({
     resolution_status: z.string().nullish(),
     metric_key: z.string().nullish(),
@@ -1576,6 +1603,15 @@ export const zTriggerKbDocumentParsePath = z.object({
  */
 export const zTriggerKbDocumentParseResponse = zParseDispatchResponse;
 
+export const zReembedKbDocumentPath = z.object({
+    doc_id: z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zReembedKbDocumentResponse = zReembedDocumentResponse;
+
 export const zReviewKbDocumentBody = zReviewDocument;
 
 export const zReviewKbDocumentPath = z.object({
@@ -1586,6 +1622,11 @@ export const zReviewKbDocumentPath = z.object({
  * Successful Response
  */
 export const zReviewKbDocumentResponse = zKbDocumentInfo;
+
+/**
+ * Successful Response
+ */
+export const zGetKbEmbeddingSpaceResponse = zKbEmbeddingSpaceSummary;
 
 export const zListKbEvalDatasetsQuery = z.object({
     page: z.int().gte(1).optional().default(1),

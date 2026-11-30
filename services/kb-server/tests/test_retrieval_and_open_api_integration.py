@@ -1,4 +1,5 @@
 from types import SimpleNamespace
+from unittest.mock import AsyncMock
 from uuid import uuid4
 
 import pytest
@@ -12,6 +13,7 @@ from kb_server.models import (
     KbTriple,
 )
 from kb_server.rag_qa import ClaimVerdictLLM, GroundedAnswerOutput
+from openai import OpenAIError
 from shared_py.db.models import AuditLog
 from shared_py.model_slots import RerankItem
 from sqlalchemy import delete, select
@@ -117,6 +119,7 @@ async def literature(service):
                 bbox=BBOX,
                 figure_oss_key=figure_key,
                 embedding=VECTOR,
+                embedding_model=["current-model", "old-model"][index],
                 content=[
                     "AD9361 uses OFDM. The receiver reports 信噪比 of 62 dB and BER of 2%.",
                     "The OFDM receiver reports an SNR of 48 dB.",
@@ -233,6 +236,51 @@ async def literature(service):
 def assert_ok(response):
     assert response.status_code == 200, response.text
     return response.json()
+
+
+@pytest.mark.parametrize("error", [OpenAIError("upstream failure"), None])
+async def test_hybrid_retrieval_survives_vector_failure(
+    service, literature, monkeypatch, error
+):
+    app, client, roles = service
+    monkeypatch.setattr(
+        app.state.model_hub,
+        "aembed_query",
+        AsyncMock(return_value=[1.0], side_effect=error),
+    )
+    body = assert_ok(
+        await client.post(
+            f"{INTERNAL}/retrieve",
+            headers=roles["kb_viewer"],
+            json={"query": "AD9361 OFDM SNR", "use_rerank": False},
+        )
+    )
+    assert body["channel_status"] == {"keyword": "ok", "vector": "error", "graph": "ok"}
+    first = next(
+        item for item in body["items"] if item["chunk_id"] == literature.chunks[0]
+    )
+    assert first["channels"] == ["keyword", "graph"]
+    assert first["scores"]["vector"] is None
+    assert body["graph_edges"]
+
+
+async def test_vector_retrieval_filters_by_resolved_model(
+    service, literature, monkeypatch
+):
+    app, client, roles = service
+    hub = app.state.model_hub
+    resolve = AsyncMock(return_value=(hub, SimpleNamespace(model_name="current-model")))
+    monkeypatch.setattr(hub, "resolve_embeddings", resolve, raising=False)
+    body = assert_ok(
+        await client.post(
+            f"{INTERNAL}/retrieve",
+            headers=roles["kb_viewer"],
+            json={"query": "OFDM", "channels": ["vector"], "use_rerank": False},
+        )
+    )
+    resolve.assert_awaited_once_with("embedding")
+    assert body["channel_status"]["vector"] == "ok"
+    assert [item["chunk_id"] for item in body["items"]] == literature.chunks[:1]
 
 
 async def test_hybrid_retrieval_qa_and_graph(service, literature):

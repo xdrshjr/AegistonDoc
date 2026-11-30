@@ -2544,6 +2544,29 @@
         "title": "KbDocumentInfo",
         "type": "object"
       },
+      "KbEmbeddingSpaceSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "embedding_model_counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Counts of embedded chunks by model. An empty key denotes a legacy vector without a model name.",
+            "title": "Embedding Model Counts",
+            "type": "object"
+          },
+          "missing_count": {
+            "title": "Missing Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "embedding_model_counts",
+          "missing_count"
+        ],
+        "title": "KbEmbeddingSpaceSummary",
+        "type": "object"
+      },
       "KbGlossaryTermInfo": {
         "additionalProperties": false,
         "properties": {
@@ -3737,6 +3760,36 @@
           "initial_password"
         ],
         "title": "Receipt[KbRole]",
+        "type": "object"
+      },
+      "ReembedDocumentResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "document_id": {
+            "format": "uuid",
+            "title": "Document Id",
+            "type": "string"
+          },
+          "embedded_count": {
+            "title": "Embedded Count",
+            "type": "integer"
+          },
+          "embedding_model": {
+            "title": "Embedding Model",
+            "type": "string"
+          },
+          "skipped_empty_count": {
+            "title": "Skipped Empty Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "document_id",
+          "embedded_count",
+          "skipped_empty_count",
+          "embedding_model"
+        ],
+        "title": "ReembedDocumentResponse",
         "type": "object"
       },
       "RegisterRequest": {
@@ -6548,6 +6601,54 @@
         ]
       }
     },
+    "/api/v1/kb/chunks/{chunk_id}/reembed": {
+      "post": {
+        "operationId": "reembedKbChunk",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "chunk_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Chunk Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KbDocumentChunkInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Reembed Chunk",
+        "tags": [
+          "kb"
+        ]
+      }
+    },
     "/api/v1/kb/conflicts": {
       "get": {
         "operationId": "listKbConflicts",
@@ -7259,6 +7360,54 @@
         ]
       }
     },
+    "/api/v1/kb/documents/{doc_id}/reembed": {
+      "post": {
+        "operationId": "reembedKbDocument",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "doc_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Doc Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReembedDocumentResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Reembed Document",
+        "tags": [
+          "kb"
+        ]
+      }
+    },
     "/api/v1/kb/documents/{doc_id}/review": {
       "patch": {
         "operationId": "reviewKbDocument",
@@ -7312,6 +7461,32 @@
           }
         ],
         "summary": "Review Document",
+        "tags": [
+          "kb"
+        ]
+      }
+    },
+    "/api/v1/kb/embedding-space": {
+      "get": {
+        "operationId": "getKbEmbeddingSpace",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KbEmbeddingSpaceSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Embedding Space",
         "tags": [
           "kb"
         ]

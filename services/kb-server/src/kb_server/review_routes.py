@@ -2,18 +2,28 @@ from datetime import UTC, datetime
 from pathlib import PurePosixPath
 from uuid import UUID
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, HTTPException, Request
+from shared_py.ai_hub import ModelHub
 from shared_py.auth.accounts import audit
 from shared_py.auth.admin import Paging
 from shared_py.auth.dependencies import Session
 from shared_py.auth.schemas import Page
 from shared_py.auth.security import AuthError
+from shared_py.db.models import AiModelSlot
+from shared_py.model_slots import StoredSlot
 from shared_py.storage import PresignedUrl
-from sqlalchemy import String, cast, func, or_, select
+from sqlalchemy import String, case, cast, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from .crawl_routes import Editor, KbDocumentInfo, Reader
+from .embedding import (
+    EMBEDDING_ERRORS,
+    ResolvedEmbedding,
+    resolve_embedding_model,
+    validate_embedding_vector,
+)
 from .glossary import load_glossary_normalizer
 from .graph_store import lock_graph_writes, remove_unused_edges
 from .knowledge_ops import (
@@ -36,10 +46,12 @@ from .review_schemas import (
     KbConflictInfo,
     KbDocumentChunkInfo,
     KbDocumentDetail,
+    KbEmbeddingSpaceSummary,
     KbGlossaryTermInfo,
     KbKnowledgeVersionInfo,
     KbTripleInfo,
     ParseDispatchResponse,
+    ReembedDocumentResponse,
     ResolveKbConflict,
     ReviewDocument,
     ReviewTriple,
@@ -66,6 +78,113 @@ async def _lock_child(session, model, ident, kind):
     if model is KbTriple:
         await lock_graph_writes(session)
     return await _get(session, model, ident, kind, lock=True)
+
+
+async def _lock_reembed_document(session: AsyncSession, doc_id: UUID) -> None:
+    document = await _get(session, KbDocument, doc_id, "document", lock=True)
+    if document.parse_status == "parsing":
+        raise AuthError(409, "KB_DOCUMENT_PARSING", "Document is being parsed")
+
+
+def _missing_chunks(doc_id: UUID):
+    return (
+        select(KbDocumentChunk)
+        .where(
+            KbDocumentChunk.document_id == doc_id,
+            KbDocumentChunk.embedding.is_(None),
+        )
+        .order_by(KbDocumentChunk.chunk_index)
+    )
+
+
+async def _check_embedding_model(
+    session: AsyncSession, model_name: str, exclude_chunk_id: UUID | None
+) -> None:
+    query = select(KbDocumentChunk.id).where(
+        KbDocumentChunk.embedding.is_not(None),
+        KbDocumentChunk.embedding_model.not_in(("", model_name)),
+    )
+    if exclude_chunk_id is not None:
+        query = query.where(KbDocumentChunk.id != exclude_chunk_id)
+    if await session.scalar(query.limit(1)) is not None:
+        raise AuthError(
+            409,
+            "KB_EMBEDDING_MODEL_MISMATCH",
+            "Existing chunks use a different embedding model; rebuild vectors first",
+        )
+
+
+async def _reembed_vectors(
+    hub: ModelHub,
+    sessions: async_sessionmaker[AsyncSession],
+    texts: list[str],
+    *,
+    exclude_chunk_id: UUID | None = None,
+) -> tuple[ResolvedEmbedding, list[list[float]]]:
+    try:
+        try:
+            embedding = await resolve_embedding_model(hub)
+        except HTTPException as exc:
+            if exc.status_code not in (404, 409):
+                raise
+            raise AuthError(
+                409, "KB_EMBEDDING_UNCONFIGURED", "Embedding slot is unavailable"
+            ) from exc
+        if not embedding.model_name:
+            raise AuthError(
+                409, "KB_EMBEDDING_UNCONFIGURED", "Embedding slot has no model name"
+            )
+        async with sessions() as session:
+            await _check_embedding_model(
+                session, embedding.model_name, exclude_chunk_id
+            )
+        vectors = await embedding.client.aembed_documents(texts)
+        if len(vectors) != len(texts):
+            raise ValueError("Embedding count does not match the supplied chunks")
+        for vector in vectors:
+            validate_embedding_vector(vector)
+    except AuthError:
+        raise
+    except (*EMBEDDING_ERRORS, HTTPException, TypeError) as exc:
+        raise AuthError(
+            502, "KB_EMBEDDING_FAILED", "Embedding generation failed"
+        ) from exc
+    return embedding, vectors
+
+
+async def _lock_embedding_write(
+    session: AsyncSession,
+    hub: ModelHub,
+    embedding: ResolvedEmbedding,
+    *,
+    exclude_chunk_id: UUID | None = None,
+) -> None:
+    # Serialize the model check and write with the parser's chunk replacement.
+    await lock_graph_writes(session)
+    if isinstance(hub, ModelHub) and embedding.slot is not None:
+        await hub.lock_slot(session, "embedding")
+        row = await session.scalar(
+            select(AiModelSlot).where(AiModelSlot.slot_key == "embedding")
+        )
+        if row is None or row.slot_type != "embedding" or not row.enabled:
+            raise AuthError(
+                409, "KB_EMBEDDING_UNCONFIGURED", "Embedding slot is unavailable"
+            )
+        if hub.embedding_space_fingerprint(
+            StoredSlot.model_validate(row)
+        ) != hub.embedding_space_fingerprint(embedding.slot):
+            raise AuthError(
+                409,
+                "KB_EMBEDDING_MODEL_MISMATCH",
+                "Embedding slot changed during generation; retry the request",
+            )
+    await _check_embedding_model(session, embedding.model_name, exclude_chunk_id)
+
+
+def _reembed_conflict() -> AuthError:
+    return AuthError(
+        409, "KB_CHUNKS_CHANGED", "Chunks changed during embedding; retry the request"
+    )
 
 
 async def _change(session, request, actor, row, kind, action, *, reason=""):
@@ -159,6 +278,23 @@ def review_router():
         )
         return await paging.fetch(
             session, query.order_by(KbDocumentChunk.chunk_index), KbDocumentChunk
+        )
+
+    @router.get(
+        "/embedding-space",
+        operation_id="getKbEmbeddingSpace",
+        response_model=KbEmbeddingSpaceSummary,
+    )
+    async def embedding_space(session: Session, actor: Reader):
+        model = case(
+            (KbDocumentChunk.embedding.is_not(None), KbDocumentChunk.embedding_model)
+        )
+        counts = dict(
+            (await session.execute(select(model, func.count()).group_by(model))).all()
+        )
+        missing_count = counts.pop(None, 0)
+        return KbEmbeddingSpaceSummary(
+            embedding_model_counts=counts, missing_count=missing_count
         )
 
     @router.get(
@@ -332,11 +468,118 @@ def review_router():
         _apply(row, data)
         if row.content != old_text:
             row.embedding = None
+            row.embedding_model = ""
         row.version += 1
         await _change(
             session, request, actor, row, "chunk", "update", reason=data.change_reason
         )
         return row
+
+    @router.post(
+        "/chunks/{chunk_id}/reembed",
+        operation_id="reembedKbChunk",
+        response_model=KbDocumentChunkInfo,
+    )
+    async def reembed_chunk(chunk_id: UUID, request: Request, actor: Editor):
+        sessions = request.app.state.db.session_factory
+        hub: ModelHub = request.app.state.model_hub
+        async with sessions.begin() as session:
+            doc_id = await session.scalar(
+                select(KbDocumentChunk.document_id).where(
+                    KbDocumentChunk.id == chunk_id
+                )
+            )
+            if doc_id is None:
+                raise AuthError(404, "KB_CHUNK_NOT_FOUND", "Chunk not found")
+            await _lock_reembed_document(session, doc_id)
+            row = await _get(session, KbDocumentChunk, chunk_id, "chunk", lock=True)
+            content, version = row.content, row.version
+            if not content.strip():
+                raise AuthError(422, "KB_CHUNK_CONTENT_EMPTY", "Chunk content is empty")
+
+        embedding, vectors = await _reembed_vectors(
+            hub, sessions, [content], exclude_chunk_id=chunk_id
+        )
+        async with sessions.begin() as session:
+            await _lock_reembed_document(session, doc_id)
+            row = await session.get(KbDocumentChunk, chunk_id, with_for_update=True)
+            if row is None or (row.content, row.version) != (content, version):
+                raise _reembed_conflict()
+            await _lock_embedding_write(
+                session, hub, embedding, exclude_chunk_id=chunk_id
+            )
+            row.embedding = vectors[0]
+            row.embedding_model = embedding.model_name
+            row.version += 1
+            await _change(session, request, actor, row, "chunk", "reembed")
+            return KbDocumentChunkInfo.model_validate(row)
+
+    @router.post(
+        "/documents/{doc_id}/reembed",
+        operation_id="reembedKbDocument",
+        response_model=ReembedDocumentResponse,
+    )
+    async def reembed_document(doc_id: UUID, request: Request, actor: Editor):
+        sessions = request.app.state.db.session_factory
+        hub: ModelHub = request.app.state.model_hub
+        async with sessions.begin() as session:
+            await _lock_reembed_document(session, doc_id)
+            rows = (await session.scalars(_missing_chunks(doc_id))).all()
+            source = [(row.id, row.version, row.content) for row in rows]
+            texts = [content for _, _, content in source if content.strip()]
+            skipped = len(source) - len(texts)
+            if not texts:
+                models = (
+                    await session.scalars(
+                        select(KbDocumentChunk.embedding_model)
+                        .where(
+                            KbDocumentChunk.document_id == doc_id,
+                            KbDocumentChunk.embedding.is_not(None),
+                            KbDocumentChunk.embedding_model != "",
+                        )
+                        .distinct()
+                        .limit(2)
+                    )
+                ).all()
+                return ReembedDocumentResponse(
+                    document_id=doc_id,
+                    embedded_count=0,
+                    skipped_empty_count=skipped,
+                    embedding_model=models[0] if len(models) == 1 else "",
+                )
+
+        embedding, vectors = await _reembed_vectors(hub, sessions, texts)
+        async with sessions.begin() as session:
+            await _lock_reembed_document(session, doc_id)
+            rows = (
+                await session.scalars(_missing_chunks(doc_id).with_for_update())
+            ).all()
+            if [(row.id, row.version, row.content) for row in rows] != source:
+                raise _reembed_conflict()
+            await _lock_embedding_write(session, hub, embedding)
+            for row, vector in zip(
+                (row for row in rows if row.content.strip()), vectors, strict=True
+            ):
+                row.embedding = vector
+                row.embedding_model = embedding.model_name
+                row.version += 1
+            audit(
+                session,
+                request,
+                actor.id,
+                "kb.document.reembed",
+                "document",
+                doc_id,
+                embedded_count=len(vectors),
+                skipped_empty_count=skipped,
+                embedding_model=embedding.model_name,
+            )
+        return ReembedDocumentResponse(
+            document_id=doc_id,
+            embedded_count=len(vectors),
+            skipped_empty_count=skipped,
+            embedding_model=embedding.model_name,
+        )
 
     @router.post(
         "/triples",

@@ -4,8 +4,8 @@ import { type DefaultError, type InfiniteData, infiniteQueryOptions, queryOption
 import type { AxiosError } from 'axios';
 
 import { client } from '../client.gen';
-import { askKbQuestion, changePassword, createInviteCode, createKbEvalDataset, createKbEvalItem, createKbGlossaryTerm, createKbSource, createKbTriple, createServiceApiKey, createUser, deleteKbEvalDataset, deleteKbEvalItem, deleteKbGlossaryTerm, deleteKbSource, deleteModelSlot, exportKbEvalReport, getAuthMe, getHealth, getKbChunkFigureUrl, getKbDocumentDetail, getKbDocumentDownloadUrl, getKbEvalRun, getKbGraphProvenance, getKbGraphSubgraph, importUsersCsv, listAuditLogs, listErrorLogs, listInviteCodes, listKbConflicts, listKbCrawlRuns, listKbDocumentChunks, listKbDocuments, listKbEvalDatasets, listKbEvalItems, listKbEvalRuns, listKbGlossaryTerms, listKbKnowledgeVersions, listKbSources, listKbTriples, listModelSlots, listServiceApiKeys, listUsers, login, logout, openAskKbQuestion, openRetrieveKb, openVerifyKbClaims, type Options, putModelSlot, refresh, registerByInvite, resetPassword, resolveKbConflict, retrieveKb, retryKbCrawlRun, reviewKbDocument, reviewKbTriple, revokeInviteCode, revokeServiceApiKey, rotateServiceApiKey, runKbEvaluation, seedDefaultKbEvalDataset, testModelSlot, triggerKbDocumentParse, triggerKbSourceCrawl, updateKbChunk, updateKbEvalDataset, updateKbEvalItem, updateKbGlossaryTerm, updateKbSource, updateUser, uploadKbDocuments, verifyKbClaims } from '../sdk.gen';
-import type { AskKbQuestionData, AskKbQuestionError, AskKbQuestionResponse, ChangePasswordData, ChangePasswordError, ChangePasswordResponse, CreateInviteCodeData, CreateInviteCodeError, CreateInviteCodeResponse, CreateKbEvalDatasetData, CreateKbEvalDatasetError, CreateKbEvalDatasetResponse, CreateKbEvalItemData, CreateKbEvalItemError, CreateKbEvalItemResponse, CreateKbGlossaryTermData, CreateKbGlossaryTermError, CreateKbGlossaryTermResponse, CreateKbSourceData, CreateKbSourceError, CreateKbSourceResponse, CreateKbTripleData, CreateKbTripleError, CreateKbTripleResponse, CreateServiceApiKeyData, CreateServiceApiKeyError, CreateServiceApiKeyResponse, CreateUserData, CreateUserError, CreateUserResponse, DeleteKbEvalDatasetData, DeleteKbEvalDatasetError, DeleteKbEvalDatasetResponse, DeleteKbEvalItemData, DeleteKbEvalItemError, DeleteKbEvalItemResponse, DeleteKbGlossaryTermData, DeleteKbGlossaryTermError, DeleteKbGlossaryTermResponse, DeleteKbSourceData, DeleteKbSourceError, DeleteKbSourceResponse, DeleteModelSlotData, DeleteModelSlotError, DeleteModelSlotResponse, ExportKbEvalReportData, ExportKbEvalReportError, ExportKbEvalReportResponse, GetAuthMeData, GetAuthMeResponse, GetHealthData, GetHealthResponse, GetKbChunkFigureUrlData, GetKbChunkFigureUrlError, GetKbChunkFigureUrlResponse, GetKbDocumentDetailData, GetKbDocumentDetailError, GetKbDocumentDetailResponse, GetKbDocumentDownloadUrlData, GetKbDocumentDownloadUrlError, GetKbDocumentDownloadUrlResponse, GetKbEvalRunData, GetKbEvalRunError, GetKbEvalRunResponse, GetKbGraphProvenanceData, GetKbGraphProvenanceError, GetKbGraphProvenanceResponse, GetKbGraphSubgraphData, GetKbGraphSubgraphError, GetKbGraphSubgraphResponse, ImportUsersCsvData, ImportUsersCsvError, ImportUsersCsvResponse, ListAuditLogsData, ListAuditLogsError, ListAuditLogsResponse, ListErrorLogsData, ListErrorLogsError, ListErrorLogsResponse, ListInviteCodesData, ListInviteCodesError, ListInviteCodesResponse, ListKbConflictsData, ListKbConflictsError, ListKbConflictsResponse, ListKbCrawlRunsData, ListKbCrawlRunsError, ListKbCrawlRunsResponse, ListKbDocumentChunksData, ListKbDocumentChunksError, ListKbDocumentChunksResponse, ListKbDocumentsData, ListKbDocumentsError, ListKbDocumentsResponse, ListKbEvalDatasetsData, ListKbEvalDatasetsError, ListKbEvalDatasetsResponse, ListKbEvalItemsData, ListKbEvalItemsError, ListKbEvalItemsResponse, ListKbEvalRunsData, ListKbEvalRunsError, ListKbEvalRunsResponse, ListKbGlossaryTermsData, ListKbGlossaryTermsError, ListKbGlossaryTermsResponse, ListKbKnowledgeVersionsData, ListKbKnowledgeVersionsError, ListKbKnowledgeVersionsResponse, ListKbSourcesData, ListKbSourcesError, ListKbSourcesResponse, ListKbTriplesData, ListKbTriplesError, ListKbTriplesResponse, ListModelSlotsData, ListModelSlotsResponse, ListServiceApiKeysData, ListServiceApiKeysError, ListServiceApiKeysResponse, ListUsersData, ListUsersError, ListUsersResponse, LoginData, LoginError, LoginResponse, LogoutData, LogoutError, LogoutResponse, OpenAskKbQuestionData, OpenAskKbQuestionError, OpenAskKbQuestionResponse, OpenRetrieveKbData, OpenRetrieveKbError, OpenRetrieveKbResponse, OpenVerifyKbClaimsData, OpenVerifyKbClaimsError, OpenVerifyKbClaimsResponse, PutModelSlotData, PutModelSlotError, PutModelSlotResponse, RefreshData, RefreshError, RefreshResponse, RegisterByInviteData, RegisterByInviteError, RegisterByInviteResponse, ResetPasswordData, ResetPasswordError, ResetPasswordResponse, ResolveKbConflictData, ResolveKbConflictError, ResolveKbConflictResponse, RetrieveKbData, RetrieveKbError, RetrieveKbResponse, RetryKbCrawlRunData, RetryKbCrawlRunError, RetryKbCrawlRunResponse, ReviewKbDocumentData, ReviewKbDocumentError, ReviewKbDocumentResponse, ReviewKbTripleData, ReviewKbTripleError, ReviewKbTripleResponse, RevokeInviteCodeData, RevokeInviteCodeError, RevokeInviteCodeResponse, RevokeServiceApiKeyData, RevokeServiceApiKeyError, RevokeServiceApiKeyResponse, RotateServiceApiKeyData, RotateServiceApiKeyError, RotateServiceApiKeyResponse, RunKbEvaluationData, RunKbEvaluationError, RunKbEvaluationResponse, SeedDefaultKbEvalDatasetData, SeedDefaultKbEvalDatasetResponse, TestModelSlotData, TestModelSlotError, TestModelSlotResponse, TriggerKbDocumentParseData, TriggerKbDocumentParseError, TriggerKbDocumentParseResponse, TriggerKbSourceCrawlData, TriggerKbSourceCrawlError, TriggerKbSourceCrawlResponse, UpdateKbChunkData, UpdateKbChunkError, UpdateKbChunkResponse, UpdateKbEvalDatasetData, UpdateKbEvalDatasetError, UpdateKbEvalDatasetResponse, UpdateKbEvalItemData, UpdateKbEvalItemError, UpdateKbEvalItemResponse, UpdateKbGlossaryTermData, UpdateKbGlossaryTermError, UpdateKbGlossaryTermResponse, UpdateKbSourceData, UpdateKbSourceError, UpdateKbSourceResponse, UpdateUserData, UpdateUserError, UpdateUserResponse, UploadKbDocumentsData, UploadKbDocumentsError, UploadKbDocumentsResponse, VerifyKbClaimsData, VerifyKbClaimsError, VerifyKbClaimsResponse } from '../types.gen';
+import { askKbQuestion, changePassword, createInviteCode, createKbEvalDataset, createKbEvalItem, createKbGlossaryTerm, createKbSource, createKbTriple, createServiceApiKey, createUser, deleteKbEvalDataset, deleteKbEvalItem, deleteKbGlossaryTerm, deleteKbSource, deleteModelSlot, exportKbEvalReport, getAuthMe, getHealth, getKbChunkFigureUrl, getKbDocumentDetail, getKbDocumentDownloadUrl, getKbEmbeddingSpace, getKbEvalRun, getKbGraphProvenance, getKbGraphSubgraph, importUsersCsv, listAuditLogs, listErrorLogs, listInviteCodes, listKbConflicts, listKbCrawlRuns, listKbDocumentChunks, listKbDocuments, listKbEvalDatasets, listKbEvalItems, listKbEvalRuns, listKbGlossaryTerms, listKbKnowledgeVersions, listKbSources, listKbTriples, listModelSlots, listServiceApiKeys, listUsers, login, logout, openAskKbQuestion, openRetrieveKb, openVerifyKbClaims, type Options, putModelSlot, reembedKbChunk, reembedKbDocument, refresh, registerByInvite, resetPassword, resolveKbConflict, retrieveKb, retryKbCrawlRun, reviewKbDocument, reviewKbTriple, revokeInviteCode, revokeServiceApiKey, rotateServiceApiKey, runKbEvaluation, seedDefaultKbEvalDataset, testModelSlot, triggerKbDocumentParse, triggerKbSourceCrawl, updateKbChunk, updateKbEvalDataset, updateKbEvalItem, updateKbGlossaryTerm, updateKbSource, updateUser, uploadKbDocuments, verifyKbClaims } from '../sdk.gen';
+import type { AskKbQuestionData, AskKbQuestionError, AskKbQuestionResponse, ChangePasswordData, ChangePasswordError, ChangePasswordResponse, CreateInviteCodeData, CreateInviteCodeError, CreateInviteCodeResponse, CreateKbEvalDatasetData, CreateKbEvalDatasetError, CreateKbEvalDatasetResponse, CreateKbEvalItemData, CreateKbEvalItemError, CreateKbEvalItemResponse, CreateKbGlossaryTermData, CreateKbGlossaryTermError, CreateKbGlossaryTermResponse, CreateKbSourceData, CreateKbSourceError, CreateKbSourceResponse, CreateKbTripleData, CreateKbTripleError, CreateKbTripleResponse, CreateServiceApiKeyData, CreateServiceApiKeyError, CreateServiceApiKeyResponse, CreateUserData, CreateUserError, CreateUserResponse, DeleteKbEvalDatasetData, DeleteKbEvalDatasetError, DeleteKbEvalDatasetResponse, DeleteKbEvalItemData, DeleteKbEvalItemError, DeleteKbEvalItemResponse, DeleteKbGlossaryTermData, DeleteKbGlossaryTermError, DeleteKbGlossaryTermResponse, DeleteKbSourceData, DeleteKbSourceError, DeleteKbSourceResponse, DeleteModelSlotData, DeleteModelSlotError, DeleteModelSlotResponse, ExportKbEvalReportData, ExportKbEvalReportError, ExportKbEvalReportResponse, GetAuthMeData, GetAuthMeResponse, GetHealthData, GetHealthResponse, GetKbChunkFigureUrlData, GetKbChunkFigureUrlError, GetKbChunkFigureUrlResponse, GetKbDocumentDetailData, GetKbDocumentDetailError, GetKbDocumentDetailResponse, GetKbDocumentDownloadUrlData, GetKbDocumentDownloadUrlError, GetKbDocumentDownloadUrlResponse, GetKbEmbeddingSpaceData, GetKbEmbeddingSpaceResponse, GetKbEvalRunData, GetKbEvalRunError, GetKbEvalRunResponse, GetKbGraphProvenanceData, GetKbGraphProvenanceError, GetKbGraphProvenanceResponse, GetKbGraphSubgraphData, GetKbGraphSubgraphError, GetKbGraphSubgraphResponse, ImportUsersCsvData, ImportUsersCsvError, ImportUsersCsvResponse, ListAuditLogsData, ListAuditLogsError, ListAuditLogsResponse, ListErrorLogsData, ListErrorLogsError, ListErrorLogsResponse, ListInviteCodesData, ListInviteCodesError, ListInviteCodesResponse, ListKbConflictsData, ListKbConflictsError, ListKbConflictsResponse, ListKbCrawlRunsData, ListKbCrawlRunsError, ListKbCrawlRunsResponse, ListKbDocumentChunksData, ListKbDocumentChunksError, ListKbDocumentChunksResponse, ListKbDocumentsData, ListKbDocumentsError, ListKbDocumentsResponse, ListKbEvalDatasetsData, ListKbEvalDatasetsError, ListKbEvalDatasetsResponse, ListKbEvalItemsData, ListKbEvalItemsError, ListKbEvalItemsResponse, ListKbEvalRunsData, ListKbEvalRunsError, ListKbEvalRunsResponse, ListKbGlossaryTermsData, ListKbGlossaryTermsError, ListKbGlossaryTermsResponse, ListKbKnowledgeVersionsData, ListKbKnowledgeVersionsError, ListKbKnowledgeVersionsResponse, ListKbSourcesData, ListKbSourcesError, ListKbSourcesResponse, ListKbTriplesData, ListKbTriplesError, ListKbTriplesResponse, ListModelSlotsData, ListModelSlotsResponse, ListServiceApiKeysData, ListServiceApiKeysError, ListServiceApiKeysResponse, ListUsersData, ListUsersError, ListUsersResponse, LoginData, LoginError, LoginResponse, LogoutData, LogoutError, LogoutResponse, OpenAskKbQuestionData, OpenAskKbQuestionError, OpenAskKbQuestionResponse, OpenRetrieveKbData, OpenRetrieveKbError, OpenRetrieveKbResponse, OpenVerifyKbClaimsData, OpenVerifyKbClaimsError, OpenVerifyKbClaimsResponse, PutModelSlotData, PutModelSlotError, PutModelSlotResponse, ReembedKbChunkData, ReembedKbChunkError, ReembedKbChunkResponse, ReembedKbDocumentData, ReembedKbDocumentError, ReembedKbDocumentResponse, RefreshData, RefreshError, RefreshResponse, RegisterByInviteData, RegisterByInviteError, RegisterByInviteResponse, ResetPasswordData, ResetPasswordError, ResetPasswordResponse, ResolveKbConflictData, ResolveKbConflictError, ResolveKbConflictResponse, RetrieveKbData, RetrieveKbError, RetrieveKbResponse, RetryKbCrawlRunData, RetryKbCrawlRunError, RetryKbCrawlRunResponse, ReviewKbDocumentData, ReviewKbDocumentError, ReviewKbDocumentResponse, ReviewKbTripleData, ReviewKbTripleError, ReviewKbTripleResponse, RevokeInviteCodeData, RevokeInviteCodeError, RevokeInviteCodeResponse, RevokeServiceApiKeyData, RevokeServiceApiKeyError, RevokeServiceApiKeyResponse, RotateServiceApiKeyData, RotateServiceApiKeyError, RotateServiceApiKeyResponse, RunKbEvaluationData, RunKbEvaluationError, RunKbEvaluationResponse, SeedDefaultKbEvalDatasetData, SeedDefaultKbEvalDatasetResponse, TestModelSlotData, TestModelSlotError, TestModelSlotResponse, TriggerKbDocumentParseData, TriggerKbDocumentParseError, TriggerKbDocumentParseResponse, TriggerKbSourceCrawlData, TriggerKbSourceCrawlError, TriggerKbSourceCrawlResponse, UpdateKbChunkData, UpdateKbChunkError, UpdateKbChunkResponse, UpdateKbEvalDatasetData, UpdateKbEvalDatasetError, UpdateKbEvalDatasetResponse, UpdateKbEvalItemData, UpdateKbEvalItemError, UpdateKbEvalItemResponse, UpdateKbGlossaryTermData, UpdateKbGlossaryTermError, UpdateKbGlossaryTermResponse, UpdateKbSourceData, UpdateKbSourceError, UpdateKbSourceResponse, UpdateUserData, UpdateUserError, UpdateUserResponse, UploadKbDocumentsData, UploadKbDocumentsError, UploadKbDocumentsResponse, VerifyKbClaimsData, VerifyKbClaimsError, VerifyKbClaimsResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseURL' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -687,6 +687,23 @@ export const getKbChunkFigureUrlOptions = (options: Options<GetKbChunkFigureUrlD
     queryKey: getKbChunkFigureUrlQueryKey(options)
 });
 
+/**
+ * Reembed Chunk
+ */
+export const reembedKbChunkMutation = (options?: Partial<Options<ReembedKbChunkData>>): UseMutationOptions<ReembedKbChunkResponse, AxiosError<ReembedKbChunkError>, Options<ReembedKbChunkData>> => {
+    const mutationOptions: UseMutationOptions<ReembedKbChunkResponse, AxiosError<ReembedKbChunkError>, Options<ReembedKbChunkData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await reembedKbChunk({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
 export const listKbConflictsQueryKey = (options?: Options<ListKbConflictsData>) => createQueryKey('listKbConflicts', options);
 
 /**
@@ -984,6 +1001,23 @@ export const triggerKbDocumentParseMutation = (options?: Partial<Options<Trigger
 };
 
 /**
+ * Reembed Document
+ */
+export const reembedKbDocumentMutation = (options?: Partial<Options<ReembedKbDocumentData>>): UseMutationOptions<ReembedKbDocumentResponse, AxiosError<ReembedKbDocumentError>, Options<ReembedKbDocumentData>> => {
+    const mutationOptions: UseMutationOptions<ReembedKbDocumentResponse, AxiosError<ReembedKbDocumentError>, Options<ReembedKbDocumentData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await reembedKbDocument({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
  * Review Document
  */
 export const reviewKbDocumentMutation = (options?: Partial<Options<ReviewKbDocumentData>>): UseMutationOptions<ReviewKbDocumentResponse, AxiosError<ReviewKbDocumentError>, Options<ReviewKbDocumentData>> => {
@@ -999,6 +1033,24 @@ export const reviewKbDocumentMutation = (options?: Partial<Options<ReviewKbDocum
     };
     return mutationOptions;
 };
+
+export const getKbEmbeddingSpaceQueryKey = (options?: Options<GetKbEmbeddingSpaceData>) => createQueryKey('getKbEmbeddingSpace', options);
+
+/**
+ * Embedding Space
+ */
+export const getKbEmbeddingSpaceOptions = (options?: Options<GetKbEmbeddingSpaceData>) => queryOptions<GetKbEmbeddingSpaceResponse, AxiosError<DefaultError>, GetKbEmbeddingSpaceResponse, ReturnType<typeof getKbEmbeddingSpaceQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getKbEmbeddingSpace({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getKbEmbeddingSpaceQueryKey(options)
+});
 
 export const listKbEvalDatasetsQueryKey = (options?: Options<ListKbEvalDatasetsData>) => createQueryKey('listKbEvalDatasets', options);
 

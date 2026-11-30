@@ -1416,6 +1416,24 @@ export type KbDocumentInfo = {
 };
 
 /**
+ * KbEmbeddingSpaceSummary
+ */
+export type KbEmbeddingSpaceSummary = {
+    /**
+     * Embedding Model Counts
+     *
+     * Counts of embedded chunks by model. An empty key denotes a legacy vector without a model name.
+     */
+    embedding_model_counts: {
+        [key: string]: number;
+    };
+    /**
+     * Missing Count
+     */
+    missing_count: number;
+};
+
+/**
  * KbGlossaryTermInfo
  */
 export type KbGlossaryTermInfo = {
@@ -2092,6 +2110,28 @@ export type ReceiptKbRole = {
      */
     initial_password: string;
     user: UserInfoKbRole;
+};
+
+/**
+ * ReembedDocumentResponse
+ */
+export type ReembedDocumentResponse = {
+    /**
+     * Document Id
+     */
+    document_id: string;
+    /**
+     * Embedded Count
+     */
+    embedded_count: number;
+    /**
+     * Embedding Model
+     */
+    embedding_model: string;
+    /**
+     * Skipped Empty Count
+     */
+    skipped_empty_count: number;
 };
 
 /**
@@ -3616,6 +3656,36 @@ export type GetKbChunkFigureUrlResponses = {
 
 export type GetKbChunkFigureUrlResponse = GetKbChunkFigureUrlResponses[keyof GetKbChunkFigureUrlResponses];
 
+export type ReembedKbChunkData = {
+    body?: never;
+    path: {
+        /**
+         * Chunk Id
+         */
+        chunk_id: string;
+    };
+    query?: never;
+    url: '/api/v1/kb/chunks/{chunk_id}/reembed';
+};
+
+export type ReembedKbChunkErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ReembedKbChunkError = ReembedKbChunkErrors[keyof ReembedKbChunkErrors];
+
+export type ReembedKbChunkResponses = {
+    /**
+     * Successful Response
+     */
+    200: KbDocumentChunkInfo;
+};
+
+export type ReembedKbChunkResponse = ReembedKbChunkResponses[keyof ReembedKbChunkResponses];
+
 export type ListKbConflictsData = {
     body?: never;
     path?: never;
@@ -3972,6 +4042,36 @@ export type TriggerKbDocumentParseResponses = {
 
 export type TriggerKbDocumentParseResponse = TriggerKbDocumentParseResponses[keyof TriggerKbDocumentParseResponses];
 
+export type ReembedKbDocumentData = {
+    body?: never;
+    path: {
+        /**
+         * Doc Id
+         */
+        doc_id: string;
+    };
+    query?: never;
+    url: '/api/v1/kb/documents/{doc_id}/reembed';
+};
+
+export type ReembedKbDocumentErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ReembedKbDocumentError = ReembedKbDocumentErrors[keyof ReembedKbDocumentErrors];
+
+export type ReembedKbDocumentResponses = {
+    /**
+     * Successful Response
+     */
+    200: ReembedDocumentResponse;
+};
+
+export type ReembedKbDocumentResponse = ReembedKbDocumentResponses[keyof ReembedKbDocumentResponses];
+
 export type ReviewKbDocumentData = {
     body: ReviewDocument;
     path: {
@@ -4001,6 +4101,22 @@ export type ReviewKbDocumentResponses = {
 };
 
 export type ReviewKbDocumentResponse = ReviewKbDocumentResponses[keyof ReviewKbDocumentResponses];
+
+export type GetKbEmbeddingSpaceData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/kb/embedding-space';
+};
+
+export type GetKbEmbeddingSpaceResponses = {
+    /**
+     * Successful Response
+     */
+    200: KbEmbeddingSpaceSummary;
+};
+
+export type GetKbEmbeddingSpaceResponse = GetKbEmbeddingSpaceResponses[keyof GetKbEmbeddingSpaceResponses];
 
 export type ListKbEvalDatasetsData = {
     body?: never;
