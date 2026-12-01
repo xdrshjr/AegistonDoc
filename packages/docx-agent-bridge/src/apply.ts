@@ -27,7 +27,12 @@ export interface ApplyDocOpsOptions extends Pick<DocxApplyOpsRequest, "author" |
   applied_op_ids?: readonly string[]
 }
 
-export type ApplyDocOpsResult = Required<Omit<DocxApplyOpsResponse, "docx_base64">>
+export type ApplyDocOpsResult = Required<
+  Pick<
+    DocxApplyOpsResponse,
+    "applied_op_ids" | "skipped_op_ids" | "skipped_ops" | "added_comments" | "reassigned_para_ids"
+  >
+>
 
 function equivalentPreviousSiblingId(host: AutomationHost, id: string): string | null {
   if (!host.capabilities.save) return null

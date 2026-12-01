@@ -839,141 +839,448 @@
         "type": "object"
       },
       "DocxApplyOpsRequest": {
-        "properties": {
-          "applied_op_ids": {
-            "description": "Previously applied IDs for this version of the document, to suppress on replay.",
-            "items": {
-              "type": "string"
-            },
-            "title": "Applied Op Ids",
-            "type": "array"
-          },
-          "author": {
-            "anyOf": [
-              {
+        "description": "Apply operations. A storage source is updated unless an output key is supplied.",
+        "oneOf": [
+          {
+            "properties": {
+              "applied_op_ids": {
+                "description": "Previously applied IDs for this version of the document, to suppress on replay.",
+                "items": {
+                  "type": "string"
+                },
+                "title": "Applied Op Ids",
+                "type": "array"
+              },
+              "author": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Author"
+              },
+              "docx_base64": {
                 "type": "string"
               },
-              {
+              "ops": {
+                "items": {
+                  "$ref": "#/components/schemas/DocOp"
+                },
+                "title": "Ops",
+                "type": "array"
+              },
+              "output_storage_key": {
+                "anyOf": [
+                  {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Output Storage Key"
+              },
+              "return_docx_base64": {
+                "default": false,
+                "description": "Include inline bytes when also writing a storage object.",
+                "title": "Return Docx Base64",
+                "type": "boolean"
+              },
+              "storage_key": {
                 "type": "null"
+              },
+              "track_changes": {
+                "default": true,
+                "title": "Track Changes",
+                "type": "boolean"
               }
+            },
+            "required": [
+              "ops",
+              "docx_base64"
             ],
-            "default": null,
-            "title": "Author"
-          },
-          "docx_base64": {
-            "title": "Docx Base64",
-            "type": "string"
-          },
-          "ops": {
-            "items": {
-              "$ref": "#/components/schemas/DocOp"
-            },
-            "title": "Ops",
-            "type": "array"
-          },
-          "track_changes": {
-            "default": true,
-            "title": "Track Changes",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "docx_base64",
-          "ops"
-        ],
-        "title": "DocxApplyOpsRequest",
-        "type": "object"
-      },
-      "DocxApplyOpsResponse": {
-        "properties": {
-          "added_comments": {
-            "items": {
-              "$ref": "#/components/schemas/DocxAppliedComment"
-            },
-            "title": "Added Comments",
-            "type": "array"
-          },
-          "applied_op_ids": {
-            "description": "IDs newly applied in this batch.",
-            "items": {
-              "type": "string"
-            },
-            "title": "Applied Op Ids",
-            "type": "array"
-          },
-          "docx_base64": {
-            "title": "Docx Base64",
-            "type": "string"
-          },
-          "reassigned_para_ids": {
-            "additionalProperties": {
-              "type": "string"
-            },
-            "description": "Original paragraph ID to its current ID when a leading insertion split the anchor.",
-            "title": "Reassigned Para Ids",
             "type": "object"
           },
-          "skipped_op_ids": {
-            "description": "One entry per skipped occurrence, in input order.",
-            "items": {
-              "type": "string"
+          {
+            "properties": {
+              "applied_op_ids": {
+                "description": "Previously applied IDs for this version of the document, to suppress on replay.",
+                "items": {
+                  "type": "string"
+                },
+                "title": "Applied Op Ids",
+                "type": "array"
+              },
+              "author": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Author"
+              },
+              "docx_base64": {
+                "type": "null"
+              },
+              "ops": {
+                "items": {
+                  "$ref": "#/components/schemas/DocOp"
+                },
+                "title": "Ops",
+                "type": "array"
+              },
+              "output_storage_key": {
+                "anyOf": [
+                  {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Output Storage Key"
+              },
+              "return_docx_base64": {
+                "default": false,
+                "description": "Include inline bytes when also writing a storage object.",
+                "title": "Return Docx Base64",
+                "type": "boolean"
+              },
+              "storage_key": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "track_changes": {
+                "default": true,
+                "title": "Track Changes",
+                "type": "boolean"
+              }
             },
-            "title": "Skipped Op Ids",
-            "type": "array"
-          },
-          "skipped_ops": {
-            "items": {
-              "$ref": "#/components/schemas/DocxSkippedOp"
-            },
-            "title": "Skipped Ops",
-            "type": "array"
+            "required": [
+              "ops",
+              "storage_key"
+            ],
+            "type": "object"
           }
-        },
-        "required": [
-          "docx_base64",
-          "applied_op_ids"
         ],
-        "title": "DocxApplyOpsResponse",
-        "type": "object"
+        "title": "DocxApplyOpsRequest"
+      },
+      "DocxApplyOpsResponse": {
+        "oneOf": [
+          {
+            "properties": {
+              "added_comments": {
+                "items": {
+                  "$ref": "#/components/schemas/DocxAppliedComment"
+                },
+                "title": "Added Comments",
+                "type": "array"
+              },
+              "applied_op_ids": {
+                "description": "IDs newly applied in this batch.",
+                "items": {
+                  "type": "string"
+                },
+                "title": "Applied Op Ids",
+                "type": "array"
+              },
+              "docx_base64": {
+                "type": "string"
+              },
+              "reassigned_para_ids": {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "Original paragraph ID to its current ID when a leading insertion split the anchor.",
+                "title": "Reassigned Para Ids",
+                "type": "object"
+              },
+              "sha256": {
+                "type": "null"
+              },
+              "size_bytes": {
+                "type": "null"
+              },
+              "skipped_op_ids": {
+                "description": "One entry per skipped occurrence, in input order.",
+                "items": {
+                  "type": "string"
+                },
+                "title": "Skipped Op Ids",
+                "type": "array"
+              },
+              "skipped_ops": {
+                "items": {
+                  "$ref": "#/components/schemas/DocxSkippedOp"
+                },
+                "title": "Skipped Ops",
+                "type": "array"
+              },
+              "storage_key": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "applied_op_ids",
+              "docx_base64"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "added_comments": {
+                "items": {
+                  "$ref": "#/components/schemas/DocxAppliedComment"
+                },
+                "title": "Added Comments",
+                "type": "array"
+              },
+              "applied_op_ids": {
+                "description": "IDs newly applied in this batch.",
+                "items": {
+                  "type": "string"
+                },
+                "title": "Applied Op Ids",
+                "type": "array"
+              },
+              "docx_base64": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Docx Base64"
+              },
+              "reassigned_para_ids": {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "Original paragraph ID to its current ID when a leading insertion split the anchor.",
+                "title": "Reassigned Para Ids",
+                "type": "object"
+              },
+              "sha256": {
+                "pattern": "^[a-f0-9]{64}$",
+                "type": "string"
+              },
+              "size_bytes": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "skipped_op_ids": {
+                "description": "One entry per skipped occurrence, in input order.",
+                "items": {
+                  "type": "string"
+                },
+                "title": "Skipped Op Ids",
+                "type": "array"
+              },
+              "skipped_ops": {
+                "items": {
+                  "$ref": "#/components/schemas/DocxSkippedOp"
+                },
+                "title": "Skipped Ops",
+                "type": "array"
+              },
+              "storage_key": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "applied_op_ids",
+              "storage_key",
+              "sha256",
+              "size_bytes"
+            ],
+            "type": "object"
+          }
+        ],
+        "title": "DocxApplyOpsResponse"
       },
       "DocxExportRequest": {
-        "properties": {
-          "docx_base64": {
-            "title": "Docx Base64",
-            "type": "string"
+        "description": "Normalize the DOCX and return its bytes unless an output key is supplied.",
+        "oneOf": [
+          {
+            "properties": {
+              "docx_base64": {
+                "type": "string"
+              },
+              "output_storage_key": {
+                "anyOf": [
+                  {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Output Storage Key"
+              },
+              "return_docx_base64": {
+                "default": false,
+                "description": "Include inline bytes when also writing a storage object.",
+                "title": "Return Docx Base64",
+                "type": "boolean"
+              },
+              "storage_key": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "docx_base64"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "docx_base64": {
+                "type": "null"
+              },
+              "output_storage_key": {
+                "anyOf": [
+                  {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Output Storage Key"
+              },
+              "return_docx_base64": {
+                "default": false,
+                "description": "Include inline bytes when also writing a storage object.",
+                "title": "Return Docx Base64",
+                "type": "boolean"
+              },
+              "storage_key": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "storage_key"
+            ],
+            "type": "object"
           }
-        },
-        "required": [
-          "docx_base64"
         ],
-        "title": "DocxExportRequest",
-        "type": "object"
+        "title": "DocxExportRequest"
       },
       "DocxExportResponse": {
-        "properties": {
-          "docx_base64": {
-            "title": "Docx Base64",
-            "type": "string"
+        "description": "Return the normalized DOCX, the stored object metadata, or both.",
+        "oneOf": [
+          {
+            "properties": {
+              "docx_base64": {
+                "type": "string"
+              },
+              "sha256": {
+                "type": "null"
+              },
+              "size_bytes": {
+                "type": "null"
+              },
+              "storage_key": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "docx_base64"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "docx_base64": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Docx Base64"
+              },
+              "sha256": {
+                "pattern": "^[a-f0-9]{64}$",
+                "type": "string"
+              },
+              "size_bytes": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "storage_key": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "storage_key",
+              "sha256",
+              "size_bytes"
+            ],
+            "type": "object"
           }
-        },
-        "required": [
-          "docx_base64"
         ],
-        "title": "DocxExportResponse",
-        "type": "object"
+        "title": "DocxExportResponse"
       },
       "DocxInspectRequest": {
-        "properties": {
-          "docx_base64": {
-            "title": "Docx Base64",
-            "type": "string"
+        "description": "Inspect an inline DOCX or a private storage object.",
+        "oneOf": [
+          {
+            "properties": {
+              "docx_base64": {
+                "type": "string"
+              },
+              "storage_key": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "docx_base64"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "docx_base64": {
+                "type": "null"
+              },
+              "storage_key": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "storage_key"
+            ],
+            "type": "object"
           }
-        },
-        "required": [
-          "docx_base64"
         ],
-        "title": "DocxInspectRequest",
-        "type": "object"
+        "title": "DocxInspectRequest"
       },
       "DocxInspectResponse": {
         "properties": {

@@ -455,6 +455,8 @@ export type DocxAppliedComment = {
 
 /**
  * DocxApplyOpsRequest
+ *
+ * Apply operations. A storage source is updated unless an output key is supplied.
  */
 export type DocxApplyOpsRequest = {
     /**
@@ -467,14 +469,53 @@ export type DocxApplyOpsRequest = {
      * Author
      */
     author?: string | null;
-    /**
-     * Docx Base64
-     */
     docx_base64: string;
     /**
      * Ops
      */
     ops: Array<DocOp>;
+    /**
+     * Output Storage Key
+     */
+    output_storage_key?: string | null;
+    /**
+     * Return Docx Base64
+     *
+     * Include inline bytes when also writing a storage object.
+     */
+    return_docx_base64?: boolean;
+    storage_key?: null;
+    /**
+     * Track Changes
+     */
+    track_changes?: boolean;
+} | {
+    /**
+     * Applied Op Ids
+     *
+     * Previously applied IDs for this version of the document, to suppress on replay.
+     */
+    applied_op_ids?: Array<string>;
+    /**
+     * Author
+     */
+    author?: string | null;
+    docx_base64?: null;
+    /**
+     * Ops
+     */
+    ops: Array<DocOp>;
+    /**
+     * Output Storage Key
+     */
+    output_storage_key?: string | null;
+    /**
+     * Return Docx Base64
+     *
+     * Include inline bytes when also writing a storage object.
+     */
+    return_docx_base64?: boolean;
+    storage_key: string;
     /**
      * Track Changes
      */
@@ -495,9 +536,6 @@ export type DocxApplyOpsResponse = {
      * IDs newly applied in this batch.
      */
     applied_op_ids: Array<string>;
-    /**
-     * Docx Base64
-     */
     docx_base64: string;
     /**
      * Reassigned Para Ids
@@ -507,6 +545,8 @@ export type DocxApplyOpsResponse = {
     reassigned_para_ids?: {
         [key: string]: string;
     };
+    sha256?: null;
+    size_bytes?: null;
     /**
      * Skipped Op Ids
      *
@@ -517,36 +557,109 @@ export type DocxApplyOpsResponse = {
      * Skipped Ops
      */
     skipped_ops?: Array<DocxSkippedOp>;
+    storage_key?: null;
+} | {
+    /**
+     * Added Comments
+     */
+    added_comments?: Array<DocxAppliedComment>;
+    /**
+     * Applied Op Ids
+     *
+     * IDs newly applied in this batch.
+     */
+    applied_op_ids: Array<string>;
+    /**
+     * Docx Base64
+     */
+    docx_base64?: string | null;
+    /**
+     * Reassigned Para Ids
+     *
+     * Original paragraph ID to its current ID when a leading insertion split the anchor.
+     */
+    reassigned_para_ids?: {
+        [key: string]: string;
+    };
+    sha256: string;
+    size_bytes: number;
+    /**
+     * Skipped Op Ids
+     *
+     * One entry per skipped occurrence, in input order.
+     */
+    skipped_op_ids?: Array<string>;
+    /**
+     * Skipped Ops
+     */
+    skipped_ops?: Array<DocxSkippedOp>;
+    storage_key: string;
 };
 
 /**
  * DocxExportRequest
+ *
+ * Normalize the DOCX and return its bytes unless an output key is supplied.
  */
 export type DocxExportRequest = {
-    /**
-     * Docx Base64
-     */
     docx_base64: string;
+    /**
+     * Output Storage Key
+     */
+    output_storage_key?: string | null;
+    /**
+     * Return Docx Base64
+     *
+     * Include inline bytes when also writing a storage object.
+     */
+    return_docx_base64?: boolean;
+    storage_key?: null;
+} | {
+    docx_base64?: null;
+    /**
+     * Output Storage Key
+     */
+    output_storage_key?: string | null;
+    /**
+     * Return Docx Base64
+     *
+     * Include inline bytes when also writing a storage object.
+     */
+    return_docx_base64?: boolean;
+    storage_key: string;
 };
 
 /**
  * DocxExportResponse
+ *
+ * Return the normalized DOCX, the stored object metadata, or both.
  */
 export type DocxExportResponse = {
+    docx_base64: string;
+    sha256?: null;
+    size_bytes?: null;
+    storage_key?: null;
+} | {
     /**
      * Docx Base64
      */
-    docx_base64: string;
+    docx_base64?: string | null;
+    sha256: string;
+    size_bytes: number;
+    storage_key: string;
 };
 
 /**
  * DocxInspectRequest
+ *
+ * Inspect an inline DOCX or a private storage object.
  */
 export type DocxInspectRequest = {
-    /**
-     * Docx Base64
-     */
     docx_base64: string;
+    storage_key?: null;
+} | {
+    docx_base64?: null;
+    storage_key: string;
 };
 
 /**

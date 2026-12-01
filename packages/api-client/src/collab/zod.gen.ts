@@ -170,24 +170,59 @@ export const zDocxAppliedComment = z.object({
 
 /**
  * DocxExportRequest
+ *
+ * Normalize the DOCX and return its bytes unless an output key is supplied.
  */
-export const zDocxExportRequest = z.object({
-    docx_base64: z.string()
-});
+export const zDocxExportRequest = z.union([
+    z.object({
+        docx_base64: z.string(),
+        output_storage_key: z.string().min(1).nullish().default(null),
+        return_docx_base64: z.boolean().optional().default(false),
+        storage_key: z.null().optional()
+    }),
+    z.object({
+        docx_base64: z.null().optional(),
+        output_storage_key: z.string().min(1).nullish().default(null),
+        return_docx_base64: z.boolean().optional().default(false),
+        storage_key: z.string().min(1)
+    })
+]);
 
 /**
  * DocxExportResponse
+ *
+ * Return the normalized DOCX, the stored object metadata, or both.
  */
-export const zDocxExportResponse = z.object({
-    docx_base64: z.string()
-});
+export const zDocxExportResponse = z.union([
+    z.object({
+        docx_base64: z.string(),
+        sha256: z.null().optional(),
+        size_bytes: z.null().optional(),
+        storage_key: z.null().optional()
+    }),
+    z.object({
+        docx_base64: z.string().nullish().default(null),
+        sha256: z.string().regex(/^[a-f0-9]{64}$/),
+        size_bytes: z.int().gte(0),
+        storage_key: z.string().min(1)
+    })
+]);
 
 /**
  * DocxInspectRequest
+ *
+ * Inspect an inline DOCX or a private storage object.
  */
-export const zDocxInspectRequest = z.object({
-    docx_base64: z.string()
-});
+export const zDocxInspectRequest = z.union([
+    z.object({
+        docx_base64: z.string(),
+        storage_key: z.null().optional()
+    }),
+    z.object({
+        docx_base64: z.null().optional(),
+        storage_key: z.string().min(1)
+    })
+]);
 
 /**
  * DocxInspectResponse
@@ -213,14 +248,30 @@ export const zDocxSkippedOp = z.object({
 /**
  * DocxApplyOpsResponse
  */
-export const zDocxApplyOpsResponse = z.object({
-    added_comments: z.array(zDocxAppliedComment).optional(),
-    applied_op_ids: z.array(z.string()),
-    docx_base64: z.string(),
-    reassigned_para_ids: z.record(z.string(), z.string()).optional(),
-    skipped_op_ids: z.array(z.string()).optional(),
-    skipped_ops: z.array(zDocxSkippedOp).optional()
-});
+export const zDocxApplyOpsResponse = z.union([
+    z.object({
+        added_comments: z.array(zDocxAppliedComment).optional(),
+        applied_op_ids: z.array(z.string()),
+        docx_base64: z.string(),
+        reassigned_para_ids: z.record(z.string(), z.string()).optional(),
+        sha256: z.null().optional(),
+        size_bytes: z.null().optional(),
+        skipped_op_ids: z.array(z.string()).optional(),
+        skipped_ops: z.array(zDocxSkippedOp).optional(),
+        storage_key: z.null().optional()
+    }),
+    z.object({
+        added_comments: z.array(zDocxAppliedComment).optional(),
+        applied_op_ids: z.array(z.string()),
+        docx_base64: z.string().nullish().default(null),
+        reassigned_para_ids: z.record(z.string(), z.string()).optional(),
+        sha256: z.string().regex(/^[a-f0-9]{64}$/),
+        size_bytes: z.int().gte(0),
+        skipped_op_ids: z.array(z.string()).optional(),
+        skipped_ops: z.array(zDocxSkippedOp).optional(),
+        storage_key: z.string().min(1)
+    })
+]);
 
 /**
  * ErrorInfo
@@ -350,14 +401,31 @@ export const zDocOp = z.discriminatedUnion('op', [
 
 /**
  * DocxApplyOpsRequest
+ *
+ * Apply operations. A storage source is updated unless an output key is supplied.
  */
-export const zDocxApplyOpsRequest = z.object({
-    applied_op_ids: z.array(z.string()).optional(),
-    author: z.string().nullish().default(null),
-    docx_base64: z.string(),
-    ops: z.array(zDocOp),
-    track_changes: z.boolean().optional().default(true)
-});
+export const zDocxApplyOpsRequest = z.union([
+    z.object({
+        applied_op_ids: z.array(z.string()).optional(),
+        author: z.string().nullish().default(null),
+        docx_base64: z.string(),
+        ops: z.array(zDocOp),
+        output_storage_key: z.string().min(1).nullish().default(null),
+        return_docx_base64: z.boolean().optional().default(false),
+        storage_key: z.null().optional(),
+        track_changes: z.boolean().optional().default(true)
+    }),
+    z.object({
+        applied_op_ids: z.array(z.string()).optional(),
+        author: z.string().nullish().default(null),
+        docx_base64: z.null().optional(),
+        ops: z.array(zDocOp),
+        output_storage_key: z.string().min(1).nullish().default(null),
+        return_docx_base64: z.boolean().optional().default(false),
+        storage_key: z.string().min(1),
+        track_changes: z.boolean().optional().default(true)
+    })
+]);
 
 /**
  * SlotView[CollabSlotType]

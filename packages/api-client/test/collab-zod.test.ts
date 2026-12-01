@@ -3,6 +3,9 @@ import {
   zDocOp,
   zDocxApplyOpsRequest,
   zDocxApplyOpsResponse,
+  zDocxExportRequest,
+  zDocxExportResponse,
+  zDocxInspectRequest,
   zDocxInspectResponse,
 } from "@workspace/api-client/collab/zod"
 import { describe, expect, it } from "vitest"
@@ -80,7 +83,7 @@ describe("generated DOCX sidecar schemas", () => {
       track_changes: false,
       applied_op_ids: ["op-0"],
     }
-    expect(zDocxApplyOpsRequest.parse(options)).toEqual(options)
+    expect(zDocxApplyOpsRequest.parse(options)).toMatchObject(options)
     const response = {
       docx_base64: "DOCX",
       applied_op_ids: ["op-1"],
@@ -90,5 +93,38 @@ describe("generated DOCX sidecar schemas", () => {
       reassigned_para_ids: { p1: "p2" },
     }
     expect(zDocxApplyOpsResponse.parse(response)).toEqual(response)
+  })
+
+  it("requires exactly one input source and accepts output options for storage writes", () => {
+    for (const [schema, extra] of [
+      [zDocxInspectRequest, {}],
+      [zDocxApplyOpsRequest, { ops: [], output_storage_key: "docs/revised.docx" }],
+      [zDocxExportRequest, { output_storage_key: "docs/export.docx", return_docx_base64: true }],
+    ] as const) {
+      const inline = { docx_base64: "DOCX" }
+      const storage = { storage_key: "docs/original.docx" }
+      expect(schema.safeParse({ ...extra, ...inline }).success).toBe(true)
+      expect(schema.safeParse({ ...extra, ...storage }).success).toBe(true)
+      expect(schema.safeParse({ ...extra, ...inline, ...storage }).success).toBe(false)
+      expect(schema.safeParse(extra).success).toBe(false)
+    }
+  })
+
+  it("requires inline bytes or complete metadata and supports returning both", () => {
+    for (const [schema, extra] of [
+      [zDocxApplyOpsResponse, { applied_op_ids: [] }],
+      [zDocxExportResponse, {}],
+    ] as const) {
+      const inline = { docx_base64: "DOCX" }
+      const metadata = { storage_key: "docs/output.docx", sha256: "a".repeat(64), size_bytes: 4 }
+      expect(schema.safeParse({ ...extra, ...inline }).success).toBe(true)
+      expect(schema.safeParse({ ...extra, ...metadata }).success).toBe(true)
+      expect(schema.safeParse({ ...extra, ...metadata, ...inline }).success).toBe(true)
+      expect(
+        schema.safeParse({ ...extra, ...inline, storage_key: metadata.storage_key }).success,
+      ).toBe(false)
+      expect(schema.safeParse({ ...extra, ...metadata, sha256: "wrong" }).success).toBe(false)
+      expect(schema.safeParse(extra).success).toBe(false)
+    }
   })
 })

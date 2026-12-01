@@ -1,7 +1,12 @@
+import pytest
+from pydantic import BaseModel, ValidationError
 from shared_py.export_openapi import build_openapi_documents
 from shared_py.schemas.docx import (
     DocxApplyOpsRequest,
     DocxApplyOpsResponse,
+    DocxExportRequest,
+    DocxExportResponse,
+    DocxInspectRequest,
     DocxInspectResponse,
 )
 
@@ -24,9 +29,10 @@ def test_collab_openapi_exports_stream_and_sidecar_contracts() -> None:
         "DocxExportRequest",
         "DocxExportResponse",
     } <= schemas.keys()
-    assert schemas["DocxApplyOpsRequest"]["properties"]["ops"]["items"] == {
-        "$ref": "#/components/schemas/DocOp"
-    }
+    for mode in schemas["DocxApplyOpsRequest"]["oneOf"]:
+        assert mode["properties"]["ops"]["items"] == {
+            "$ref": "#/components/schemas/DocOp"
+        }
     assert schemas["DocOp"]["discriminator"] == {
         "propertyName": "op",
         "mapping": {
@@ -97,16 +103,66 @@ def test_docx_review_contracts_export_structure_and_replay_metadata():
     response = DocxApplyOpsResponse(docx_base64="", applied_op_ids=[])
     assert response.skipped_ops == response.added_comments == []
     assert response.reassigned_para_ids == {}
-    assert (
-        schemas["DocxApplyOpsRequest"]["properties"]["track_changes"]["default"] is True
-    )
-    response_properties = schemas["DocxApplyOpsResponse"]["properties"]
-    assert response_properties["skipped_ops"]["items"] == {
-        "$ref": "#/components/schemas/DocxSkippedOp"
-    }
-    assert response_properties["added_comments"]["items"] == {
-        "$ref": "#/components/schemas/DocxAppliedComment"
-    }
+    for mode in schemas["DocxApplyOpsRequest"]["oneOf"]:
+        assert mode["properties"]["track_changes"]["default"] is True
+    for mode in schemas["DocxApplyOpsResponse"]["oneOf"]:
+        assert mode["properties"]["skipped_ops"]["items"] == {
+            "$ref": "#/components/schemas/DocxSkippedOp"
+        }
+        assert mode["properties"]["added_comments"]["items"] == {
+            "$ref": "#/components/schemas/DocxAppliedComment"
+        }
+
+
+@pytest.mark.parametrize(
+    ("model", "fields"),
+    [
+        (DocxInspectRequest, {}),
+        (DocxApplyOpsRequest, {"ops": []}),
+        (DocxExportRequest, {}),
+    ],
+)
+def test_docx_source_contracts(
+    model: type[BaseModel], fields: dict[str, object]
+) -> None:
+    schema = model.model_json_schema()
+    inline, storage = schema["oneOf"]
+    assert "docx_base64" in inline["required"]
+    assert inline["properties"]["storage_key"] == {"type": "null"}
+    assert "storage_key" in storage["required"]
+    assert storage["properties"]["docx_base64"] == {"type": "null"}
+
+    model.model_validate({**fields, "docx_base64": "DOCX"})
+    model.model_validate({**fields, "storage_key": "workspace/doc.docx"})
+    with pytest.raises(ValidationError):
+        model.model_validate(fields)
+    with pytest.raises(ValidationError):
+        model.model_validate(
+            {**fields, "docx_base64": "DOCX", "storage_key": "workspace/doc.docx"}
+        )
+
+
+@pytest.mark.parametrize(
+    ("model", "fields"),
+    [(DocxApplyOpsResponse, {"applied_op_ids": []}), (DocxExportResponse, {})],
+)
+def test_docx_output_contracts(
+    model: type[BaseModel], fields: dict[str, object]
+) -> None:
+    schema = model.model_json_schema()
+    inline, storage = schema["oneOf"]
+    assert "docx_base64" in inline["required"]
+    assert {"storage_key", "sha256", "size_bytes"} <= set(storage["required"])
+    stored = {"storage_key": "workspace/doc.docx", "sha256": "a" * 64, "size_bytes": 5}
+    model.model_validate({**fields, "docx_base64": "DOCX"})
+    model.model_validate({**fields, **stored})
+    model.model_validate({**fields, **stored, "docx_base64": "DOCX"})
+    with pytest.raises(ValidationError):
+        model.model_validate(fields)
+    with pytest.raises(ValidationError):
+        model.model_validate(
+            {**fields, "docx_base64": "DOCX", "storage_key": "workspace/doc.docx"}
+        )
 
 
 def test_kb_openapi_exports_embedding_review_contracts():
