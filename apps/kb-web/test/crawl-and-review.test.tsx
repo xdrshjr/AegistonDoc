@@ -315,21 +315,314 @@ it("shows editors only the tasks tab and the upload guidance without admin reque
   expect(calls.some(crawlAdminRequest)).toBe(false)
 })
 
-it("lets administrators change the schedule, validate and create sources, dispatch and retry runs", async () => {
-  let rows = [{ ...source }]
+it("shows a concise source list and a single create button in the active topbar", async () => {
+  const rows: KbSourceInfo[] = [
+    { ...source, config: { query: "signal processing" } },
+    {
+      ...source,
+      id: "arxiv",
+      name: "arXiv DSP",
+      source_type: "arxiv",
+      cron_expr: "0 3 * * 1",
+      config: { search_query: "all:receiver" },
+    },
+    {
+      ...source,
+      id: "web",
+      name: "PDF 文献",
+      source_type: "crawlee",
+      cron_expr: "0 */12 * * *",
+      config: { seed_urls: ["https://example.test/a.pdf", "https://example.test/b.pdf"] },
+    },
+    {
+      ...source,
+      id: "web-fallback",
+      name: "站点采集",
+      source_type: "crawlee",
+      cron_expr: null,
+    },
+    {
+      ...source,
+      id: "web-empty",
+      name: "无抓取地址",
+      source_type: "crawlee",
+      base_url: "",
+      cron_expr: null,
+    },
+    {
+      ...source,
+      id: "openalex",
+      name: "学术检索",
+      source_type: "openalex",
+      cron_expr: "15 4 * * 1",
+    },
+  ]
+  const { calls } = asRole("kb_admin", "/crawl", ({ path }) =>
+    path === "kb/sources" ? page(...rows) : empty,
+  )
+  await screen.findByRole("tab", { name: "采集任务", selected: true })
+  expect(screen.getAllByRole("tab").map((item) => item.textContent)).toEqual(["采集任务", "采集源"])
+  expect(screen.getByRole("button", { name: "上传文件" })).toBeTruthy()
+  absentButtons("新建采集源")
+  expect(request(calls, "get", "kb/sources")).toBeUndefined()
+
+  tab("采集源")
+  const table = await screen.findByRole("table", { name: "采集源" })
+  absentButtons("上传文件")
+  const createButtons = screen.getAllByRole("button", { name: "新建采集源" })
+  expect(createButtons).toHaveLength(1)
+  expect(createButtons[0]?.closest('[data-slot="workbench-topbar"]')).toBeTruthy()
+  const panel = screen.getByRole("tabpanel", { name: "采集源" })
+  expect(panel.querySelector('[data-slot="list-group-header"]')?.textContent).toBe("采集源 6")
+  for (const label of ["数据源总数", "已启用调度", "支持协议"]) {
+    expect(within(panel).queryByText(label)).toBeNull()
+  }
+  expect(
+    within(table)
+      .getAllByRole("columnheader")
+      .map((cell) => cell.textContent),
+  ).toEqual(["名称", "类型", "采集目标", "调度计划", "上次运行", "启用", "操作"])
+  const rowDetails = [
+    [source.name, "Crossref", "signal processing", "每天 03:00 UTC"],
+    ["arXiv DSP", "arXiv", "all:receiver", "每周一 03:00 UTC"],
+    ["PDF 文献", "Crawlee", "https://example.test/a.pdf 等 2 个链接", "每 12 小时"],
+    ["站点采集", "Crawlee", source.base_url, "手动触发"],
+    ["无抓取地址", "Crawlee", "—", "手动触发"],
+    ["学术检索", "OpenAlex", "默认检索", "15 4 * * 1"],
+  ] as const
+  for (const [name, type, target, schedule] of rowDetails) {
+    const cells = within(table)
+      .getByRole("row", { name: new RegExp(name) })
+      .querySelectorAll("td")
+    expect(
+      Array.from(cells)
+        .slice(0, 4)
+        .map((cell) => cell.textContent),
+    ).toEqual([name, type, target, schedule])
+  }
+  expect(within(table).getByText("15 4 * * 1").classList.contains("font-mono")).toBe(true)
+  tab("采集任务")
+  absentButtons("新建采集源")
+  expect(screen.getByRole("button", { name: "上传文件" })).toBeTruthy()
+})
+
+async function openNewSource(name: string) {
+  await screen.findByRole("tab", { name: "采集任务", selected: true })
+  tab("采集源")
+  fireEvent.click(await screen.findByRole("button", { name: "新建采集源" }))
+  const dialog = within(await screen.findByRole("dialog", { name: "新建采集源" }))
+  fill("采集源名称", name)
+  return dialog
+}
+
+it("creates an academic source with a preset schedule and default advanced settings", async () => {
+  const { calls } = asRole("kb_admin", "/crawl", () => empty)
+  const dialog = await openNewSource("arXiv DSP")
+  const type = dialog.getByLabelText<HTMLSelectElement>("采集源类型")
+  expect(Array.from(type.options, (option) => option.text)).toEqual([
+    "OpenAlex 学术检索",
+    "arXiv 预印本",
+    "Crossref 文献元数据",
+    "AMiner 学术搜索",
+    "网页与直链抓取 (Crawlee)",
+  ])
+  expect(dialog.getByLabelText<HTMLSelectElement>("调度计划").selectedOptions[0].text).toBe(
+    "仅手动触发",
+  )
+  expect(dialog.queryByLabelText("Cron 表达式（UTC）")).toBeNull()
+  expect(dialog.getByLabelText<HTMLInputElement>("单次抓取上限").value).toBe("25")
+  const details = dialog.getByText("高级设置（可选）").closest("details")!
+  expect(details.open).toBe(false)
+  const baseUrl = dialog.getByLabelText<HTMLInputElement>("基础 URL")
+  expect(baseUrl.placeholder).toBe("留空默认使用 https://api.openalex.org")
+  fill("采集源类型", "arxiv")
+  expect(baseUrl.placeholder).toBe("留空默认使用 https://export.arxiv.org/api/query")
+  fill("检索关键词", " all:signal ")
+  fill("单次抓取上限", "50")
+  fill("调度计划", "0 3 * * 1")
+  click("保存")
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+  expect(request(calls, "post", "kb/sources")?.body).toEqual({
+    name: "arXiv DSP",
+    source_type: "arxiv",
+    base_url: "",
+    cron_expr: "0 3 * * 1",
+    rate_limit_rpm: 30,
+    config: { query: "all:signal", max_results: 50 },
+    enabled: true,
+  })
+})
+
+it("validates custom Cron and additional JSON and merges structured settings first", async () => {
+  const { calls } = asRole("kb_admin", "/crawl", () => empty)
+  const dialog = await openNewSource("Crossref DSP")
+  fill("采集源类型", "crossref")
+  fill("检索关键词", "receiver")
+  fill("调度计划", "custom")
+  fill("Cron 表达式（UTC）", "99 4 * * 1")
+  click("保存")
+  await dialog.findByText(/Cron 表达式应为有效的五段 UTC 调度表达式/)
+  expect(request(calls, "post", "kb/sources")).toBeUndefined()
+
+  fill("Cron 表达式（UTC）", " 15  4 * * 1 ")
+  const advanced = dialog.getByText("高级设置（可选）")
+  fireEvent.click(advanced)
+  expect(advanced.closest("details")?.open).toBe(true)
+  fill("基础 URL", "https://example.test/crossref")
+  fill("速率限制（RPM）", "42")
+  fill("附加配置（JSON，可选）", "{")
+  click("保存")
+  await dialog.findByText("附加配置必须是有效的 JSON 对象")
+  fill("附加配置（JSON，可选）", "[]")
+  click("保存")
+  await dialog.findByText("附加配置必须是 JSON 对象")
+  expect(request(calls, "post", "kb/sources")).toBeUndefined()
+
+  fill(
+    "附加配置（JSON，可选）",
+    '{"query":"ignored","search_query":"ignored","max_results":999,"mailto":"kb@example.test"}',
+  )
+  click("保存")
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+  expect(request(calls, "post", "kb/sources")?.body).toEqual({
+    name: "Crossref DSP",
+    source_type: "crossref",
+    base_url: "https://example.test/crossref",
+    cron_expr: "15 4 * * 1",
+    rate_limit_rpm: 42,
+    config: { query: "receiver", max_results: 25, mailto: "kb@example.test" },
+    enabled: true,
+  })
+})
+
+it("validates each Crawlee link and saves trimmed nonempty lines", async () => {
+  const { calls } = asRole("kb_admin", "/crawl", () => empty)
+  const dialog = await openNewSource("PDF 文献")
+  fill("采集源类型", "crawlee")
+  expect(dialog.queryByLabelText("检索关键词")).toBeNull()
+  const seedLabel = "抓取链接（每行一个 URL）"
+  click("保存")
+  await dialog.findByText("请填写至少一个抓取链接或基础 URL")
+  fill(seedLabel, "https://example.test/a.pdf\nftp://example.test/b.pdf")
+  click("保存")
+  await dialog.findByText("抓取链接必须是有效的 http 或 https 链接")
+  expect(request(calls, "post", "kb/sources")).toBeUndefined()
+
+  fill(seedLabel, "  https://example.test/a.pdf \n\n http://example.test/b.pdf  ")
+  click("保存")
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+  expect(request(calls, "post", "kb/sources")?.body).toEqual({
+    name: "PDF 文献",
+    source_type: "crawlee",
+    base_url: "",
+    cron_expr: null,
+    rate_limit_rpm: 30,
+    config: {
+      seed_urls: ["https://example.test/a.pdf", "http://example.test/b.pdf"],
+      max_results: 25,
+    },
+    enabled: true,
+  })
+})
+
+it("uses the Crawlee base URL when the links field is empty", async () => {
+  const { calls } = asRole("kb_admin", "/crawl", () => empty)
+  const dialog = await openNewSource("站点采集")
+  fill("采集源类型", "crawlee")
+  fireEvent.click(dialog.getByText("高级设置（可选）"))
+  fill("基础 URL", "ftp://example.test")
+  click("保存")
+  await dialog.findByText("基础 URL 必须是有效的 http 或 https 链接")
+
+  fill("基础 URL", "https://example.test")
+  click("保存")
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+  expect(request(calls, "post", "kb/sources")?.body).toMatchObject({
+    source_type: "crawlee",
+    base_url: "https://example.test",
+    cron_expr: null,
+    config: { max_results: 25 },
+  })
+  expect(request(calls, "post", "kb/sources")?.body).not.toHaveProperty("config.seed_urls")
+})
+
+it("edits a source, normalizes legacy keywords, and preserves additional configuration", async () => {
+  const legacy = {
+    ...source,
+    source_type: "arxiv",
+    name: "arXiv DSP",
+    base_url: "",
+    cron_expr: "15 4 * * 1",
+    config: { search_query: "all:signal", max_results: 80, mailto: "kb@example.test" },
+  }
+  const { calls } = asRole("kb_admin", "/crawl", ({ path }) => {
+    if (path === "kb/sources") return page(legacy)
+    if (path === "kb/sources/" + sourceId) return legacy
+    return empty
+  })
+  tab("采集源")
+  fireEvent.click(await screen.findByRole("button", { name: "编辑" }))
+  const dialog = within(await screen.findByRole("dialog", { name: "编辑采集源" }))
+  expect(dialog.getByLabelText<HTMLInputElement>("采集源名称").readOnly).toBe(true)
+  expect(dialog.getByLabelText<HTMLSelectElement>("采集源类型").disabled).toBe(true)
+  expect(dialog.getByLabelText<HTMLInputElement>("检索关键词").value).toBe("all:signal")
+  expect(dialog.getByLabelText<HTMLInputElement>("单次抓取上限").value).toBe("80")
+  expect(dialog.getByLabelText<HTMLSelectElement>("调度计划").value).toBe("custom")
+  expect(dialog.getByLabelText<HTMLInputElement>("Cron 表达式（UTC）").value).toBe("15 4 * * 1")
+  expect(dialog.getByText("高级设置（可选）").closest("details")?.open).toBe(true)
+  const extra = dialog.getByLabelText<HTMLTextAreaElement>("附加配置（JSON，可选）")
+  expect(JSON.parse(extra.value)).toEqual({ mailto: "kb@example.test" })
+
+  fill("检索关键词", "all:receiver")
+  fill("调度计划", "")
+  expect(dialog.queryByLabelText("Cron 表达式（UTC）")).toBeNull()
+  click("保存")
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+  expect(request(calls, "patch", "kb/sources/" + sourceId)?.body).toEqual({
+    base_url: "",
+    cron_expr: null,
+    rate_limit_rpm: 30,
+    config: { query: "all:receiver", max_results: 80, mailto: "kb@example.test" },
+  })
+})
+
+it("keeps legacy batch upload sources editable", async () => {
+  const legacy = {
+    ...source,
+    source_type: "batch_upload",
+    config: { extensions: [".pdf"], max_results: 50 },
+  }
+  const { calls } = asRole("kb_admin", "/crawl", ({ path }) => {
+    if (path === "kb/sources") return page(legacy)
+    if (path === "kb/sources/" + sourceId) return legacy
+    return empty
+  })
+  tab("采集源")
+  fireEvent.click(await screen.findByRole("button", { name: "编辑" }))
+  const dialog = within(await screen.findByRole("dialog", { name: "编辑采集源" }))
+  const type = dialog.getByLabelText<HTMLSelectElement>("采集源类型")
+  expect(type.value).toBe("batch_upload")
+  expect(type.selectedOptions[0].text).toBe("批量上传")
+  expect(dialog.queryByLabelText("单次抓取上限")).toBeNull()
+  click("保存")
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+  expect(request(calls, "patch", "kb/sources/" + sourceId)?.body).toMatchObject({
+    config: legacy.config,
+    cron_expr: source.cron_expr,
+  })
+})
+
+it("lets administrators disable and enable sources, dispatch and retry runs", async () => {
+  let row = { ...source }
   let runs = [run]
+  const sourcePath = "kb/sources/" + sourceId
   const { calls } = asRole("kb_admin", "/crawl", ({ method, path, body }) => {
-    if (path === "kb/sources" && method === "post") {
-      const added = { ...source, ...(body as Partial<KbSourceInfo>), id: "source-created" }
-      rows = [...rows, added]
-      return added
+    if (path === "kb/sources") return page(row)
+    if (path === sourcePath && method === "patch") {
+      row = { ...row, ...(body as { enabled: boolean }) }
+      return row
     }
-    if (path === "kb/sources") return page(...rows)
-    if (path === "kb/sources/" + sourceId && method === "patch") {
-      rows[0] = { ...rows[0], ...(body as { enabled: boolean }) }
-      return rows[0]
-    }
-    if (path === "kb/sources/" + sourceId + "/trigger") return run
+    if (path === sourcePath + "/trigger") return run
     if (path === "kb/crawl-runs/" + runId + "/retry") {
       runs = [{ ...run, status: "pending", celery_task_id: "celery-crossref-retry" }]
       return runs[0]
@@ -338,52 +631,25 @@ it("lets administrators change the schedule, validate and create sources, dispat
     return empty
   })
   await screen.findByText("celery-crossref-44")
-  expect(screen.getAllByRole("tab").map((item) => item.textContent)).toEqual(["采集任务", "采集源"])
-  expect(screen.getByRole("tab", { name: "采集任务", selected: true })).toBeTruthy()
-  expect(screen.getByRole("button", { name: "上传文件" })).toBeTruthy()
-  expect(request(calls, "get", "kb/sources")).toBeUndefined()
-
   tab("采集源")
-  await screen.findByText(source.name)
-  absentButtons("上传文件")
-  const enabled = screen.getByRole("switch", { name: source.name + " 启用" })
+  const enabled = await screen.findByRole("switch", { name: source.name + " 启用" })
   fireEvent.click(enabled)
   await waitFor(() => expect(enabled.getAttribute("aria-checked")).toBe("false"))
-  expect(request(calls, "patch", "kb/sources/" + sourceId)?.body).toEqual({ enabled: false })
+  await waitFor(() => expect(enabled.hasAttribute("disabled")).toBe(false))
+  fireEvent.click(enabled)
+  await waitFor(() => expect(enabled.getAttribute("aria-checked")).toBe("true"))
+  await waitFor(() => expect(enabled.hasAttribute("disabled")).toBe(false))
+  expect(
+    calls
+      .filter((call) => call.method === "patch" && call.path === sourcePath)
+      .map((call) => call.body),
+  ).toEqual([{ enabled: false }, { enabled: true }])
 
-  click("新建采集源")
-  await screen.findByRole("dialog", { name: "新建采集源" })
-  fill("采集源名称", "arXiv DSP")
-  fill("采集源类型", "arxiv")
-  fill("基础 URL", "https://example.test/arxiv")
-  fill("Cron 表达式（UTC）", "15 4 * * 1")
-  fill("速率限制（RPM）", "42")
-  fill("采集配置（JSON）", "[]")
-  click("保存")
-  await screen.findByText("采集配置必须是 JSON 对象")
-  expect(request(calls, "post", "kb/sources")).toBeUndefined()
-  fill("采集配置（JSON）", '{"query":"signal"}')
-  click("保存")
-  await screen.findByText("arXiv DSP")
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
-  expect(request(calls, "post", "kb/sources")?.body).toEqual({
-    name: "arXiv DSP",
-    source_type: "arxiv",
-    base_url: "https://example.test/arxiv",
-    cron_expr: "15 4 * * 1",
-    rate_limit_rpm: 42,
-    config: { query: "signal" },
-    enabled: true,
-  })
-
-  fireEvent.click(
-    within(screen.getByRole("row", { name: /Crossref Signal/ })).getByRole("button", {
-      name: "立即触发",
-    }),
-  )
+  click("立即触发")
   await screen.findByText("上游请求超时")
-  expect(request(calls, "post", "kb/sources/" + sourceId + "/trigger")).toBeDefined()
+  expect(request(calls, "post", sourcePath + "/trigger")).toBeDefined()
   expect(screen.getByRole("tab", { name: "采集任务" }).getAttribute("aria-selected")).toBe("true")
+  absentButtons("新建采集源")
   click("重跑任务")
   await screen.findByText("celery-crossref-retry")
   expect(request(calls, "post", "kb/crawl-runs/" + runId + "/retry")).toBeDefined()

@@ -82,6 +82,84 @@ function cronValue(input: string) {
   return fields.join(" ")
 }
 
+const sourceTypes: Record<
+  KbSourceInfo["source_type"],
+  { name: string; label: string; defaultUrl?: string }
+> = {
+  openalex: {
+    name: "OpenAlex",
+    label: "OpenAlex 学术检索",
+    defaultUrl: "https://api.openalex.org",
+  },
+  arxiv: {
+    name: "arXiv",
+    label: "arXiv 预印本",
+    defaultUrl: "https://export.arxiv.org/api/query",
+  },
+  crossref: {
+    name: "Crossref",
+    label: "Crossref 文献元数据",
+    defaultUrl: "https://api.crossref.org",
+  },
+  aminer: {
+    name: "AMiner",
+    label: "AMiner 学术搜索",
+    defaultUrl: "https://api.aminer.cn/api/search/pub",
+  },
+  crawlee: { name: "Crawlee", label: "网页与直链抓取 (Crawlee)" },
+  batch_upload: { name: "批量上传", label: "批量上传" },
+}
+
+const sourceSchedules = [
+  { value: "", label: "仅手动触发", summary: "手动触发" },
+  { value: "0 3 * * *", label: "每天 03:00 (UTC)", summary: "每天 03:00 UTC" },
+  { value: "0 3 * * 1", label: "每周一 03:00 (UTC)", summary: "每周一 03:00 UTC" },
+  { value: "0 */12 * * *", label: "每 12 小时", summary: "每 12 小时" },
+]
+const structuredConfigKeys = new Set(["query", "search_query", "seed_urls", "max_results"])
+const defaultSourceLimit = 25
+const defaultSourceRpm = 30
+
+function seedUrls(config: KbSourceInfo["config"]) {
+  const seeds = config?.seed_urls
+  return Array.isArray(seeds)
+    ? seeds.filter((seed): seed is string => typeof seed === "string" && !!seed.trim())
+    : []
+}
+
+function sourceTarget(source: KbSourceInfo) {
+  if (source.source_type === "crawlee") {
+    const seeds = seedUrls(source.config)
+    if (seeds.length > 1) return `${seeds[0]} 等 ${seeds.length} 个链接`
+    return seeds[0] || source.base_url || "—"
+  }
+  for (const query of [source.config?.query, source.config?.search_query]) {
+    if (typeof query === "string" && query.trim()) return query
+  }
+  return "默认检索"
+}
+
+function extraSourceConfig(config: Record<string, unknown>, type: KbSourceInfo["source_type"]) {
+  if (type === "batch_upload") return config
+  return Object.fromEntries(
+    Object.entries(config).filter(([key]) => !structuredConfigKeys.has(key)),
+  )
+}
+
+function parseSourceConfig(input: string): Record<string, unknown> {
+  if (!input.trim()) return {}
+  let config: unknown
+  try {
+    config = JSON.parse(input)
+  } catch {
+    throw new Error("附加配置必须是有效的 JSON 对象")
+  }
+  if (typeof config !== "object" || config === null || Array.isArray(config)) {
+    throw new Error("附加配置必须是 JSON 对象")
+  }
+  return config as Record<string, unknown>
+}
+
 function SourceForm({
   source,
   close,
@@ -92,26 +170,67 @@ function SourceForm({
   refresh: () => Promise<void>
 }) {
   const options = useKbOptions()
+  const [type, setType] = useState(source?.source_type ?? "openalex")
+  const [customCron, setCustomCron] = useState(source?.cron_expr ?? "")
+  const [schedule, setSchedule] = useState(
+    sourceSchedules.find(({ value }) => value === customCron.trim().replace(/\s+/g, " "))?.value ??
+      "custom",
+  )
+  const config = source?.config ?? {}
+  const query = config.query ?? config.search_query
+  const savedLimit = config.max_results
+  const configuredLimit =
+    typeof savedLimit === "number" || typeof savedLimit === "string"
+      ? Number(savedLimit)
+      : defaultSourceLimit
+  const limit = Number.isFinite(configuredLimit)
+    ? Math.min(1000, Math.max(1, Math.trunc(configuredLimit)))
+    : defaultSourceLimit
+  const extras = extraSourceConfig(config, type)
+  const hasExtras = Object.keys(extras).length > 0
+  const hasAdvancedSettings =
+    !!source &&
+    (!!source.base_url?.trim() ||
+      (source.rate_limit_rpm ?? defaultSourceRpm) !== defaultSourceRpm ||
+      Object.keys(extras).some((key) => !structuredConfigKeys.has(key)))
+  const defaultUrl = sourceTypes[type].defaultUrl
+
   return (
     <FormDialog
       title={source ? "编辑采集源" : "新建采集源"}
       close={close}
       save={async (fields) => {
-        let config: unknown
-        try {
-          config = JSON.parse(fieldText(fields, "config"))
-        } catch {
-          throw new Error("采集配置必须是有效的 JSON 对象")
-        }
-        if (typeof config !== "object" || config === null || Array.isArray(config)) {
-          throw new Error("采集配置必须是 JSON 对象")
-        }
+        const config = extraSourceConfig(parseSourceConfig(fieldText(fields, "extra_config")), type)
         const base_url = fieldText(fields, "base_url").trim()
         if (base_url) httpUrl(base_url, "基础 URL 必须是有效的 http 或 https 链接")
+        if (type !== "batch_upload") {
+          const maxResults = Number(fields.get("max_results"))
+          if (!Number.isInteger(maxResults) || maxResults < 1 || maxResults > 1000) {
+            throw new Error("单次抓取上限必须是 1 到 1000 的整数")
+          }
+          config.max_results = maxResults
+          if (type === "crawlee") {
+            const seeds = fieldText(fields, "seed_urls")
+              .split(/\r?\n/)
+              .map((seed) => seed.trim())
+              .filter(Boolean)
+            for (const seed of seeds) {
+              httpUrl(seed, "抓取链接必须是有效的 http 或 https 链接")
+            }
+            if (seeds.length) config.seed_urls = seeds
+            // The collector falls back to base_url when seed_urls is omitted.
+            else if (!base_url) throw new Error("请填写至少一个抓取链接或基础 URL")
+          } else {
+            const query = fieldText(fields, "query").trim()
+            if (query) config.query = query
+          }
+        }
+        const cron_expr = cronValue(schedule === "custom" ? customCron : schedule)
+        if (schedule === "custom" && !cron_expr) throw new Error("请填写 Cron 表达式")
         const values = {
           base_url,
           config,
-          cron_expr: cronValue(fieldText(fields, "cron_expr")),
+          cron_expr,
           rate_limit_rpm: Number(fields.get("rate_limit_rpm")),
         }
         if (source) {
@@ -121,7 +240,7 @@ function SourceForm({
           const body = zCreateKbSource.parse({
             ...values,
             name: fieldText(fields, "name").trim(),
-            source_type: fields.get("source_type"),
+            source_type: type,
           })
           await createKbSource({ ...options, body })
         }
@@ -141,46 +260,115 @@ function SourceForm({
         <Select
           name="source_type"
           disabled={!!source}
-          defaultValue={source?.source_type ?? "openalex"}
+          value={type}
+          onChange={(event) => setType(zSourceType.parse(event.target.value))}
         >
-          <Choices
-            items={zSourceType.options.filter(
-              (item) => item !== "batch_upload" || source?.source_type === item,
-            )}
-          />
+          {zSourceType.options
+            .filter((item) => item !== "batch_upload" || source?.source_type === item)
+            .map((item) => (
+              <option key={item} value={item}>
+                {sourceTypes[item].label}
+              </option>
+            ))}
         </Select>
       </Field>
-      <Field label="基础 URL">
-        <Input name="base_url" type="url" maxLength={512} defaultValue={source?.base_url} />
+      {type !== "batch_upload" && (
+        <>
+          {type === "crawlee" ? (
+            <Field key="seed_urls" label="抓取链接（每行一个 URL）">
+              <Textarea name="seed_urls" defaultValue={seedUrls(config).join("\n")} />
+            </Field>
+          ) : (
+            <Field key="query" label="检索关键词">
+              <Input name="query" defaultValue={typeof query === "string" ? query : ""} />
+            </Field>
+          )}
+          <Field label="单次抓取上限">
+            <Input
+              name="max_results"
+              className={numeric}
+              type="number"
+              required
+              min={1}
+              max={1000}
+              defaultValue={limit}
+            />
+          </Field>
+        </>
+      )}
+      <Field label="调度计划">
+        <Select
+          name="schedule"
+          value={schedule}
+          onChange={(event) => setSchedule(event.target.value)}
+        >
+          {sourceSchedules.map(({ value, label }) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+          <option value="custom">自定义 Cron…</option>
+        </Select>
       </Field>
-      <Field label="Cron 表达式（UTC）">
-        <Input
-          name="cron_expr"
-          className={numeric}
-          maxLength={64}
-          placeholder="0 3 * * *"
-          defaultValue={source?.cron_expr ?? ""}
-        />
-      </Field>
-      <Field label="速率限制（RPM）">
-        <Input
-          name="rate_limit_rpm"
-          className={numeric}
-          type="number"
-          required
-          min={1}
-          max={6000}
-          defaultValue={source?.rate_limit_rpm ?? 30}
-        />
-      </Field>
-      <Field label="采集配置（JSON）">
-        <Textarea
-          name="config"
-          className={numeric}
-          required
-          defaultValue={JSON.stringify(source?.config ?? {}, null, 2)}
-        />
-      </Field>
+      {schedule === "custom" && (
+        <Field label="Cron 表达式（UTC）">
+          <Input
+            name="cron_expr"
+            className={numeric}
+            required
+            maxLength={64}
+            placeholder="0 3 * * *"
+            value={customCron}
+            onChange={(event) => setCustomCron(event.target.value)}
+          />
+        </Field>
+      )}
+      <details
+        open={hasAdvancedSettings}
+        className="rounded-md border border-[var(--line-subtle)]"
+        onInvalid={(event) => {
+          event.currentTarget.open = true
+        }}
+      >
+        <summary className="cursor-pointer rounded-md px-3 py-2 text-[13px] leading-5 font-medium text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/40">
+          高级设置（可选）
+        </summary>
+        <div className="grid gap-3 px-3 pt-1 pb-3">
+          <Field label="基础 URL">
+            <Input
+              name="base_url"
+              type="url"
+              maxLength={512}
+              placeholder={
+                defaultUrl
+                  ? `留空默认使用 ${defaultUrl}`
+                  : type === "crawlee"
+                    ? "留空时使用上方抓取链接"
+                    : undefined
+              }
+              defaultValue={source?.base_url}
+            />
+          </Field>
+          <Field label="速率限制（RPM）">
+            <Input
+              name="rate_limit_rpm"
+              className={numeric}
+              type="number"
+              required
+              min={1}
+              max={6000}
+              defaultValue={source?.rate_limit_rpm ?? defaultSourceRpm}
+            />
+          </Field>
+          <Field label="附加配置（JSON，可选）">
+            <Textarea
+              name="extra_config"
+              className={numeric}
+              defaultValue={hasExtras ? JSON.stringify(extras, null, 2) : ""}
+            />
+          </Field>
+        </div>
+      </details>
     </FormDialog>
   )
 }
@@ -215,23 +403,18 @@ function Sources({ showRuns }: { showRuns: () => void }) {
   const currentPage = Math.min(page, Math.max(1, Math.ceil(total / pageSize)))
   return (
     <>
-      <MetricStrip>
-        <Metric label="数据源总数">{sources.data ? total : "—"}</Metric>
-        <Metric label="已启用调度">
-          {sources.data?.filter((source) => source.enabled && source.cron_expr).length ?? "—"}
-        </Metric>
-        <Metric label="支持协议">OpenAlex / arXiv / Crossref / AMiner / Crawlee</Metric>
-      </MetricStrip>
+      <TopbarContent
+        actions={
+          <Button size="sm" disabled={action.busy} onClick={() => setEditing("new")}>
+            <IconSlot>
+              <Icons.Plus />
+            </IconSlot>
+            新建采集源
+          </Button>
+        }
+      />
       <ListGroupHeader>
-        采集源
-        <Action
-          className="ml-auto"
-          variant="default"
-          disabled={action.busy}
-          onClick={() => setEditing("new")}
-        >
-          <Icons.Plus /> 新建采集源
-        </Action>
+        采集源 <span className={numeric}>{total}</span>
       </ListGroupHeader>
       <Feedback error={action.error} />
       <QueryStatus
@@ -243,68 +426,77 @@ function Sources({ showRuns }: { showRuns: () => void }) {
       {!!total && (
         <KbTable
           label="采集源"
-          columns={[
-            "名称",
-            "类型",
-            "Cron（UTC）",
-            { label: "RPM", numeric: true },
-            "上次运行",
-            "启用",
-            "操作",
-          ]}
+          columns={["名称", "类型", "采集目标", "调度计划", "上次运行", "启用", "操作"]}
         >
           {sources.data
             ?.slice((currentPage - 1) * pageSize, currentPage * pageSize)
-            .map((source) => (
-              <TableRow key={source.id}>
-                <TableCell className="font-medium">{source.name}</TableCell>
-                <TableCell>
-                  <Chip dot="accent">{source.source_type}</Chip>
-                </TableCell>
-                <TableCell className={numeric}>{source.cron_expr ?? "—"}</TableCell>
-                <TableCell className={`text-right ${numeric}`}>{source.rate_limit_rpm}</TableCell>
-                <TableCell className={numeric}>{source.last_run_at ?? "—"}</TableCell>
-                <TableCell>
-                  <Switch
-                    aria-label={source.name + " 启用"}
-                    checked={source.enabled}
-                    disabled={action.busy}
-                    onCheckedChange={(enabled) =>
-                      void action.run(async () => {
-                        await updateKbSource({
-                          ...options,
-                          path: { source_id: source.id },
-                          body: zUpdateKbSource.parse({ enabled }),
-                        })
-                        await refresh()
-                      })
-                    }
-                  />
-                </TableCell>
-                <TableCell>
-                  <div className="flex gap-1">
-                    <Action
+            .map((source) => {
+              const target = sourceTarget(source)
+              const schedule = sourceSchedules.find(
+                ({ value }) => value === (source.cron_expr ?? ""),
+              )
+              return (
+                <TableRow key={source.id}>
+                  <TableCell className="font-medium">{source.name}</TableCell>
+                  <TableCell>
+                    <Chip dot="accent">{sourceTypes[source.source_type].name}</Chip>
+                  </TableCell>
+                  <TableCell>
+                    <div className="max-w-64 wrap-anywhere">{target}</div>
+                  </TableCell>
+                  <TableCell>
+                    {schedule ? (
+                      schedule.summary
+                    ) : (
+                      <code className={numeric}>{source.cron_expr}</code>
+                    )}
+                  </TableCell>
+                  <TableCell className={numeric}>{source.last_run_at ?? "—"}</TableCell>
+                  <TableCell>
+                    <Switch
+                      aria-label={source.name + " 启用"}
+                      checked={source.enabled}
                       disabled={action.busy}
-                      onClick={() =>
+                      onCheckedChange={(enabled) =>
                         void action.run(async () => {
-                          await triggerKbSourceCrawl({ ...options, path: { source_id: source.id } })
-                          await Promise.all([refresh(), refreshRuns()])
-                          showRuns()
+                          await updateKbSource({
+                            ...options,
+                            path: { source_id: source.id },
+                            body: zUpdateKbSource.parse({ enabled }),
+                          })
+                          await refresh()
                         })
                       }
-                    >
-                      立即触发
-                    </Action>
-                    <Action disabled={action.busy} onClick={() => setEditing(source)}>
-                      编辑
-                    </Action>
-                    <Action disabled={action.busy} onClick={() => setDeleting(source)}>
-                      删除
-                    </Action>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))}
+                    />
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex gap-1">
+                      <Action
+                        disabled={action.busy}
+                        onClick={() =>
+                          void action.run(async () => {
+                            await triggerKbSourceCrawl({
+                              ...options,
+                              path: { source_id: source.id },
+                            })
+                            await Promise.all([refresh(), refreshRuns()])
+                            showRuns()
+                          })
+                        }
+                      >
+                        立即触发
+                      </Action>
+                      <Action disabled={action.busy} onClick={() => setEditing(source)}>
+                        编辑
+                      </Action>
+                      <Action disabled={action.busy} onClick={() => setDeleting(source)}>
+                        删除
+                      </Action>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              )
+            })}
         </KbTable>
       )}
       <PageControls page={currentPage} total={total} change={setPage} />
@@ -610,7 +802,7 @@ export function CrawlPage() {
         </TabsContent>
         {admin && (
           <TabsContent value={sourcesLabel} className="mt-0 focus-visible:ring-inset">
-            <Sources showRuns={() => setSelected(runsLabel)} />
+            {section === sourcesLabel && <Sources showRuns={() => setSelected(runsLabel)} />}
           </TabsContent>
         )}
       </Segments>
