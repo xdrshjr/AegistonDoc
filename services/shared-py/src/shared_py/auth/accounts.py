@@ -14,6 +14,29 @@ from shared_py.db.models import AuditLog, InviteCode, RefreshToken, User
 from .security import AuthError, password_hasher, validate_password
 
 
+def audit_entry(
+    request: Request,
+    actor: UUID,
+    action: str,
+    resource: str,
+    target: UUID | None = None,
+    workspace: UUID | None = None,
+    **details,
+) -> AuditLog:
+    request.state.user_id = str(actor)
+    return AuditLog(
+        actor_user_id=actor,
+        actor_type="user",
+        action=action,
+        resource_type=resource,
+        resource_id=str(target) if target else None,
+        workspace_id=workspace,
+        trace_id=get_contextvars().get("trace_id"),
+        ip_address=request.client.host if request.client else None,
+        details=details,
+    )
+
+
 def audit(
     session: AsyncSession,
     request: Request,
@@ -23,20 +46,9 @@ def audit(
     target: UUID | None = None,
     workspace: UUID | None = None,
     **details,
-):
-    request.state.user_id = str(actor)
+) -> None:
     session.add(
-        AuditLog(
-            actor_user_id=actor,
-            actor_type="user",
-            action=action,
-            resource_type=resource,
-            resource_id=str(target) if target else None,
-            workspace_id=workspace,
-            trace_id=get_contextvars().get("trace_id"),
-            ip_address=request.client.host if request.client else None,
-            details=details,
-        )
+        audit_entry(request, actor, action, resource, target, workspace, **details)
     )
 
 

@@ -21,6 +21,7 @@ from shared_py.auth import (
     auth_router,
     bootstrap_admin,
 )
+from shared_py.auth.dependencies import PrincipalContext
 from shared_py.auth.schemas import CollabRole
 from shared_py.db.error_sink import database_lifespan
 from shared_py.model_slot_routes import model_slot_router
@@ -29,13 +30,19 @@ from shared_py.observability.middleware import traced_server_error
 from shared_py.storage import StorageError
 from shared_py.storage_routes import local_storage_router
 
-from . import documents, memory, threads, workspaces
+from . import documents, memory, runs, threads, workspaces
+from .agents.runtime import AgentRuntime, ModelResolver
+from .kb_client import KBClient
 from .sandbox import SandboxExecutor
 from .sidecar_client import SidecarClient
 from .streaming import StreamEventBroker
 
 
-def create_app(settings: CollabSettings | None = None) -> FastAPI:
+def create_app(
+    settings: CollabSettings | None = None,
+    *,
+    model_resolver: ModelResolver | None = None,
+) -> FastAPI:
     config = settings or get_collab_settings()
     service = config.service_name
     service_version = version(service)
@@ -76,8 +83,32 @@ def create_app(settings: CollabSettings | None = None) -> FastAPI:
                         timeout=config.sandbox_timeout_seconds,
                         max_output_bytes=config.sandbox_max_output_bytes,
                     )
+                    app.state.kb_client = KBClient(
+                        upstream, config.kb_open_api_base_url, config.kb_service_api_key
+                    )
+
+                    async def resolve_model(
+                        actor: PrincipalContext, thinking: bool | None
+                    ):
+                        hub: ModelHub = app.state.model_hub
+                        return await hub.get_chat_model(
+                            "chat",
+                            thinking=thinking,
+                            actor_user_id=actor.user_id,
+                            workspace_id=actor.workspace_id,
+                        )
+
+                    runtime = AgentRuntime(
+                        app.state.memory,
+                        app.state.stream_broker,
+                        model_resolver or resolve_model,
+                    )
+                    app.state.agent_runtime = runtime
                     async with app.state.memory.lifespan():
-                        yield
+                        try:
+                            yield
+                        finally:
+                            await runtime.close()
 
     app = FastAPI(title=service, version=service_version, lifespan=lifespan)
     app.add_exception_handler(500, traced_server_error)
@@ -92,6 +123,7 @@ def create_app(settings: CollabSettings | None = None) -> FastAPI:
     app.include_router(workspaces.router)
     app.include_router(documents.router)
     app.include_router(threads.router)
+    app.include_router(runs.router)
     app.include_router(memory.router)
     app.include_router(local_storage_router())
     app.add_middleware(ObservabilityMiddleware, settings=config)

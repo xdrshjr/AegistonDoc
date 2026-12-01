@@ -1,0 +1,276 @@
+import json
+from collections.abc import Iterator, Sequence
+from typing import Any
+from unittest.mock import Mock
+from uuid import uuid4
+
+import httpx
+import pytest
+from collab_server.agents.tools import (
+    WRITE_TOOLS,
+    ToolContext,
+    ToolServices,
+    build_tools_for_principal,
+    run_sandbox_script,
+)
+from collab_server.kb_client import ClaimInput, KBClient
+from collab_server.sandbox import SandboxResult
+from langchain_core.callbacks import CallbackManagerForLLMRun
+from langchain_core.language_models import BaseChatModel
+from langchain_core.messages import AIMessage, AIMessageChunk, BaseMessage, ToolMessage
+from langchain_core.outputs import ChatGeneration, ChatGenerationChunk, ChatResult
+from langchain_core.utils.function_calling import convert_to_openai_tool
+from shared_py.auth.dependencies import PrincipalContext
+from shared_py.auth.security import AuthError
+
+PARA = "AA000000"
+OP = {
+    "op": "replace_paragraph",
+    "op_id": "model-id",
+    "para_id": PARA,
+    "text": "Revised text",
+}
+FORBIDDEN_TOOLS = {
+    "ls",
+    "read_file",
+    "write_file",
+    "edit_file",
+    "glob",
+    "grep",
+    "execute",
+    "task",
+}
+
+
+class DeterministicModel(BaseChatModel):
+    role: str
+    selected_output: str | None = None
+
+    @property
+    def _llm_type(self) -> str:
+        return "collab-test"
+
+    def bind_tools(self, tools: Sequence, **kwargs: Any):
+        names = {convert_to_openai_tool(tool)["function"]["name"] for tool in tools}
+        assert not (names & FORBIDDEN_TOOLS), names
+        if self.role == "ws_viewer":
+            assert not (names & {tool.name for tool in WRITE_TOOLS}), names
+        self.selected_output = next(
+            iter(names & {"OutlinePlan", "DraftOperations", "ReviewOutput"}), None
+        )
+        return self
+
+    def _reply(self, messages: list[BaseMessage]) -> AIMessage:
+        structured = {
+            "OutlinePlan": {
+                "outline_markdown": "# Draft outline",
+                "todos": [
+                    {"id": "todo", "title": "Gather sources", "status": "pending"}
+                ],
+            },
+            "DraftOperations": {"ops": [OP]},
+            "ReviewOutput": {
+                "findings": [
+                    {
+                        "dimension": "language",
+                        "para_id": PARA,
+                        "severity": "low",
+                        "reason": "Spelling",
+                        "doc_op": OP,
+                    },
+                    {
+                        "dimension": "logic",
+                        "para_id": PARA,
+                        "severity": "medium",
+                        "reason": "Missing premise",
+                    },
+                ],
+                "claims": [
+                    {
+                        "claim_id": "claim-1",
+                        "text": "The threshold is 45 dB",
+                        "para_id": PARA,
+                    }
+                ],
+            },
+        }
+        if self.selected_output:
+            return AIMessage(
+                content="",
+                tool_calls=[
+                    {
+                        "name": self.selected_output,
+                        "id": uuid4().hex,
+                        "args": structured[self.selected_output],
+                    }
+                ],
+            )
+        if any(m.content == "Read stored outline with a tool" for m in messages):
+            if isinstance(messages[-1], ToolMessage):
+                return AIMessage(content=messages[-1].content)
+            return AIMessage(
+                content="",
+                tool_calls=[
+                    {
+                        "name": "read_memory_file",
+                        "id": "read-outline",
+                        "args": {"path": "/outline.md"},
+                    }
+                ],
+            )
+        text = (
+            "Research notes [1]"
+            if any("kb_answer" in str(m.content) for m in messages)
+            else "Academic discussion"
+        )
+        return AIMessage(content=text)
+
+    def _generate(
+        self,
+        messages: list[BaseMessage],
+        stop: list[str] | None = None,
+        run_manager: CallbackManagerForLLMRun | None = None,
+        **kwargs: Any,
+    ) -> ChatResult:
+        return ChatResult(generations=[ChatGeneration(message=self._reply(messages))])
+
+    def _stream(
+        self,
+        messages: list[BaseMessage],
+        stop: list[str] | None = None,
+        run_manager: CallbackManagerForLLMRun | None = None,
+        **kwargs: Any,
+    ) -> Iterator[ChatGenerationChunk]:
+        result = self._reply(messages)
+        if result.tool_calls:
+            yield ChatGenerationChunk(
+                message=AIMessageChunk(
+                    content="",
+                    tool_call_chunks=[
+                        {
+                            "name": call["name"],
+                            "id": call["id"],
+                            "args": json.dumps(call["args"]),
+                            "index": index,
+                        }
+                        for index, call in enumerate(result.tool_calls)
+                    ],
+                )
+            )
+        else:
+            content = str(result.content)
+            for text in (content[:6], content[6:]):
+                yield ChatGenerationChunk(message=AIMessageChunk(content=text))
+
+
+def principal(role: str) -> PrincipalContext:
+    return PrincipalContext(uuid4(), "reviewer", "researcher", uuid4(), role)
+
+
+def tool_context(role: str, *, sandbox=None) -> ToolContext:
+    services = ToolServices(Mock(), Mock(), Mock(), Mock(), sandbox or Mock())
+    return ToolContext(
+        principal(role),
+        uuid4(),
+        1,
+        "test-request",
+        None,
+        None,
+        "live_preview",
+        services,
+    )
+
+
+async def test_tool_allowlist_and_injected_identity():
+    viewer = tool_context("ws_viewer")
+    editor = tool_context("ws_editor")
+    writer_tools = build_tools_for_principal(editor.principal, "drafting")
+    assert {t.name for t in writer_tools} - {
+        t.name for t in build_tools_for_principal(viewer.principal, "drafting")
+    } == {t.name for t in WRITE_TOOLS}
+    for tool in writer_tools:
+        schema = convert_to_openai_tool(tool)["function"]["parameters"]
+        assert {
+            "config",
+            "principal",
+            "lease_token",
+            "document_id",
+            "workspace_id",
+            "user_id",
+            "ws_role",
+        }.isdisjoint(schema["properties"])
+    arguments = {
+        "write_memory_file": {"path": "/outline.md", "content_markdown": "# Outline"},
+        "apply_document_ops": {"ops": [OP]},
+        "record_user_preference": {"key": "spelling", "content_markdown": "English"},
+        "run_sandbox_script": {"source": "print(21 * 2)"},
+    }
+    for tool in WRITE_TOOLS:
+        with pytest.raises(AuthError) as denied:
+            await tool.ainvoke(
+                arguments[tool.name]
+                | {"ws_role": "ws_owner", "user_id": str(editor.principal.user_id)},
+                config=viewer.config(),
+            )
+        assert denied.value.status_code == 403
+
+
+async def test_sandbox_tool_delegates_without_trusting_model_input():
+    class Sandbox:
+        async def execute_script(self, location, source, *, trusted=False):
+            assert location.is_dir() and not list(location.iterdir())
+            assert source == "print(21 * 2)" and not trusted
+            return SandboxResult(0, b"42\n", b"", False, False)
+
+    result = await run_sandbox_script.ainvoke(
+        {"source": "print(21 * 2)"},
+        config=tool_context("ws_owner", sandbox=Sandbox()).config(),
+    )
+    assert result == {
+        "stdout": "42\n",
+        "stderr": "",
+        "returncode": 0,
+        "timed_out": False,
+        "output_truncated": False,
+    }
+
+
+async def test_kb_client_transmits_trace_and_degrades():
+    called = []
+    trace = "00-" + "a" * 32 + "-" + "b" * 16 + "-01"
+
+    def respond(request: httpx.Request):
+        called.append(request.url.path)
+        assert request.headers["X-KB-API-Key"] == "key"
+        assert request.headers["X-Caller-Trace"] == "request-1"
+        assert request.headers["traceparent"] == trace
+        if request.url.path.endswith("/verify-claims"):
+            assert json.loads(request.content) == {
+                "claims": [{"claim_id": "1", "text": "A claim"}]
+            }
+            return httpx.Response(200, json={"results": []})
+        if request.url.path.endswith("/retrieve"):
+            return httpx.Response(
+                200, json={"items": [], "channel_status": {"keyword": "ok"}}
+            )
+        raise httpx.ConnectError("Offline", request=request)
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as http:
+        ctx = {"request_id": "request-1", "traceparent": trace}
+        client = KBClient(http, "http://kb/", "key")
+        assert (await client.retrieve("query", 8, **ctx)).channel_status == {
+            "keyword": "ok"
+        }
+        assert (await client.qa("query", 8, **ctx)).degraded
+        assert not (
+            await client.verify_claims(
+                [ClaimInput(claim_id="1", text="A claim")], **ctx
+            )
+        ).degraded
+        missing = KBClient(http, "http://kb", "")
+        assert "not configured" in ((await missing.qa("query", 8, **ctx)).reason or "")
+    assert called == [
+        "/open/v1/kb/retrieve",
+        "/open/v1/kb/qa",
+        "/open/v1/kb/verify-claims",
+    ]

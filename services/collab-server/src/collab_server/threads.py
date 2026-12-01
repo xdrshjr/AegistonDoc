@@ -11,6 +11,7 @@ from shared_py.auth.accounts import audit
 from shared_py.auth.dependencies import Session
 from shared_py.auth.schemas import Schema
 from shared_py.auth.security import AuthError
+from shared_py.schemas.stream import AgentMode
 from sqlalchemy import select
 
 from .memory import clear_thread_checkpoints
@@ -20,7 +21,7 @@ from .workspaces import Member, Writer, workspace_id
 
 router = APIRouter(prefix="/api/v1/threads", tags=["threads"])
 ThreadTitle = Annotated[str, Field(min_length=1, max_length=255)]
-AgentMode = Annotated[str, Field(min_length=1, max_length=32)]
+ThreadModeFilter = Annotated[str, Field(min_length=1, max_length=32)]
 ThreadStatus = Literal["active", "archived"]
 
 
@@ -53,7 +54,7 @@ async def list_threads(
     actor: Member,
     session: Session,
     document_id: UUID | None = None,
-    agent_mode: AgentMode | None = None,
+    agent_mode: ThreadModeFilter | None = None,
     status: ThreadStatus | None = None,
 ):
     query = select(ChatThread).where(ChatThread.workspace_id == workspace_id(actor))

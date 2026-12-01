@@ -13,11 +13,20 @@ from .docx import (
     ReplaceParagraphOp,
 )
 from .health import HealthResponse
-from .stream import CollabAgentState, InterruptPayload, TodoItem
+from .stream import (
+    CitationItem,
+    CollabAgentState,
+    InterruptPayload,
+    ReviewFinding,
+    StreamInterrupt,
+    StreamMessage,
+    TodoItem,
+)
 
 __all__ = [
     "AddCommentOp",
     "CanonicalParagraph",
+    "CitationItem",
     "CollabAgentState",
     "DeleteParagraphOp",
     "DocOp",
@@ -31,5 +40,8 @@ __all__ = [
     "InsertParagraphOp",
     "InterruptPayload",
     "ReplaceParagraphOp",
+    "ReviewFinding",
+    "StreamInterrupt",
+    "StreamMessage",
     "TodoItem",
 ]

@@ -14,6 +14,14 @@ export const zAddCommentOp = z.object({
     text: z.string()
 });
 
+export const zAgentMode = z.enum([
+    'planner',
+    'research',
+    'drafting',
+    'review',
+    'chat'
+]);
+
 /**
  * AuditInfo
  */
@@ -126,6 +134,28 @@ export const zChangePasswordRequest = z.object({
     old_password: z.string().max(64)
 });
 
+/**
+ * CitationItem
+ */
+export const zCitationItem = z.object({
+    bbox: z.array(z.number()).nullish().default(null),
+    chunk_id: z.uuid(),
+    document_id: z.uuid(),
+    document_title: z.string(),
+    index: z.int(),
+    latex_content: z.string().nullish().default(null),
+    page_no: z.int(),
+    quote: z.string(),
+    section_path: z.string().optional().default('')
+});
+
+export const zClaimVerdict = z.enum([
+    'supported',
+    'contradicted',
+    'conflicting_sources',
+    'insufficient_evidence'
+]);
+
 export const zCollabRole = z.enum([
     'sys_admin',
     'researcher',
@@ -133,6 +163,8 @@ export const zCollabRole = z.enum([
 ]);
 
 export const zCollabSlotType = z.literal('chat');
+
+export const zCommitMode = z.enum(['live_preview', 'sidecar_commit']);
 
 /**
  * CompleteDocumentUpload
@@ -145,7 +177,7 @@ export const zCompleteDocumentUpload = z.object({
  * CreateThread
  */
 export const zCreateThread = z.object({
-    agent_mode: z.string().min(1).max(32).optional().default('chat'),
+    agent_mode: zAgentMode.optional().default('chat'),
     document_id: z.uuid().nullish(),
     title: z.string().min(1).max(255)
 });
@@ -511,6 +543,21 @@ export const zMemoryFileWrite = z.object({
 });
 
 /**
+ * OutlineDecision
+ */
+export const zOutlineDecision = z.object({
+    approved: z.boolean(),
+    feedback: z.string().max(1000000).regex(/^[^\x00]*$/).nullish(),
+    next_mode: z.enum([
+        'research',
+        'drafting',
+        'review',
+        'chat'
+    ]).nullish(),
+    outline_markdown: z.string().min(1).max(100000).regex(/\S/).nullish()
+});
+
+/**
  * Page[AuditInfo]
  */
 export const zPageAuditInfo = z.object({
@@ -633,6 +680,98 @@ export const zDocxApplyOpsRequest = z.union([
     })
 ]);
 
+export const zReviewCategory = z.enum([
+    'language',
+    'logic',
+    'fact',
+    'drafting'
+]);
+
+/**
+ * ReviewDecision
+ */
+export const zReviewDecision = z.object({
+    category: zReviewCategory.nullish(),
+    decision: z.enum(['accept', 'reject']),
+    op_id: z.string().min(1).max(255).regex(/^[^\x00-\x1f\x7f]+$/).nullish(),
+    preference_note: z.string().max(1000000).regex(/^[^\x00]*$/).nullish(),
+    rationale: z.string().max(1000000).regex(/^[^\x00]*$/).nullish(),
+    revision_id: z.string().min(1).max(255).regex(/^[^\x00-\x1f\x7f]+$/).nullish()
+});
+
+export const zReviewDimension = z.enum([
+    'language',
+    'logic',
+    'fact'
+]);
+
+export const zReviewSeverity = z.enum([
+    'low',
+    'medium',
+    'high'
+]);
+
+/**
+ * ReviewFinding
+ */
+export const zReviewFinding = z.object({
+    citations: z.array(zCitationItem).optional(),
+    dimension: zReviewDimension,
+    doc_op: zDocOp.nullish().default(null),
+    para_id: z.string(),
+    reason: z.string(),
+    severity: zReviewSeverity,
+    suggestion: z.string().nullish().default(null),
+    verdict: zClaimVerdict.nullish().default(null)
+});
+
+/**
+ * RunCommand
+ */
+export const zRunCommand = z.object({
+    resume: z.union([
+        zOutlineDecision,
+        z.record(z.string(), zOutlineDecision)
+    ])
+});
+
+/**
+ * RunContext
+ */
+export const zRunContext = z.object({
+    agent_mode: zAgentMode.nullish(),
+    commit_mode: zCommitMode.optional().default('live_preview'),
+    document_id: z.uuid().nullish(),
+    lease_token: z.uuid().nullish(),
+    thinking: z.boolean().nullish(),
+    thread_id: z.uuid().nullish()
+});
+
+/**
+ * RunMessage
+ */
+export const zRunMessage = z.object({
+    content: z.union([
+        z.string().min(1).max(50000).regex(/\S/),
+        z.array(z.union([z.string(), z.record(z.string(), z.unknown())])).min(1).max(32)
+    ]),
+    id: z.string().max(255).nullish(),
+    type: z.enum(['user', 'human'])
+});
+
+/**
+ * RunInput
+ */
+export const zRunInput = z.object({
+    agent_mode: zAgentMode.nullish(),
+    commit_mode: zCommitMode.optional().default('live_preview'),
+    document_id: z.uuid().nullish(),
+    lease_token: z.uuid().nullish(),
+    messages: z.array(zRunMessage).max(30).optional(),
+    prompt: z.string().min(1).max(50000).regex(/\S/).nullish(),
+    thinking: z.boolean().nullish()
+});
+
 /**
  * SlotView[CollabSlotType]
  */
@@ -686,6 +825,26 @@ export const zPatchUserCollabRole = z.object({
 export const zStoredSource = z.object({
     document_id: z.uuid(),
     kind: z.literal('stored')
+});
+
+/**
+ * StreamInterrupt
+ */
+export const zStreamInterrupt = z.object({
+    id: z.string(),
+    value: zInterruptPayload
+});
+
+/**
+ * StreamMessage
+ */
+export const zStreamMessage = z.object({
+    content: z.union([
+        z.string(),
+        z.array(z.union([z.string(), z.record(z.string(), z.unknown())]))
+    ]),
+    id: z.string().nullish().default(null),
+    type: z.enum(['human', 'ai'])
 });
 
 /**
@@ -764,9 +923,44 @@ export const zTodoItem = z.object({
  * CollabAgentState
  */
 export const zCollabAgentState = z.object({
+    __interrupt__: z.array(zStreamInterrupt).nullish(),
     active_doc_id: z.string().nullish().default(null),
+    agent_mode: zAgentMode.optional().default('chat'),
+    citations: z.array(zCitationItem).optional(),
+    interrupt: zInterruptPayload.nullish().default(null),
+    kb_degraded_reason: z.string().nullish().default(null),
+    messages: z.array(zStreamMessage).optional(),
     outline_confirmed: z.boolean().optional().default(false),
+    outline_markdown: z.string().nullish().default(null),
+    pending_doc_ops: z.array(zDocOp).optional(),
+    research_notes: z.string().nullish().default(null),
+    review_findings: z.array(zReviewFinding).optional(),
     todos: z.array(zTodoItem).optional()
+});
+
+/**
+ * TransportConfig
+ */
+export const zTransportConfig = z.object({
+    configurable: zRunContext.nullish()
+});
+
+/**
+ * StreamThreadRun
+ */
+export const zStreamThreadRun = z.object({
+    agent_mode: zAgentMode.nullish(),
+    command: zRunCommand.nullish(),
+    commit_mode: zCommitMode.optional().default('live_preview'),
+    config: zTransportConfig.nullish(),
+    context: zRunContext.nullish(),
+    document_id: z.uuid().nullish(),
+    input: zRunInput.nullish(),
+    lease_token: z.uuid().nullish(),
+    messages: z.array(zRunMessage).max(30).optional(),
+    prompt: z.string().min(1).max(50000).regex(/\S/).nullish(),
+    streamSubgraphs: z.boolean().nullish(),
+    thinking: z.boolean().nullish()
 });
 
 /**
@@ -1280,6 +1474,21 @@ export const zAcquireDocumentLeasePath = z.object({
  */
 export const zAcquireDocumentLeaseResponse = zGrantedDocumentLease;
 
+export const zRecordReviewDecisionBody = zReviewDecision;
+
+export const zRecordReviewDecisionHeaders = z.object({
+    'X-Workspace-ID': z.uuid()
+});
+
+export const zRecordReviewDecisionPath = z.object({
+    doc_id: z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zRecordReviewDecisionResponse = z.void();
+
 export const zCompleteDocumentUploadBody = zCompleteDocumentUpload;
 
 export const zCompleteDocumentUploadHeaders = z.object({
@@ -1458,6 +1667,34 @@ export const zUpdateThreadPath = z.object({
  * Successful Response
  */
 export const zUpdateThreadResponse = zThreadInfo;
+
+export const zStreamThreadRunBody = zStreamThreadRun;
+
+export const zStreamThreadRunHeaders = z.object({
+    'X-Workspace-ID': z.uuid()
+});
+
+export const zStreamThreadRunPath = z.object({
+    thread_id: z.uuid()
+});
+
+/**
+ * LangGraph run events and Redis resume cursors
+ */
+export const zStreamThreadRunResponse = z.string();
+
+export const zGetThreadStateHeaders = z.object({
+    'X-Workspace-ID': z.uuid()
+});
+
+export const zGetThreadStatePath = z.object({
+    thread_id: z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zGetThreadStateResponse = zCollabAgentState;
 
 export const zStreamThreadEventsHeaders = z.object({
     'Last-Event-ID': z.string().max(41).nullish(),

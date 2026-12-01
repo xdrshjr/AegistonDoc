@@ -7,6 +7,7 @@ from pydantic.json_schema import models_json_schema
 
 from .schemas import (
     CanonicalParagraph,
+    CitationItem,
     CollabAgentState,
     DocxApplyOpsRequest,
     DocxApplyOpsResponse,
@@ -15,11 +16,20 @@ from .schemas import (
     DocxInspectRequest,
     DocxInspectResponse,
     InterruptPayload,
+    ReviewFinding,
+    StreamInterrupt,
+    StreamMessage,
+    TodoItem,
 )
 
 COLLAB_CONTRACTS = (
+    CitationItem,
     CollabAgentState,
     InterruptPayload,
+    ReviewFinding,
+    StreamInterrupt,
+    StreamMessage,
+    TodoItem,
     CanonicalParagraph,
     DocxInspectRequest,
     DocxInspectResponse,

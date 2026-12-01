@@ -21,11 +21,13 @@ from langgraph.store.base import Item
 from langgraph.store.postgres import PostgresStore
 from psycopg import Connection
 from psycopg.rows import DictRow, dict_row
+from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool
 from pydantic import Field
 from shared_py.auth.dependencies import PrincipalContext
 from shared_py.auth.schemas import Schema
 from shared_py.auth.security import AuthError
+from shared_py.db.models import AuditLog
 from shared_py.db.session import rls_session_scope
 from sqlalchemy import delete, select, text
 from sqlalchemy.dialects.postgresql import insert
@@ -306,6 +308,8 @@ class MemoryService:
         actor: PrincipalContext,
         key: str,
         content: str,
+        *,
+        audit_record: AuditLog | None = None,
     ) -> Preference:
         self._require_writer(actor)
         workspace = workspace_id(actor)
@@ -332,6 +336,26 @@ class MemoryService:
                     {"content_markdown": content},
                     index=False,
                 )
+                if audit_record is not None:
+                    conn.execute(
+                        """
+                        INSERT INTO public.audit_logs
+                            (id, actor_user_id, actor_type, action, resource_type, resource_id,
+                             workspace_id, trace_id, ip_address, details)
+                        VALUES (gen_random_uuid(), %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                        """,
+                        (
+                            audit_record.actor_user_id,
+                            audit_record.actor_type,
+                            audit_record.action,
+                            audit_record.resource_type,
+                            audit_record.resource_id,
+                            audit_record.workspace_id,
+                            audit_record.trace_id,
+                            audit_record.ip_address,
+                            Jsonb(audit_record.details),
+                        ),
+                    )
                 return Preference(
                     key=key, content_markdown=content, updated_at=row["updated_at"]
                 )

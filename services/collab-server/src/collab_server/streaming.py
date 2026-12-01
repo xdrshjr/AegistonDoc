@@ -20,6 +20,7 @@ from .workspaces import workspace_id
 StreamEventType = Literal[
     "metadata",
     "values",
+    "messages",
     "messages/partial",
     "messages/complete",
     "updates",
@@ -33,15 +34,34 @@ STREAM_ID = re.compile(r"(0|[1-9][0-9]{0,19})-(0|[1-9][0-9]{0,19})")
 _KEEPALIVE = ": keepalive\n\n"
 _BATCH_SIZE = 128
 
-# Redis assigns the ID and updates retention and the latest run marker atomically.
+# One cursor sequence covers both the workspace stream and its private viewer streams.
 _APPEND = """
-local id = redis.call('XADD', KEYS[1], 'MAXLEN', '~', ARGV[1], '*',
-                      'event', ARGV[3], 'data', ARGV[4])
+if ARGV[5] ~= '' and redis.call('GET', KEYS[4]) ~= ARGV[5] then
+    return false
+end
+local time = redis.call('TIME')
+local ms = time[1] * 1000 + math.floor(time[2] / 1000)
+local seq = 0
+local last = redis.call('GET', KEYS[3])
+if last then
+    local last_ms, last_seq = string.match(last, '^(%d+)-(%d+)$')
+    if ms <= tonumber(last_ms) then
+        ms = tonumber(last_ms)
+        seq = tonumber(last_seq) + 1
+    end
+end
+local id = string.format('%.0f-%.0f', ms, seq)
+redis.call('XADD', KEYS[1], 'MAXLEN', '~', ARGV[1], id,
+           'event', ARGV[3], 'data', ARGV[4])
+redis.call('SET', KEYS[3], id, 'EX', ARGV[2])
 redis.call('EXPIRE', KEYS[1], ARGV[2])
 if ARGV[3] == 'metadata' then
     redis.call('SET', KEYS[2], id, 'EX', ARGV[2])
 else
     redis.call('EXPIRE', KEYS[2], ARGV[2])
+end
+if ARGV[5] ~= '' and (ARGV[3] == 'end' or ARGV[3] == 'error') then
+    redis.call('DEL', KEYS[4])
 end
 return id
 """
@@ -99,6 +119,7 @@ class Replay:
     cursor: str
     include_cursor: bool = False
     finished: bool = False
+    viewer_run: bool = False
 
 
 class StreamEventBroker:
@@ -121,51 +142,85 @@ class StreamEventBroker:
     def key(workspace: UUID, thread_id: UUID) -> str:
         return f"collab:stream:{workspace}:{thread_id}"
 
+    @classmethod
+    def run_key(
+        cls, principal: PrincipalContext, thread_id: UUID, viewer_run: bool
+    ) -> str:
+        key = cls.key(workspace_id(principal), thread_id)
+        return f"{key}:viewer:{principal.user_id}" if viewer_run else key
+
     async def publish(
         self,
         principal: PrincipalContext,
         thread_id: UUID,
         event: StreamEventType,
         data: object,
+        *,
+        viewer_run: bool = False,
+        run_id: UUID | None = None,
     ) -> StreamEvent:
         """Publish metadata first for each new run, then one terminal event."""
-        if principal.ws_role not in WRITE_ROLES:
+        if not (
+            principal.ws_role == "ws_viewer"
+            if viewer_run
+            else principal.ws_role in WRITE_ROLES
+        ):
             raise AuthError(403, "FORBIDDEN", "Workspace role lacks permission")
         if event not in get_args(StreamEventType):
             raise ValueError("Unsupported stream event")
         payload = json.dumps(
             data, ensure_ascii=False, allow_nan=False, separators=(",", ":")
         )
-        key = self.key(workspace_id(principal), thread_id)
+        key = self.run_key(principal, thread_id, viewer_run)
         async with rls_session_scope(self.sessions, principal.user_id) as session:
-            thread = await require_thread(session, principal, thread_id, lock=True)
-            if thread.status == "archived":
+            thread = await require_thread(
+                session, principal, thread_id, lock=not viewer_run
+            )
+            if thread.status == "archived" and not (
+                run_id and event in TERMINAL_EVENTS
+            ):
                 raise AuthError(409, "THREAD_ARCHIVED", "Chat thread is archived")
             identifier = await self.cache.eval(
                 _APPEND,
-                2,
+                4,
                 key,
                 key + ":start",
+                self.key(workspace_id(principal), thread_id) + ":sequence",
+                key + ":run",
                 self.max_len,
                 self.ttl_seconds,
                 event,
                 payload,
+                str(run_id) if run_id else "",
             )
+            if identifier is None:
+                raise AuthError(409, "THREAD_RUN_EXPIRED", "The run lock has expired")
             stream_id = _text(cast(bytes | str, identifier))
-            thread.last_stream_id = stream_id
+            if not viewer_run:
+                thread.last_stream_id = stream_id
         return StreamEvent(stream_id, event, payload)
 
     async def delete(self, workspace: UUID, thread_id: UUID) -> None:
         """Remove the buffer while the caller holds the authorized thread write lock."""
         key = self.key(workspace, thread_id)
-        await self.cache.delete(key, key + ":start")
+        await self.cache.delete(key, key + ":start", key + ":sequence")
 
     async def prepare(
         self, principal: PrincipalContext, thread_id: UUID, cursor: str | None
     ) -> Replay:
-        key = self.key(workspace_id(principal), thread_id)
         async with rls_session_scope(self.sessions, principal.user_id) as session:
             await require_thread(session, principal, thread_id)
+        viewer_run = False
+        if principal.ws_role == "ws_viewer":
+            viewer_key = self.run_key(principal, thread_id, True)
+            if cursor is None or cursor == "0-0":
+                viewer_run = bool(await self.cache.exists(viewer_key))
+            else:
+                validate_cursor(cursor)
+                viewer_run = bool(
+                    await self.cache.xrange(viewer_key, min=cursor, max=cursor, count=1)
+                )
+        key = self.run_key(principal, thread_id, viewer_run)
         if cursor is not None and validate_cursor(cursor) != "0-0":
             entries = await self.cache.xrange(key, min=cursor, max=cursor, count=1)
             if not entries:
@@ -173,7 +228,9 @@ class StreamEventBroker:
                     410, "STREAM_CURSOR_EXPIRED", "Stream cursor is no longer available"
                 )
             frame = StreamEvent.from_entry(entries[0])
-            return Replay(cursor, finished=frame.event in TERMINAL_EVENTS)
+            return Replay(
+                cursor, finished=frame.event in TERMINAL_EVENTS, viewer_run=viewer_run
+            )
 
         async with self.cache.pipeline(transaction=True) as pipe:
             if cursor is None:
@@ -193,8 +250,8 @@ class StreamEventBroker:
                     "STREAM_CURSOR_EXPIRED",
                     "Stream history is no longer available",
                 )
-            return Replay(start, include_cursor=True)
-        return Replay(earliest, include_cursor=True)
+            return Replay(start, include_cursor=True, viewer_run=viewer_run)
+        return Replay(earliest, include_cursor=True, viewer_run=viewer_run)
 
     async def subscribe(
         self, principal: PrincipalContext, thread_id: UUID, replay: Replay
@@ -202,7 +259,7 @@ class StreamEventBroker:
         """Replay retained events and block from the last delivered ID. Cancellation releases XREAD."""
         if replay.finished:
             return
-        key = self.key(workspace_id(principal), thread_id)
+        key = self.run_key(principal, thread_id, replay.viewer_run)
         cursor = replay.cursor
         include_cursor = replay.include_cursor
         while True:

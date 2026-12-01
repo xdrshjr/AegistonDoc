@@ -10,7 +10,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Header, Request
 from pydantic import Field, StringConstraints, model_validator
 from redis.asyncio import Redis
 from redis.exceptions import RedisError
-from shared_py.auth.accounts import audit
+from shared_py.auth.accounts import audit, audit_entry
 from shared_py.auth.dependencies import (
     PrincipalContext,
     Session,
@@ -19,11 +19,15 @@ from shared_py.auth.dependencies import (
 from shared_py.auth.schemas import Schema
 from shared_py.auth.security import AuthError, auth_error_response
 from shared_py.config import CollabSettings
+from shared_py.db.session import rls_session_scope
 from shared_py.schemas.docx import (
+    DocOp,
+    DocxApplyOpsRequest,
     DocxExportRequest,
     DocxInspectRequest,
     DocxInspectResponse,
 )
+from shared_py.schemas.stream import ReviewCategory
 from shared_py.storage import (
     LocalObjectStorage,
     ObjectStorage,
@@ -48,6 +52,7 @@ from .leases import (
     DocumentLease,
     DocumentLeaseStatus,
     GrantedDocumentLease,
+    acquire_agent_lease,
     acquire_document_lease,
     assert_document_lease,
     clear_document_lease,
@@ -55,6 +60,7 @@ from .leases import (
     release_document_lease,
     require_document_editor,
 )
+from .memory import Markdown, MemoryService
 from .models import Document
 from .sidecar_client import SidecarClient
 
@@ -721,3 +727,198 @@ async def release_lease(
     await release_document_lease(
         request.app.state.redis, actor, doc_id, lease_token, force=force
     )
+
+
+async def commit_agent_ops(
+    request: Request,
+    actor: PrincipalContext,
+    doc_id: UUID,
+    ops: list[DocOp],
+    *,
+    lease_token: UUID | None,
+    expected_version: int | None,
+    request_id: str,
+    traceparent: str | None,
+) -> dict[str, Any]:
+    require_document_editor(actor)
+    redis: Redis = request.app.state.redis
+    sessions = request.app.state.db.session_factory
+    storage = _storage(request)
+    sidecar: SidecarClient = request.app.state.sidecar_client
+    agent_token = None
+    output_key = None
+    old_key = None
+    committed = False
+    result: dict[str, Any] = {}
+    try:
+        async with rls_session_scope(sessions, actor.user_id) as session:
+            document = await _document(session, actor, doc_id, lock=True)
+            source_key = _docx_key(document)
+            applied = set(document.applied_op_ids)
+            remaining = [op for op in ops if op.op_id not in applied]
+            if not remaining:
+                return {"version": document.version, "applied_op_ids": []}
+            if expected_version is not None and expected_version != document.version:
+                raise AuthError(
+                    409,
+                    "DOCUMENT_VERSION_CONFLICT",
+                    "The document changed during drafting",
+                )
+            if lease_token is None:
+                agent_token = (
+                    await acquire_agent_lease(redis, actor, doc_id)
+                ).lease_token
+            token = agent_token or lease_token
+            holder = "agent" if agent_token else "user"
+            await assert_document_lease(redis, actor, doc_id, token, holder_type=holder)
+            output_key = _version_key(document)
+            response = await sidecar.apply_ops(
+                DocxApplyOpsRequest(
+                    storage_key=source_key,
+                    output_storage_key=output_key,
+                    ops=remaining,
+                    author=actor.username,
+                    track_changes=True,
+                    applied_op_ids=document.applied_op_ids,
+                ),
+                request_id=request_id,
+                traceparent=traceparent,
+            )
+            if (
+                response.storage_key != output_key
+                or response.sha256 is None
+                or response.size_bytes is None
+                or not set(response.applied_op_ids).issubset(
+                    {op.op_id for op in remaining}
+                )
+            ):
+                raise AuthError(502, "DOCX_SIDECAR_ERROR", "Unexpected Sidecar output")
+            result = {
+                "version": document.version,
+                "applied_op_ids": response.applied_op_ids,
+                "skipped_ops": [
+                    op.model_dump(mode="json") for op in response.skipped_ops
+                ],
+                "added_comments": [
+                    comment.model_dump(mode="json")
+                    for comment in response.added_comments
+                ],
+                "reassigned_para_ids": response.reassigned_para_ids,
+            }
+            if response.applied_op_ids:
+                check_document_size(response.size_bytes)
+                await assert_document_lease(
+                    redis, actor, doc_id, token, holder_type=holder
+                )
+                document.storage_key = output_key
+                document.content_sha256 = response.sha256
+                document.size_bytes = response.size_bytes
+                document.version += 1
+                document.applied_op_ids = list(
+                    dict.fromkeys(
+                        [
+                            *document.applied_op_ids,
+                            *response.applied_op_ids,
+                        ]
+                    )
+                )
+                document.updated_by_id = actor.user_id
+                audit(
+                    session,
+                    request,
+                    actor.user_id,
+                    "document.agent.apply_ops",
+                    "document",
+                    doc_id,
+                    document.workspace_id,
+                    request_id=request_id,
+                    version=document.version,
+                    op_ids=response.applied_op_ids,
+                )
+                result["version"] = document.version
+                await session.flush()
+                old_key = source_key
+        committed = old_key is not None
+        return result
+    finally:
+        try:
+            if committed:
+                await _cleanup_objects(storage, old_key)
+            elif old_key is None:
+                # Before flush succeeds the new object cannot be the document's current version.
+                await _cleanup_objects(storage, output_key)
+        finally:
+            if agent_token is not None:
+                try:
+                    await release_document_lease(
+                        redis, actor, doc_id, agent_token, holder_type="agent"
+                    )
+                except (AuthError, RedisError):
+                    log.warning(
+                        "Agent lease release failed",
+                        document_id=str(doc_id),
+                        exc_info=True,
+                    )
+
+
+ReviewTarget = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True,
+        min_length=1,
+        max_length=255,
+        pattern=r"^[^\x00-\x1f\x7f]+$",
+    ),
+]
+
+
+class ReviewDecision(Schema):
+    decision: Literal["accept", "reject"]
+    revision_id: ReviewTarget | None = None
+    op_id: ReviewTarget | None = None
+    category: ReviewCategory | None = None
+    rationale: Markdown | None = None
+    preference_note: Markdown | None = None
+
+    @model_validator(mode="after")
+    def require_target(self) -> Self:
+        if self.revision_id is None and self.op_id is None:
+            raise ValueError("Provide a revision_id or op_id")
+        return self
+
+
+@router.post(
+    "/{doc_id}/review-decisions", operation_id="recordReviewDecision", status_code=204
+)
+async def record_review_decision(
+    doc_id: UUID,
+    data: ReviewDecision,
+    request: Request,
+    session: Session,
+    actor: Editor,
+) -> None:
+    doc = await _document(session, actor, doc_id)
+    record = audit_entry(
+        request,
+        actor.user_id,
+        "document.review.decision",
+        "document",
+        doc.id,
+        doc.workspace_id,
+        **data.model_dump(exclude_none=True),
+    )
+    if data.preference_note or data.category:
+        memory: MemoryService = request.app.state.memory
+        category = data.category or "drafting"
+        note = (
+            data.preference_note
+            or data.rationale
+            or f"{category} review: {data.decision}"
+        )
+        target = f"revision={data.revision_id!r};op={data.op_id!r}"
+        key = sha256(target.encode()).hexdigest()
+        await memory.write_preference(
+            actor, f"review:{category}:{doc_id}:{key}", note, audit_record=record
+        )
+    else:
+        session.add(record)

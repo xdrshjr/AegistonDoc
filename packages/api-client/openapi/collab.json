@@ -60,6 +60,16 @@
         "title": "AddCommentOp",
         "type": "object"
       },
+      "AgentMode": {
+        "enum": [
+          "planner",
+          "research",
+          "drafting",
+          "review",
+          "chat"
+        ],
+        "type": "string"
+      },
       "AuditInfo": {
         "additionalProperties": false,
         "properties": {
@@ -512,8 +522,103 @@
         "title": "ChangePasswordRequest",
         "type": "object"
       },
+      "CitationItem": {
+        "properties": {
+          "bbox": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Bbox"
+          },
+          "chunk_id": {
+            "format": "uuid",
+            "title": "Chunk Id",
+            "type": "string"
+          },
+          "document_id": {
+            "format": "uuid",
+            "title": "Document Id",
+            "type": "string"
+          },
+          "document_title": {
+            "title": "Document Title",
+            "type": "string"
+          },
+          "index": {
+            "title": "Index",
+            "type": "integer"
+          },
+          "latex_content": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Latex Content"
+          },
+          "page_no": {
+            "title": "Page No",
+            "type": "integer"
+          },
+          "quote": {
+            "title": "Quote",
+            "type": "string"
+          },
+          "section_path": {
+            "default": "",
+            "title": "Section Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "index",
+          "chunk_id",
+          "document_id",
+          "document_title",
+          "page_no",
+          "quote"
+        ],
+        "title": "CitationItem",
+        "type": "object"
+      },
+      "ClaimVerdict": {
+        "enum": [
+          "supported",
+          "contradicted",
+          "conflicting_sources",
+          "insufficient_evidence"
+        ],
+        "type": "string"
+      },
       "CollabAgentState": {
         "properties": {
+          "__interrupt__": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/StreamInterrupt"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interrupt"
+          },
           "active_doc_id": {
             "anyOf": [
               {
@@ -526,10 +631,89 @@
             "default": null,
             "title": "Active Doc Id"
           },
+          "agent_mode": {
+            "$ref": "#/components/schemas/AgentMode",
+            "default": "chat"
+          },
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/CitationItem"
+            },
+            "title": "Citations",
+            "type": "array"
+          },
+          "interrupt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InterruptPayload"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "kb_degraded_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Kb Degraded Reason"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/StreamMessage"
+            },
+            "title": "Messages",
+            "type": "array"
+          },
           "outline_confirmed": {
             "default": false,
             "title": "Outline Confirmed",
             "type": "boolean"
+          },
+          "outline_markdown": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Outline Markdown"
+          },
+          "pending_doc_ops": {
+            "items": {
+              "$ref": "#/components/schemas/DocOp"
+            },
+            "title": "Pending Doc Ops",
+            "type": "array"
+          },
+          "research_notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Research Notes"
+          },
+          "review_findings": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewFinding"
+            },
+            "title": "Review Findings",
+            "type": "array"
           },
           "todos": {
             "items": {
@@ -750,6 +934,13 @@
         "const": "chat",
         "type": "string"
       },
+      "CommitMode": {
+        "enum": [
+          "live_preview",
+          "sidecar_commit"
+        ],
+        "type": "string"
+      },
       "CompleteDocumentUpload": {
         "additionalProperties": false,
         "properties": {
@@ -895,11 +1086,8 @@
         "additionalProperties": false,
         "properties": {
           "agent_mode": {
-            "default": "chat",
-            "maxLength": 32,
-            "minLength": 1,
-            "title": "Agent Mode",
-            "type": "string"
+            "$ref": "#/components/schemas/AgentMode",
+            "default": "chat"
           },
           "document_id": {
             "anyOf": [
@@ -2314,6 +2502,64 @@
         "title": "NewDocument",
         "type": "object"
       },
+      "OutlineDecision": {
+        "additionalProperties": false,
+        "properties": {
+          "approved": {
+            "title": "Approved",
+            "type": "boolean"
+          },
+          "feedback": {
+            "anyOf": [
+              {
+                "maxLength": 1000000,
+                "pattern": "^[^\\x00]*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feedback"
+          },
+          "next_mode": {
+            "anyOf": [
+              {
+                "enum": [
+                  "research",
+                  "drafting",
+                  "review",
+                  "chat"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Mode"
+          },
+          "outline_markdown": {
+            "anyOf": [
+              {
+                "maxLength": 100000,
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outline Markdown"
+          }
+        },
+        "required": [
+          "approved"
+        ],
+        "title": "OutlineDecision",
+        "type": "object"
+      },
       "Page_AuditInfo_": {
         "additionalProperties": false,
         "properties": {
@@ -2688,6 +2934,407 @@
         "title": "ReplaceParagraphOp",
         "type": "object"
       },
+      "ReviewCategory": {
+        "enum": [
+          "language",
+          "logic",
+          "fact",
+          "drafting"
+        ],
+        "type": "string"
+      },
+      "ReviewDecision": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewCategory"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "decision": {
+            "enum": [
+              "accept",
+              "reject"
+            ],
+            "title": "Decision",
+            "type": "string"
+          },
+          "op_id": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "minLength": 1,
+                "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Op Id"
+          },
+          "preference_note": {
+            "anyOf": [
+              {
+                "maxLength": 1000000,
+                "pattern": "^[^\\x00]*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preference Note"
+          },
+          "rationale": {
+            "anyOf": [
+              {
+                "maxLength": 1000000,
+                "pattern": "^[^\\x00]*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rationale"
+          },
+          "revision_id": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "minLength": 1,
+                "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revision Id"
+          }
+        },
+        "required": [
+          "decision"
+        ],
+        "title": "ReviewDecision",
+        "type": "object"
+      },
+      "ReviewDimension": {
+        "enum": [
+          "language",
+          "logic",
+          "fact"
+        ],
+        "type": "string"
+      },
+      "ReviewFinding": {
+        "properties": {
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/CitationItem"
+            },
+            "title": "Citations",
+            "type": "array"
+          },
+          "dimension": {
+            "$ref": "#/components/schemas/ReviewDimension"
+          },
+          "doc_op": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DocOp"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "para_id": {
+            "title": "Para Id",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/ReviewSeverity"
+          },
+          "suggestion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Suggestion"
+          },
+          "verdict": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClaimVerdict"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "dimension",
+          "severity",
+          "para_id",
+          "reason"
+        ],
+        "title": "ReviewFinding",
+        "type": "object"
+      },
+      "ReviewSeverity": {
+        "enum": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "type": "string"
+      },
+      "RunCommand": {
+        "additionalProperties": false,
+        "properties": {
+          "resume": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OutlineDecision"
+              },
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/OutlineDecision"
+                },
+                "type": "object"
+              }
+            ],
+            "title": "Resume"
+          }
+        },
+        "required": [
+          "resume"
+        ],
+        "title": "RunCommand",
+        "type": "object"
+      },
+      "RunContext": {
+        "additionalProperties": false,
+        "properties": {
+          "agent_mode": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentMode"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "commit_mode": {
+            "$ref": "#/components/schemas/CommitMode",
+            "default": "live_preview"
+          },
+          "document_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Id"
+          },
+          "lease_token": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lease Token"
+          },
+          "thinking": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thinking"
+          },
+          "thread_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thread Id"
+          }
+        },
+        "title": "RunContext",
+        "type": "object"
+      },
+      "RunInput": {
+        "additionalProperties": false,
+        "properties": {
+          "agent_mode": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentMode"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "commit_mode": {
+            "$ref": "#/components/schemas/CommitMode",
+            "default": "live_preview"
+          },
+          "document_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Id"
+          },
+          "lease_token": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lease Token"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/RunMessage"
+            },
+            "maxItems": 30,
+            "title": "Messages",
+            "type": "array"
+          },
+          "prompt": {
+            "anyOf": [
+              {
+                "maxLength": 50000,
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt"
+          },
+          "thinking": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thinking"
+          }
+        },
+        "title": "RunInput",
+        "type": "object"
+      },
+      "RunMessage": {
+        "properties": {
+          "content": {
+            "anyOf": [
+              {
+                "maxLength": 50000,
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "additionalProperties": true,
+                      "type": "object"
+                    }
+                  ]
+                },
+                "maxItems": 32,
+                "minItems": 1,
+                "type": "array"
+              }
+            ],
+            "title": "Content"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "type": {
+            "enum": [
+              "user",
+              "human"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "content"
+        ],
+        "title": "RunMessage",
+        "type": "object"
+      },
       "SlotView_CollabSlotType_": {
         "additionalProperties": false,
         "properties": {
@@ -2844,6 +3491,204 @@
           "document_id"
         ],
         "title": "StoredSource",
+        "type": "object"
+      },
+      "StreamInterrupt": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "value": {
+            "$ref": "#/components/schemas/InterruptPayload"
+          }
+        },
+        "required": [
+          "id",
+          "value"
+        ],
+        "title": "StreamInterrupt",
+        "type": "object"
+      },
+      "StreamMessage": {
+        "properties": {
+          "content": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "additionalProperties": true,
+                      "type": "object"
+                    }
+                  ]
+                },
+                "type": "array"
+              }
+            ],
+            "title": "Content"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Id"
+          },
+          "type": {
+            "enum": [
+              "human",
+              "ai"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "content"
+        ],
+        "title": "StreamMessage",
+        "type": "object"
+      },
+      "StreamThreadRun": {
+        "additionalProperties": false,
+        "properties": {
+          "agent_mode": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentMode"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "command": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunCommand"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "commit_mode": {
+            "$ref": "#/components/schemas/CommitMode",
+            "default": "live_preview"
+          },
+          "config": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TransportConfig"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "context": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunContext"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "document_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Id"
+          },
+          "input": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lease_token": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lease Token"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/RunMessage"
+            },
+            "maxItems": 30,
+            "title": "Messages",
+            "type": "array"
+          },
+          "prompt": {
+            "anyOf": [
+              {
+                "maxLength": 50000,
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt"
+          },
+          "streamSubgraphs": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Streamsubgraphs"
+          },
+          "thinking": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thinking"
+          }
+        },
+        "title": "StreamThreadRun",
         "type": "object"
       },
       "TextSource": {
@@ -3022,6 +3867,22 @@
           "user"
         ],
         "title": "TokenResponse[CollabRole]",
+        "type": "object"
+      },
+      "TransportConfig": {
+        "properties": {
+          "configurable": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunContext"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "TransportConfig",
         "type": "object"
       },
       "UpdateDocument": {
@@ -5151,6 +6012,67 @@
         ]
       }
     },
+    "/api/v1/documents/{doc_id}/review-decisions": {
+      "post": {
+        "operationId": "recordReviewDecision",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "doc_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Doc Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Workspace-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Workspace-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewDecision"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Record Review Decision",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
     "/api/v1/documents/{doc_id}/upload-complete": {
       "post": {
         "operationId": "completeDocumentUpload",
@@ -6035,6 +6957,135 @@
           }
         ],
         "summary": "Update Thread",
+        "tags": [
+          "threads"
+        ]
+      }
+    },
+    "/api/v1/threads/{thread_id}/runs/stream": {
+      "post": {
+        "operationId": "streamThreadRun",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "thread_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Thread Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Workspace-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Workspace-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StreamThreadRun"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "LangGraph run events and Redis resume cursors"
+          },
+          "409": {
+            "description": "An active run, archived thread, or incompatible interrupt"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Stream Thread Run",
+        "tags": [
+          "threads"
+        ]
+      }
+    },
+    "/api/v1/threads/{thread_id}/state": {
+      "get": {
+        "operationId": "getThreadState",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "thread_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Thread Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Workspace-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Workspace-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollabAgentState"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Thread State",
         "tags": [
           "threads"
         ]

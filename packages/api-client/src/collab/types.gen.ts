@@ -39,6 +39,8 @@ export type AddCommentOp = {
     text: string;
 };
 
+export type AgentMode = 'planner' | 'research' | 'drafting' | 'review' | 'chat';
+
 /**
  * AuditInfo
  */
@@ -284,17 +286,95 @@ export type ChangePasswordRequest = {
 };
 
 /**
+ * CitationItem
+ */
+export type CitationItem = {
+    /**
+     * Bbox
+     */
+    bbox?: Array<number> | null;
+    /**
+     * Chunk Id
+     */
+    chunk_id: string;
+    /**
+     * Document Id
+     */
+    document_id: string;
+    /**
+     * Document Title
+     */
+    document_title: string;
+    /**
+     * Index
+     */
+    index: number;
+    /**
+     * Latex Content
+     */
+    latex_content?: string | null;
+    /**
+     * Page No
+     */
+    page_no: number;
+    /**
+     * Quote
+     */
+    quote: string;
+    /**
+     * Section Path
+     */
+    section_path?: string;
+};
+
+export type ClaimVerdict = 'supported' | 'contradicted' | 'conflicting_sources' | 'insufficient_evidence';
+
+/**
  * CollabAgentState
  */
 export type CollabAgentState = {
     /**
+     * Interrupt
+     */
+    __interrupt__?: Array<StreamInterrupt> | null;
+    /**
      * Active Doc Id
      */
     active_doc_id?: string | null;
+    agent_mode?: AgentMode;
+    /**
+     * Citations
+     */
+    citations?: Array<CitationItem>;
+    interrupt?: InterruptPayload | null;
+    /**
+     * Kb Degraded Reason
+     */
+    kb_degraded_reason?: string | null;
+    /**
+     * Messages
+     */
+    messages?: Array<StreamMessage>;
     /**
      * Outline Confirmed
      */
     outline_confirmed?: boolean;
+    /**
+     * Outline Markdown
+     */
+    outline_markdown?: string | null;
+    /**
+     * Pending Doc Ops
+     */
+    pending_doc_ops?: Array<DocOp>;
+    /**
+     * Research Notes
+     */
+    research_notes?: string | null;
+    /**
+     * Review Findings
+     */
+    review_findings?: Array<ReviewFinding>;
     /**
      * Todos
      */
@@ -393,6 +473,8 @@ export type CollabRole = 'sys_admin' | 'researcher' | 'auditor';
 
 export type CollabSlotType = 'chat';
 
+export type CommitMode = 'live_preview' | 'sidecar_commit';
+
 /**
  * CompleteDocumentUpload
  */
@@ -457,10 +539,7 @@ export type CreateDocument = {
  * CreateThread
  */
 export type CreateThread = {
-    /**
-     * Agent Mode
-     */
-    agent_mode?: string;
+    agent_mode?: AgentMode;
     /**
      * Document Id
      */
@@ -1231,6 +1310,28 @@ export type NewDocument = {
 };
 
 /**
+ * OutlineDecision
+ */
+export type OutlineDecision = {
+    /**
+     * Approved
+     */
+    approved: boolean;
+    /**
+     * Feedback
+     */
+    feedback?: string | null;
+    /**
+     * Next Mode
+     */
+    next_mode?: 'research' | 'drafting' | 'review' | 'chat' | null;
+    /**
+     * Outline Markdown
+     */
+    outline_markdown?: string | null;
+};
+
+/**
  * Page[AuditInfo]
  */
 export type PageAuditInfo = {
@@ -1452,6 +1553,149 @@ export type ReplaceParagraphOp = {
     text: string;
 };
 
+export type ReviewCategory = 'language' | 'logic' | 'fact' | 'drafting';
+
+/**
+ * ReviewDecision
+ */
+export type ReviewDecision = {
+    category?: ReviewCategory | null;
+    /**
+     * Decision
+     */
+    decision: 'accept' | 'reject';
+    /**
+     * Op Id
+     */
+    op_id?: string | null;
+    /**
+     * Preference Note
+     */
+    preference_note?: string | null;
+    /**
+     * Rationale
+     */
+    rationale?: string | null;
+    /**
+     * Revision Id
+     */
+    revision_id?: string | null;
+};
+
+export type ReviewDimension = 'language' | 'logic' | 'fact';
+
+/**
+ * ReviewFinding
+ */
+export type ReviewFinding = {
+    /**
+     * Citations
+     */
+    citations?: Array<CitationItem>;
+    dimension: ReviewDimension;
+    doc_op?: DocOp | null;
+    /**
+     * Para Id
+     */
+    para_id: string;
+    /**
+     * Reason
+     */
+    reason: string;
+    severity: ReviewSeverity;
+    /**
+     * Suggestion
+     */
+    suggestion?: string | null;
+    verdict?: ClaimVerdict | null;
+};
+
+export type ReviewSeverity = 'low' | 'medium' | 'high';
+
+/**
+ * RunCommand
+ */
+export type RunCommand = {
+    /**
+     * Resume
+     */
+    resume: OutlineDecision | {
+        [key: string]: OutlineDecision;
+    };
+};
+
+/**
+ * RunContext
+ */
+export type RunContext = {
+    agent_mode?: AgentMode | null;
+    commit_mode?: CommitMode;
+    /**
+     * Document Id
+     */
+    document_id?: string | null;
+    /**
+     * Lease Token
+     */
+    lease_token?: string | null;
+    /**
+     * Thinking
+     */
+    thinking?: boolean | null;
+    /**
+     * Thread Id
+     */
+    thread_id?: string | null;
+};
+
+/**
+ * RunInput
+ */
+export type RunInput = {
+    agent_mode?: AgentMode | null;
+    commit_mode?: CommitMode;
+    /**
+     * Document Id
+     */
+    document_id?: string | null;
+    /**
+     * Lease Token
+     */
+    lease_token?: string | null;
+    /**
+     * Messages
+     */
+    messages?: Array<RunMessage>;
+    /**
+     * Prompt
+     */
+    prompt?: string | null;
+    /**
+     * Thinking
+     */
+    thinking?: boolean | null;
+};
+
+/**
+ * RunMessage
+ */
+export type RunMessage = {
+    /**
+     * Content
+     */
+    content: string | Array<string | {
+        [key: string]: unknown;
+    }>;
+    /**
+     * Id
+     */
+    id?: string | null;
+    /**
+     * Type
+     */
+    type: 'user' | 'human';
+};
+
 /**
  * SlotView[CollabSlotType]
  */
@@ -1546,6 +1790,73 @@ export type StoredSource = {
      * Kind
      */
     kind: 'stored';
+};
+
+/**
+ * StreamInterrupt
+ */
+export type StreamInterrupt = {
+    /**
+     * Id
+     */
+    id: string;
+    value: InterruptPayload;
+};
+
+/**
+ * StreamMessage
+ */
+export type StreamMessage = {
+    /**
+     * Content
+     */
+    content: string | Array<string | {
+        [key: string]: unknown;
+    }>;
+    /**
+     * Id
+     */
+    id?: string | null;
+    /**
+     * Type
+     */
+    type: 'human' | 'ai';
+};
+
+/**
+ * StreamThreadRun
+ */
+export type StreamThreadRun = {
+    agent_mode?: AgentMode | null;
+    command?: RunCommand | null;
+    commit_mode?: CommitMode;
+    config?: TransportConfig | null;
+    context?: RunContext | null;
+    /**
+     * Document Id
+     */
+    document_id?: string | null;
+    input?: RunInput | null;
+    /**
+     * Lease Token
+     */
+    lease_token?: string | null;
+    /**
+     * Messages
+     */
+    messages?: Array<RunMessage>;
+    /**
+     * Prompt
+     */
+    prompt?: string | null;
+    /**
+     * Streamsubgraphs
+     */
+    streamSubgraphs?: boolean | null;
+    /**
+     * Thinking
+     */
+    thinking?: boolean | null;
 };
 
 /**
@@ -1653,6 +1964,13 @@ export type TokenResponseCollabRole = {
      */
     token_type?: 'bearer';
     user: UserInfoCollabRole;
+};
+
+/**
+ * TransportConfig
+ */
+export type TransportConfig = {
+    configurable?: RunContext | null;
 };
 
 /**
@@ -2835,6 +3153,42 @@ export type AcquireDocumentLeaseResponses = {
 
 export type AcquireDocumentLeaseResponse = AcquireDocumentLeaseResponses[keyof AcquireDocumentLeaseResponses];
 
+export type RecordReviewDecisionData = {
+    body: ReviewDecision;
+    headers: {
+        /**
+         * X-Workspace-Id
+         */
+        'X-Workspace-ID': string;
+    };
+    path: {
+        /**
+         * Doc Id
+         */
+        doc_id: string;
+    };
+    query?: never;
+    url: '/api/v1/documents/{doc_id}/review-decisions';
+};
+
+export type RecordReviewDecisionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type RecordReviewDecisionError = RecordReviewDecisionErrors[keyof RecordReviewDecisionErrors];
+
+export type RecordReviewDecisionResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type RecordReviewDecisionResponse = RecordReviewDecisionResponses[keyof RecordReviewDecisionResponses];
+
 export type CompleteDocumentUploadData = {
     body: CompleteDocumentUpload;
     headers: {
@@ -3332,6 +3686,82 @@ export type UpdateThreadResponses = {
 };
 
 export type UpdateThreadResponse = UpdateThreadResponses[keyof UpdateThreadResponses];
+
+export type StreamThreadRunData = {
+    body: StreamThreadRun;
+    headers: {
+        /**
+         * X-Workspace-Id
+         */
+        'X-Workspace-ID': string;
+    };
+    path: {
+        /**
+         * Thread Id
+         */
+        thread_id: string;
+    };
+    query?: never;
+    url: '/api/v1/threads/{thread_id}/runs/stream';
+};
+
+export type StreamThreadRunErrors = {
+    /**
+     * An active run, archived thread, or incompatible interrupt
+     */
+    409: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type StreamThreadRunError = StreamThreadRunErrors[keyof StreamThreadRunErrors];
+
+export type StreamThreadRunResponses = {
+    /**
+     * LangGraph run events and Redis resume cursors
+     */
+    200: string;
+};
+
+export type StreamThreadRunResponse = StreamThreadRunResponses[keyof StreamThreadRunResponses];
+
+export type GetThreadStateData = {
+    body?: never;
+    headers: {
+        /**
+         * X-Workspace-Id
+         */
+        'X-Workspace-ID': string;
+    };
+    path: {
+        /**
+         * Thread Id
+         */
+        thread_id: string;
+    };
+    query?: never;
+    url: '/api/v1/threads/{thread_id}/state';
+};
+
+export type GetThreadStateErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetThreadStateError = GetThreadStateErrors[keyof GetThreadStateErrors];
+
+export type GetThreadStateResponses = {
+    /**
+     * Successful Response
+     */
+    200: CollabAgentState;
+};
+
+export type GetThreadStateResponse = GetThreadStateResponses[keyof GetThreadStateResponses];
 
 export type StreamThreadEventsData = {
     body?: never;

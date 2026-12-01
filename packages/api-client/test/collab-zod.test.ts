@@ -18,7 +18,37 @@ describe("generated CollabAgentState schema", () => {
       todos: [{ id: "todo-1", title: "Draft the introduction", status: "in_progress" }],
     }
 
-    expect(zCollabAgentState.parse(state)).toEqual(state)
+    expect(zCollabAgentState.parse(state)).toEqual({
+      ...state,
+      agent_mode: "chat",
+      interrupt: null,
+      outline_markdown: null,
+      research_notes: null,
+      kb_degraded_reason: null,
+    })
+  })
+
+  it("validates review operations and SDK interrupts", () => {
+    const op = { op: "add_comment", op_id: "op-1", para_id: "para-1", text: "Check the source" }
+    const interrupt = { kind: "outline_confirm", title: "Confirm", summary: "Outline ready" }
+    const state = {
+      agent_mode: "review",
+      pending_doc_ops: [op],
+      review_findings: [
+        {
+          dimension: "fact",
+          severity: "high",
+          para_id: "para-1",
+          reason: "The reported value differs",
+          doc_op: op,
+          verdict: "contradicted",
+        },
+      ],
+      interrupt,
+      __interrupt__: [{ id: "interrupt-1", value: interrupt }],
+    }
+    expect(zCollabAgentState.parse(state)).toMatchObject(state)
+    expect(zCollabAgentState.safeParse({ ...state, agent_mode: "unknown" }).success).toBe(false)
   })
 
   it("rejects an unknown todo status", () => {

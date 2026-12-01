@@ -16,6 +16,7 @@ from collab_server.memory import MemoryService
 from collab_server.models import WorkspaceMember
 from collab_server.streaming import StreamEventBroker
 from collab_server.workspaces import create_space
+from fastapi import FastAPI
 from shared_py.auth.dependencies import PrincipalContext
 from shared_py.auth.security import access_token
 from shared_py.config import CollabSettings, get_collab_settings
@@ -131,6 +132,7 @@ async def workspace(
 
 @dataclass(frozen=True)
 class InfrastructureAPI:
+    app: FastAPI
     client: httpx.AsyncClient
     broker: StreamEventBroker
     memory: MemoryService
@@ -173,7 +175,12 @@ async def infrastructure_api(
     ):
         try:
             yield InfrastructureAPI(
-                client, app.state.stream_broker, app.state.memory, config, workspace
+                app,
+                client,
+                app.state.stream_broker,
+                app.state.memory,
+                config,
+                workspace,
             )
         finally:
             for workspace_id in (workspace.team, workspace.private):
