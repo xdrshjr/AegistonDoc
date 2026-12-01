@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { Link, useSearchParams } from "react-router"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import {
@@ -13,7 +13,7 @@ import {
 import { zDocType, zReviewDocument, zReviewStatus } from "@workspace/api-client/kb/zod"
 import { PermissionGate } from "@workspace/ui/auth"
 import { Alert } from "@workspace/ui/components/alert"
-import { Icons } from "@workspace/ui/components/icons"
+import { Icons, IconSlot } from "@workspace/ui/components/icons"
 import { Input } from "@workspace/ui/components/input"
 import { ListGroupHeader, MetricStrip, TableCell, TableRow } from "@workspace/ui/components/table"
 import { Textarea } from "@workspace/ui/components/textarea"
@@ -33,7 +33,7 @@ import { Chunks } from "./review-chunks"
 const parseStatuses = ["pending", "parsing", "parsed", "failed"]
 type Decision = "approved" | "rejected"
 
-function DocumentDetail({ id }: { id: string }) {
+function DocumentDetail({ id, close }: { id: string; close: () => void }) {
   const options = useKbOptions()
   const cache = useQueryClient()
   const action = useAction()
@@ -66,7 +66,33 @@ function DocumentDetail({ id }: { id: string }) {
   }, [cache, id, status])
   const refresh = () => cache.invalidateQueries({ queryKey: ["kb", "documents"] })
   const data = doc.data
-  if (!data) return <QueryStatus pending={doc.isPending} error={doc.error} />
+  const title = data?.title ?? "文献详情"
+  const header = (
+    <ListGroupHeader className="sticky top-0 z-10">
+      <IconSlot>
+        <Icons.Doc />
+      </IconSlot>
+      <h2 className="min-w-0 flex-1 truncate text-[14px] leading-[21px] font-medium" title={title}>
+        {title}
+      </h2>
+      {data && (
+        <span className="shrink-0">
+          <Status value={data.parse_status} />
+        </span>
+      )}
+      <Action size="icon-sm" aria-label="关闭文献详情" onClick={close}>
+        <Icons.Close />
+      </Action>
+    </ListGroupHeader>
+  )
+  if (!data) {
+    return (
+      <section aria-label="文献详情" className="min-w-0">
+        {header}
+        <QueryStatus pending={doc.isPending} error={doc.error} />
+      </section>
+    )
+  }
   const parseError = [data.provenance?.parse_error_message, data.provenance?.parse_error].find(
     (reason): reason is string => typeof reason === "string" && reason.trim().length > 0,
   )
@@ -96,15 +122,7 @@ function DocumentDetail({ id }: { id: string }) {
 
   return (
     <section aria-label="文献详情" className="min-w-0">
-      <ListGroupHeader>
-        <Icons.Doc />
-        <h2 className="min-w-0 truncate text-[14px] leading-[21px] font-medium" title={data.title}>
-          {data.title}
-        </h2>
-        <span className="ml-auto shrink-0">
-          <Status value={data.parse_status} />
-        </span>
-      </ListGroupHeader>
+      {header}
       <QueryStatus pending={false} error={doc.error} onRetry={() => void doc.refetch()} />
       {(data.authors.length > 0 || data.venue || data.published_year) && (
         <p className="border-b border-[var(--line-subtle)] px-4 py-2 text-[13px] leading-[20px] text-muted-foreground">
@@ -236,11 +254,40 @@ export function Documents() {
   const options = useKbOptions()
   const [params, setParams] = useSearchParams()
   const selected = params.get("document")
+  const detail = useRef<HTMLElement>(null)
+  const selectedLink = useRef<HTMLAnchorElement>(null)
   const [q, setSearch] = useState("")
   const [type, setType] = useState<DocType>()
   const [parseStatus, setParseStatus] = useState<string>()
   const [reviewStatus, setReviewStatus] = useState<string>()
   const [page, setPage] = useState(1)
+  const closeDetail = useCallback(() => {
+    setParams((current) => {
+      const next = new URLSearchParams(current)
+      next.delete("document")
+      return next
+    })
+    selectedLink.current?.focus()
+  }, [setParams])
+
+  useEffect(() => {
+    if (selected) detail.current?.focus()
+  }, [selected])
+
+  useEffect(() => {
+    if (!selected) return
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key !== "Escape" || event.defaultPrevented || event.repeat) return
+      if (window.matchMedia?.("(min-width: 80rem)").matches) return
+      // Check before the portaled dialog handles Escape and removes itself.
+      if (window.document.querySelector('[role="dialog"][data-open]')) return
+      event.preventDefault()
+      closeDetail()
+    }
+    window.addEventListener("keydown", onKeyDown, true)
+    return () => window.removeEventListener("keydown", onKeyDown, true)
+  }, [selected, closeDetail])
+
   const query = {
     q: q.trim() || undefined,
     doc_type: type,
@@ -262,128 +309,134 @@ export function Documents() {
     setPage(1)
   }
   return (
-    <>
-      <div className="flex flex-wrap items-center gap-2 px-4 py-1.5">
-        <Input
-          aria-label="PGroonga 文献关键词"
-          placeholder="搜索文献关键词（PGroonga）"
-          className="h-8 w-60 text-[13px] leading-[20px]"
-          type="search"
-          value={q}
-          onChange={(event) => {
-            setSearch(event.target.value)
-            setPage(1)
-          }}
-        />
-        <Filter
-          label="文献类型"
-          items={zDocType.options}
-          value={type}
-          change={(value) => {
-            setType(value)
-            setPage(1)
-          }}
-        />
-        <Filter
-          label="解析状态"
-          items={parseStatuses}
-          value={parseStatus}
-          change={(value) => {
-            setParseStatus(value)
-            setPage(1)
-          }}
-        />
-        <Filter
-          label="文献审核状态"
-          items={zReviewStatus.options}
-          value={reviewStatus}
-          change={(value) => {
-            setReviewStatus(value)
-            setPage(1)
-          }}
-        />
-        {hasFilters && (
-          <Action size="sm" variant="outline" onClick={clearFilters}>
-            清除筛选
-          </Action>
-        )}
-      </div>
-      <div className={selected ? "grid xl:grid-cols-[minmax(22rem,2fr)_minmax(0,3fr)]" : ""}>
-        <section
-          aria-label="文献列表"
-          className={
-            selected ? "min-w-0 border-b border-border xl:border-r xl:border-b-0" : "min-w-0"
-          }
-        >
-          <ListGroupHeader>
-            文献列表 <span className={numeric}>{documents.data?.total}</span>
-          </ListGroupHeader>
-          <QueryStatus
-            pending={documents.isPending}
-            error={documents.error}
-            empty={documents.data?.items.length === 0}
-            onRetry={() => void documents.refetch()}
-            filtered={hasFilters}
-            onResetFilters={clearFilters}
+    <div
+      className={
+        selected
+          ? "xl:grid xl:h-full xl:min-h-0 xl:grid-cols-[minmax(22rem,2fr)_minmax(0,3fr)] xl:overflow-hidden"
+          : undefined
+      }
+    >
+      <section
+        aria-label="文献列表"
+        className={
+          selected ? "min-w-0 xl:h-full xl:overflow-y-auto xl:border-r xl:border-border" : "min-w-0"
+        }
+      >
+        <div className="flex flex-wrap items-center gap-2 border-b border-[var(--line-subtle)] px-4 py-1.5">
+          <Input
+            aria-label="PGroonga 文献关键词"
+            placeholder="搜索文献关键词（PGroonga）"
+            className="h-8 w-60 text-[13px] leading-[20px]"
+            type="search"
+            value={q}
+            onChange={(event) => {
+              setSearch(event.target.value)
+              setPage(1)
+            }}
           />
-          {!!documents.data?.items.length && (
-            <KbTable label="文献" columns={["标题", "类型", "刊物与年份", "解析", "审核"]}>
-              {documents.data.items.map((doc) => {
-                const search = new URLSearchParams(params)
-                search.set("document", doc.id)
-                return (
-                  <TableRow
-                    key={doc.id}
-                    className={selected === doc.id ? "bg-[var(--bg-subtle)]" : undefined}
-                  >
-                    <TableCell>
-                      <Link
-                        to={{ search: search.toString() }}
-                        aria-current={selected === doc.id ? "true" : undefined}
-                        className="font-medium hover:text-primary aria-[current=true]:text-primary"
-                      >
-                        {doc.title}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <Chip dot="muted">{doc.doc_type}</Chip>
-                    </TableCell>
-                    <TableCell>
-                      <span>{doc.venue || "—"}</span>{" "}
-                      <span className={numeric}>{doc.published_year}</span>
-                    </TableCell>
-                    <TableCell>
-                      <Status value={doc.parse_status} />
-                    </TableCell>
-                    <TableCell>
-                      <Status value={doc.review_status} />
-                    </TableCell>
-                  </TableRow>
-                )
-              })}
-            </KbTable>
+          <Filter
+            label="文献类型"
+            items={zDocType.options}
+            value={type}
+            change={(value) => {
+              setType(value)
+              setPage(1)
+            }}
+          />
+          <Filter
+            label="解析状态"
+            items={parseStatuses}
+            value={parseStatus}
+            change={(value) => {
+              setParseStatus(value)
+              setPage(1)
+            }}
+          />
+          <Filter
+            label="文献审核状态"
+            items={zReviewStatus.options}
+            value={reviewStatus}
+            change={(value) => {
+              setReviewStatus(value)
+              setPage(1)
+            }}
+          />
+          {hasFilters && (
+            <Action size="sm" variant="outline" onClick={clearFilters}>
+              清除筛选
+            </Action>
           )}
-          <PageControls page={page} total={documents.data?.total ?? 0} change={setPage} />
-        </section>
-        {selected && (
-          <div className="min-w-0">
-            <div className="flex justify-end border-b border-[var(--line-subtle)] px-4 py-1">
-              <Action
-                onClick={() =>
-                  setParams((current) => {
-                    const next = new URLSearchParams(current)
-                    next.delete("document")
-                    return next
-                  })
-                }
-              >
-                关闭文献详情
-              </Action>
-            </div>
-            <DocumentDetail key={selected} id={selected} />
-          </div>
+        </div>
+        <ListGroupHeader>
+          文献列表 <span className={numeric}>{documents.data?.total}</span>
+        </ListGroupHeader>
+        <QueryStatus
+          pending={documents.isPending}
+          error={documents.error}
+          empty={documents.data?.items.length === 0}
+          onRetry={() => void documents.refetch()}
+          filtered={hasFilters}
+          onResetFilters={clearFilters}
+        />
+        {!!documents.data?.items.length && (
+          <KbTable label="文献" columns={["标题", "类型", "刊物与年份", "解析", "审核"]}>
+            {documents.data.items.map((doc) => {
+              const search = new URLSearchParams(params)
+              search.set("document", doc.id)
+              return (
+                <TableRow
+                  key={doc.id}
+                  className={selected === doc.id ? "bg-[var(--bg-subtle)]" : undefined}
+                >
+                  <TableCell>
+                    <Link
+                      ref={selected === doc.id ? selectedLink : undefined}
+                      to={{ search: search.toString() }}
+                      aria-current={selected === doc.id ? "true" : undefined}
+                      className="font-medium hover:text-primary aria-[current=true]:text-primary"
+                    >
+                      {doc.title}
+                    </Link>
+                  </TableCell>
+                  <TableCell>
+                    <Chip dot="muted">{doc.doc_type}</Chip>
+                  </TableCell>
+                  <TableCell>
+                    <span>{doc.venue || "—"}</span>{" "}
+                    <span className={numeric}>{doc.published_year}</span>
+                  </TableCell>
+                  <TableCell>
+                    <Status value={doc.parse_status} />
+                  </TableCell>
+                  <TableCell>
+                    <Status value={doc.review_status} />
+                  </TableCell>
+                </TableRow>
+              )
+            })}
+          </KbTable>
         )}
-      </div>
-    </>
+        <PageControls page={page} total={documents.data?.total ?? 0} change={setPage} />
+      </section>
+      {selected && (
+        <>
+          <button
+            type="button"
+            aria-label="关闭文献详情背景"
+            className="fixed inset-0 z-30 bg-black/45 xl:hidden"
+            onClick={closeDetail}
+          />
+          <aside
+            key={selected}
+            ref={detail}
+            tabIndex={-1}
+            aria-label="文献详情侧栏"
+            className="min-w-0 bg-[var(--bg-panel)] outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-inset max-xl:fixed max-xl:inset-y-0 max-xl:right-0 max-xl:z-40 max-xl:w-[min(36rem,100vw)] max-xl:overflow-y-auto max-xl:border-l max-xl:border-border max-xl:shadow-[var(--shadow-modal)] xl:flex xl:h-full xl:min-h-0 xl:flex-col xl:overflow-y-auto"
+          >
+            <DocumentDetail id={selected} close={closeDetail} />
+          </aside>
+        </>
+      )}
+    </div>
   )
 }

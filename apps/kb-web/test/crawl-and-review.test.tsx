@@ -740,6 +740,83 @@ it.each(["kb_admin", "kb_editor"] as const)(
   },
 )
 
+it("keeps document filters in the list and opens a full-height, independently scrollable detail", async () => {
+  asRole("kb_viewer", "/review", reviewHandler())
+  const list = await screen.findByRole("region", { name: "文献列表" })
+  const controls = within(list)
+  const keyword = controls.getByRole("searchbox", { name: "PGroonga 文献关键词" })
+  expect(keyword.parentElement?.classList.contains("border-b")).toBe(true)
+  for (const name of ["文献类型", "解析状态", "文献审核状态"]) {
+    expect(controls.getByRole("combobox", { name })).toBeTruthy()
+  }
+  fireEvent.change(keyword, { target: { value: "信噪比" } })
+  expect(controls.getByRole("button", { name: "清除筛选" })).toBeTruthy()
+  expect(list.classList.contains("xl:overflow-y-auto")).toBe(false)
+
+  const link = await controls.findByRole("link", { name: document.title })
+  fireEvent.click(link)
+  const sidebar = screen.getByRole("complementary", { name: "文献详情侧栏" })
+  const detail = within(sidebar).getByRole("region", { name: "文献详情" })
+  const close = within(detail).getByRole("button", { name: "关闭文献详情" })
+  expect(within(detail).getByRole("status").textContent).toBe("正在加载…")
+  expect([...sidebar.classList]).toEqual(
+    expect.arrayContaining([
+      "xl:h-full",
+      "xl:min-h-0",
+      "xl:overflow-y-auto",
+      "max-xl:fixed",
+      "max-xl:inset-y-0",
+      "max-xl:overflow-y-auto",
+    ]),
+  )
+  expect([...list.classList]).toEqual(expect.arrayContaining(["xl:h-full", "xl:overflow-y-auto"]))
+  expect([...list.parentElement!.classList]).toEqual(
+    expect.arrayContaining(["xl:grid", "xl:h-full", "xl:min-h-0", "xl:overflow-hidden"]),
+  )
+  const panel = screen.getByRole("tabpanel", { name: "文献切片" })
+  expect([...panel.classList]).toEqual(
+    expect.arrayContaining(["min-h-0", "flex-1", "overflow-auto"]),
+  )
+  expect(window.document.activeElement).toBe(sidebar)
+
+  const title = await within(detail).findByRole("heading", { name: document.title })
+  const header = close.parentElement!
+  expect([...header.classList]).toEqual(expect.arrayContaining(["sticky", "top-0"]))
+  expect(header.contains(title)).toBe(true)
+  expect(within(header).getByText("parsed")).toBeTruthy()
+  fireEvent.click(close)
+  expect(screen.queryByRole("complementary", { name: "文献详情侧栏" })).toBeNull()
+  expect(window.document.activeElement).toBe(link)
+  expect(link.hasAttribute("aria-current")).toBe(false)
+
+  fireEvent.click(link)
+  const backdrop = screen.getByRole("button", { name: "关闭文献详情背景" })
+  expect(backdrop.classList.contains("xl:hidden")).toBe(true)
+  fireEvent.click(backdrop)
+  expect(screen.queryByRole("complementary", { name: "文献详情侧栏" })).toBeNull()
+})
+
+it.each([
+  ["版本历史", "版本历史"],
+  ["审核通过", "审核通过文献"],
+  ["校对切片", "校对切片"],
+])("closes the %s dialog on Escape before closing the document detail", async (button, name) => {
+  asRole("kb_editor", "/review", reviewHandler())
+  const link = await screen.findByRole("link", { name: document.title })
+  fireEvent.click(link)
+  const sidebar = screen.getByRole("complementary", { name: "文献详情侧栏" })
+  fireEvent.click((await within(sidebar).findAllByRole("button", { name: button }))[0])
+  const modal = await screen.findByRole("dialog", { name })
+
+  fireEvent.keyDown(modal, { key: "Escape" })
+  await waitFor(() => expect(screen.queryByRole("dialog", { name })).toBeNull())
+  expect(screen.getByRole("complementary", { name: "文献详情侧栏" })).toBe(sidebar)
+
+  fireEvent.keyDown(sidebar, { key: "Escape" })
+  expect(screen.queryByRole("complementary", { name: "文献详情侧栏" })).toBeNull()
+  expect(window.document.activeElement).toBe(link)
+})
+
 it("lets viewers inspect KaTeX, cross-page tables, figures, versions and review lists without writes", async () => {
   const { calls } = asRole("kb_viewer", "/review", reviewHandler())
   fireEvent.click(await screen.findByRole("link", { name: document.title }))
@@ -782,6 +859,9 @@ it("lets viewers inspect KaTeX, cross-page tables, figures, versions and review 
 
   tab("三元组")
   await screen.findByText("ACHIEVES")
+  expect(screen.getByRole("tabpanel", { name: "三元组" }).classList.contains("overflow-auto")).toBe(
+    true,
+  )
   absentButtons("补录三元组", "通过", "驳回", "编辑")
   tab("术语词典")
   await screen.findByText("SNR · Signal-to-Noise Ratio")
@@ -806,7 +886,7 @@ it.each(["kb_admin", "kb_editor", "kb_viewer"] as const)(
     })
 
     const detail = within(await screen.findByRole("region", { name: "文献详情" }))
-    const alert = within(detail.getByRole("alert"))
+    const alert = within(await detail.findByRole("alert"))
     expect(alert.getByText(message)).toBeTruthy()
     expect(alert.queryByText("BadRequestError")).toBeNull()
     const linkName = { name: "前往模型与异常日志排查" }
@@ -833,7 +913,7 @@ it.each([
     )
 
     const detail = within(await screen.findByRole("region", { name: "文献详情" }))
-    expect(within(detail.getByRole("alert")).getByText(message)).toBeTruthy()
+    expect(within(await detail.findByRole("alert")).getByText(message)).toBeTruthy()
   },
 )
 
@@ -916,8 +996,7 @@ it.each([
 
 it("lets editors dispatch and review documents, correct formulas, approve triples, create terms and resolve conflicts", async () => {
   const { calls } = asRole("kb_editor", "/review?document=" + docId, reviewHandler())
-  await screen.findByRole("region", { name: "文献详情" })
-  click("触发解析")
+  fireEvent.click(await screen.findByRole("button", { name: "触发解析" }))
   await screen.findByText("parse-345")
   expect(request(calls, "post", documentPath + "/parse")).toBeDefined()
   click("审核通过")

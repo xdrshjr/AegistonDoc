@@ -214,6 +214,7 @@ export function Segments({
   change,
   wide = false,
   variant = "default",
+  className,
   children,
 }: {
   items: string[]
@@ -221,6 +222,7 @@ export function Segments({
   change: (v: string) => void
   wide?: boolean
   variant?: "default" | "topbar"
+  className?: string
   children?: ReactNode
 }) {
   const list = (
@@ -233,7 +235,7 @@ export function Segments({
     </TabsList>
   )
   return (
-    <Tabs value={value} onValueChange={(v) => change(String(v))}>
+    <Tabs className={className} value={value} onValueChange={(v) => change(String(v))}>
       {variant === "topbar" ? <TopbarContent leading={list} /> : list}
       {children}
     </Tabs>

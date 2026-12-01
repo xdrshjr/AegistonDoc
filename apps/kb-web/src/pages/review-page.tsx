@@ -15,15 +15,20 @@ const sections = [
 export function ReviewPage() {
   const [selected, setSelected] = useState(sections[0].label)
   return (
-    <section aria-label="知识审核">
+    <section aria-label="知识审核" className="flex h-full min-h-0 flex-col">
       <Segments
         items={sections.map((section) => section.label)}
         value={selected}
         change={setSelected}
         variant="topbar"
+        className="flex h-full min-h-0 flex-col"
       >
         {sections.map(({ label, View }) => (
-          <TabsContent key={label} value={label} className="mt-0 focus-visible:ring-inset">
+          <TabsContent
+            key={label}
+            value={label}
+            className="mt-0 min-h-0 flex-1 overflow-auto focus-visible:ring-inset"
+          >
             <View />
           </TabsContent>
         ))}
