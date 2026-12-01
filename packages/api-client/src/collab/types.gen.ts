@@ -87,21 +87,175 @@ export type BodyImportUsersCsv = {
 };
 
 /**
- * CanonicalParagraph
+ * CanonicalComment
  */
-export type CanonicalParagraph = {
+export type CanonicalComment = {
+    /**
+     * Author
+     */
+    author: string;
+    /**
+     * Comment Id
+     */
+    comment_id: string;
+    /**
+     * Date
+     */
+    date?: string | null;
+    /**
+     * End Para Id
+     */
+    end_para_id?: string | null;
+    /**
+     * Parent Comment Id
+     */
+    parent_comment_id?: string | null;
+    /**
+     * Resolved
+     */
+    resolved: boolean;
+    /**
+     * Start Para Id
+     */
+    start_para_id?: string | null;
+    /**
+     * Text
+     */
+    text: string;
+};
+
+/**
+ * CanonicalEquation
+ */
+export type CanonicalEquation = {
+    /**
+     * Equation Id
+     */
+    equation_id: string;
+    /**
+     * Kind
+     */
+    kind: 'inline' | 'display';
     /**
      * Para Id
      */
     para_id: string;
+};
+
+/**
+ * CanonicalParagraph
+ */
+export type CanonicalParagraph = {
+    /**
+     * Heading Level
+     */
+    heading_level?: number | null;
+    /**
+     * Math Anchors
+     *
+     * Equation IDs in paragraph order.
+     */
+    math_anchors?: Array<string>;
+    /**
+     * Para Id
+     *
+     * Document paragraph identity from w14:paraId.
+     */
+    para_id: string;
+    /**
+     * Section Path
+     *
+     * Heading paragraph IDs in the main outline, outermost first.
+     */
+    section_path?: Array<string>;
     /**
      * Style Id
      */
     style_id?: string | null;
     /**
+     * Table Id
+     */
+    table_id?: string | null;
+    /**
      * Text
+     *
+     * Current paragraph text with pending changes projected as accepted.
      */
     text: string;
+};
+
+/**
+ * CanonicalRevision
+ */
+export type CanonicalRevision = {
+    /**
+     * Author
+     */
+    author: string;
+    /**
+     * Date
+     */
+    date?: string | null;
+    /**
+     * Kind
+     */
+    kind: 'insert' | 'delete' | 'replace' | 'moveFrom' | 'moveTo' | 'format' | 'paragraphMark' | 'structural';
+    /**
+     * Mark Direction
+     */
+    mark_direction?: 'insert' | 'delete' | 'moveFrom' | 'moveTo' | null;
+    /**
+     * Para Ids
+     */
+    para_ids: Array<string>;
+    /**
+     * Revision Ids
+     *
+     * OOXML w:id values covered by this review decision.
+     */
+    revision_ids: Array<string>;
+};
+
+/**
+ * CanonicalSection
+ */
+export type CanonicalSection = {
+    /**
+     * Level
+     */
+    level: number;
+    /**
+     * Para Id
+     */
+    para_id: string;
+    /**
+     * Parent Para Id
+     */
+    parent_para_id?: string | null;
+    /**
+     * Title
+     */
+    title: string;
+};
+
+/**
+ * CanonicalTable
+ */
+export type CanonicalTable = {
+    /**
+     * Para Ids
+     *
+     * Paragraphs directly owned by this table, in reading order.
+     */
+    para_ids: Array<string>;
+    /**
+     * Parent Table Id
+     */
+    parent_table_id?: string | null;
+    /**
+     * Table Id
+     */
+    table_id: string;
 };
 
 /**
@@ -286,9 +440,33 @@ export type DocOp = ({
 } & AddCommentOp);
 
 /**
+ * DocxAppliedComment
+ */
+export type DocxAppliedComment = {
+    /**
+     * Comment Id
+     */
+    comment_id: string;
+    /**
+     * Op Id
+     */
+    op_id: string;
+};
+
+/**
  * DocxApplyOpsRequest
  */
 export type DocxApplyOpsRequest = {
+    /**
+     * Applied Op Ids
+     *
+     * Previously applied IDs for this version of the document, to suppress on replay.
+     */
+    applied_op_ids?: Array<string>;
+    /**
+     * Author
+     */
+    author?: string | null;
     /**
      * Docx Base64
      */
@@ -297,6 +475,10 @@ export type DocxApplyOpsRequest = {
      * Ops
      */
     ops: Array<DocOp>;
+    /**
+     * Track Changes
+     */
+    track_changes?: boolean;
 };
 
 /**
@@ -304,13 +486,37 @@ export type DocxApplyOpsRequest = {
  */
 export type DocxApplyOpsResponse = {
     /**
+     * Added Comments
+     */
+    added_comments?: Array<DocxAppliedComment>;
+    /**
      * Applied Op Ids
+     *
+     * IDs newly applied in this batch.
      */
     applied_op_ids: Array<string>;
     /**
      * Docx Base64
      */
     docx_base64: string;
+    /**
+     * Reassigned Para Ids
+     *
+     * Original paragraph ID to its current ID when a leading insertion split the anchor.
+     */
+    reassigned_para_ids?: {
+        [key: string]: string;
+    };
+    /**
+     * Skipped Op Ids
+     *
+     * One entry per skipped occurrence, in input order.
+     */
+    skipped_op_ids?: Array<string>;
+    /**
+     * Skipped Ops
+     */
+    skipped_ops?: Array<DocxSkippedOp>;
 };
 
 /**
@@ -348,9 +554,47 @@ export type DocxInspectRequest = {
  */
 export type DocxInspectResponse = {
     /**
+     * Comments
+     */
+    comments?: Array<CanonicalComment>;
+    /**
+     * Equations
+     */
+    equations?: Array<CanonicalEquation>;
+    /**
      * Paragraphs
      */
     paragraphs: Array<CanonicalParagraph>;
+    /**
+     * Revisions
+     */
+    revisions?: Array<CanonicalRevision>;
+    /**
+     * Sections
+     */
+    sections?: Array<CanonicalSection>;
+    /**
+     * Tables
+     */
+    tables?: Array<CanonicalTable>;
+};
+
+/**
+ * DocxSkippedOp
+ */
+export type DocxSkippedOp = {
+    /**
+     * Message
+     */
+    message?: string | null;
+    /**
+     * Op Id
+     */
+    op_id: string;
+    /**
+     * Reason
+     */
+    reason: string;
 };
 
 /**

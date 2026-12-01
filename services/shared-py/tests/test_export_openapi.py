@@ -1,4 +1,9 @@
 from shared_py.export_openapi import build_openapi_documents
+from shared_py.schemas.docx import (
+    DocxApplyOpsRequest,
+    DocxApplyOpsResponse,
+    DocxInspectResponse,
+)
 
 
 def test_collab_openapi_exports_stream_and_sidecar_contracts() -> None:
@@ -69,6 +74,39 @@ assert set(build_openapi_documents()) == {"collab", "kb"}
         [sys.executable, "-c", script], cwd=tmp_path, env=os.environ.copy(), check=True
     )
     assert not list(tmp_path.iterdir())
+
+
+def test_docx_review_contracts_export_structure_and_replay_metadata():
+    schemas = build_openapi_documents()["collab"]["components"]["schemas"]
+    inspect_properties = schemas["DocxInspectResponse"]["properties"]
+    for field, schema in (
+        ("sections", "CanonicalSection"),
+        ("tables", "CanonicalTable"),
+        ("equations", "CanonicalEquation"),
+        ("revisions", "CanonicalRevision"),
+        ("comments", "CanonicalComment"),
+    ):
+        assert inspect_properties[field]["items"] == {
+            "$ref": f"#/components/schemas/{schema}"
+        }
+    assert DocxInspectResponse(paragraphs=[]).revisions == []
+    request = DocxApplyOpsRequest(docx_base64="", ops=[])
+    assert request.track_changes is True
+    assert request.author is None
+    assert request.applied_op_ids == []
+    response = DocxApplyOpsResponse(docx_base64="", applied_op_ids=[])
+    assert response.skipped_ops == response.added_comments == []
+    assert response.reassigned_para_ids == {}
+    assert (
+        schemas["DocxApplyOpsRequest"]["properties"]["track_changes"]["default"] is True
+    )
+    response_properties = schemas["DocxApplyOpsResponse"]["properties"]
+    assert response_properties["skipped_ops"]["items"] == {
+        "$ref": "#/components/schemas/DocxSkippedOp"
+    }
+    assert response_properties["added_comments"]["items"] == {
+        "$ref": "#/components/schemas/DocxAppliedComment"
+    }
 
 
 def test_kb_openapi_exports_embedding_review_contracts():

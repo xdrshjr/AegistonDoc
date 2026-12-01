@@ -38,12 +38,84 @@ export const zBodyImportUsersCsv = z.object({
 });
 
 /**
+ * CanonicalComment
+ */
+export const zCanonicalComment = z.object({
+    author: z.string(),
+    comment_id: z.string(),
+    date: z.string().nullish().default(null),
+    end_para_id: z.string().nullish().default(null),
+    parent_comment_id: z.string().nullish().default(null),
+    resolved: z.boolean(),
+    start_para_id: z.string().nullish().default(null),
+    text: z.string()
+});
+
+/**
+ * CanonicalEquation
+ */
+export const zCanonicalEquation = z.object({
+    equation_id: z.string(),
+    kind: z.enum(['inline', 'display']),
+    para_id: z.string()
+});
+
+/**
  * CanonicalParagraph
  */
 export const zCanonicalParagraph = z.object({
+    heading_level: z.int().gte(1).lte(9).nullish().default(null),
+    math_anchors: z.array(z.string()).optional(),
     para_id: z.string(),
+    section_path: z.array(z.string()).optional(),
     style_id: z.string().nullish().default(null),
+    table_id: z.string().nullish().default(null),
     text: z.string()
+});
+
+/**
+ * CanonicalRevision
+ */
+export const zCanonicalRevision = z.object({
+    author: z.string(),
+    date: z.string().nullish().default(null),
+    kind: z.enum([
+        'insert',
+        'delete',
+        'replace',
+        'moveFrom',
+        'moveTo',
+        'format',
+        'paragraphMark',
+        'structural'
+    ]),
+    mark_direction: z.enum([
+        'insert',
+        'delete',
+        'moveFrom',
+        'moveTo'
+    ]).nullish().default(null),
+    para_ids: z.array(z.string()),
+    revision_ids: z.array(z.string())
+});
+
+/**
+ * CanonicalSection
+ */
+export const zCanonicalSection = z.object({
+    level: z.int().gte(1).lte(9),
+    para_id: z.string(),
+    parent_para_id: z.string().nullish().default(null),
+    title: z.string()
+});
+
+/**
+ * CanonicalTable
+ */
+export const zCanonicalTable = z.object({
+    para_ids: z.array(z.string()),
+    parent_table_id: z.string().nullish().default(null),
+    table_id: z.string()
 });
 
 /**
@@ -89,11 +161,11 @@ export const zDeleteParagraphOp = z.object({
 });
 
 /**
- * DocxApplyOpsResponse
+ * DocxAppliedComment
  */
-export const zDocxApplyOpsResponse = z.object({
-    applied_op_ids: z.array(z.string()),
-    docx_base64: z.string()
+export const zDocxAppliedComment = z.object({
+    comment_id: z.string(),
+    op_id: z.string()
 });
 
 /**
@@ -121,7 +193,33 @@ export const zDocxInspectRequest = z.object({
  * DocxInspectResponse
  */
 export const zDocxInspectResponse = z.object({
-    paragraphs: z.array(zCanonicalParagraph)
+    comments: z.array(zCanonicalComment).optional(),
+    equations: z.array(zCanonicalEquation).optional(),
+    paragraphs: z.array(zCanonicalParagraph),
+    revisions: z.array(zCanonicalRevision).optional(),
+    sections: z.array(zCanonicalSection).optional(),
+    tables: z.array(zCanonicalTable).optional()
+});
+
+/**
+ * DocxSkippedOp
+ */
+export const zDocxSkippedOp = z.object({
+    message: z.string().nullish().default(null),
+    op_id: z.string(),
+    reason: z.string()
+});
+
+/**
+ * DocxApplyOpsResponse
+ */
+export const zDocxApplyOpsResponse = z.object({
+    added_comments: z.array(zDocxAppliedComment).optional(),
+    applied_op_ids: z.array(z.string()),
+    docx_base64: z.string(),
+    reassigned_para_ids: z.record(z.string(), z.string()).optional(),
+    skipped_op_ids: z.array(z.string()).optional(),
+    skipped_ops: z.array(zDocxSkippedOp).optional()
 });
 
 /**
@@ -254,8 +352,11 @@ export const zDocOp = z.discriminatedUnion('op', [
  * DocxApplyOpsRequest
  */
 export const zDocxApplyOpsRequest = z.object({
+    applied_op_ids: z.array(z.string()).optional(),
+    author: z.string().nullish().default(null),
     docx_base64: z.string(),
-    ops: z.array(zDocOp)
+    ops: z.array(zDocOp),
+    track_changes: z.boolean().optional().default(true)
 });
 
 /**

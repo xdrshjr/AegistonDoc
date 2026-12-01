@@ -1,4 +1,10 @@
-import { zCollabAgentState, zDocOp } from "@workspace/api-client/collab/zod"
+import {
+  zCollabAgentState,
+  zDocOp,
+  zDocxApplyOpsRequest,
+  zDocxApplyOpsResponse,
+  zDocxInspectResponse,
+} from "@workspace/api-client/collab/zod"
 import { describe, expect, it } from "vitest"
 
 describe("generated CollabAgentState schema", () => {
@@ -40,5 +46,49 @@ describe("generated DocOp schema", () => {
       zDocOp.safeParse({ ...target, op: "insert_paragraph", position: "over", text: "Text" })
         .success,
     ).toBe(false)
+  })
+})
+
+describe("generated DOCX sidecar schemas", () => {
+  it("validates canonical outline, table and equation anchors", () => {
+    const snapshot = {
+      paragraphs: [{ para_id: "p1", text: "Methods", heading_level: 1, section_path: ["p1"] }],
+      sections: [{ para_id: "p1", title: "Methods", level: 1 }],
+      tables: [{ table_id: "table:p2", para_ids: ["p2"] }],
+      equations: [{ equation_id: "equation:p2:1", para_id: "p2", kind: "display" }],
+      revisions: [{ revision_ids: ["3"], kind: "delete", author: "Reviewer", para_ids: ["p2"] }],
+      comments: [{ comment_id: "4", text: "Check units", author: "Reviewer", resolved: false }],
+    }
+    expect(zDocxInspectResponse.parse(snapshot)).toMatchObject(snapshot)
+    expect(
+      zDocxInspectResponse.safeParse({
+        ...snapshot,
+        sections: [{ ...snapshot.sections[0], level: 0 }],
+      }).success,
+    ).toBe(false)
+  })
+
+  it("accepts legacy payloads and validates explicit tracking and replay metadata", () => {
+    const minimal = { docx_base64: "DOCX", ops: [] }
+    expect(zDocxApplyOpsRequest.safeParse(minimal).success).toBe(true)
+    expect(zDocxApplyOpsRequest.safeParse({ ...minimal, track_changes: "false" }).success).toBe(
+      false,
+    )
+    const options = {
+      ...minimal,
+      author: "Reviewer",
+      track_changes: false,
+      applied_op_ids: ["op-0"],
+    }
+    expect(zDocxApplyOpsRequest.parse(options)).toEqual(options)
+    const response = {
+      docx_base64: "DOCX",
+      applied_op_ids: ["op-1"],
+      skipped_op_ids: ["op-0"],
+      skipped_ops: [{ op_id: "op-0", reason: "already_applied", message: null }],
+      added_comments: [{ op_id: "op-1", comment_id: "5" }],
+      reassigned_para_ids: { p1: "p2" },
+    }
+    expect(zDocxApplyOpsResponse.parse(response)).toEqual(response)
   })
 })

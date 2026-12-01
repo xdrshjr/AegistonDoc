@@ -137,11 +137,145 @@
         "title": "Body_importUsersCsv",
         "type": "object"
       },
-      "CanonicalParagraph": {
+      "CanonicalComment": {
         "properties": {
+          "author": {
+            "title": "Author",
+            "type": "string"
+          },
+          "comment_id": {
+            "title": "Comment Id",
+            "type": "string"
+          },
+          "date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Date"
+          },
+          "end_para_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "End Para Id"
+          },
+          "parent_comment_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Parent Comment Id"
+          },
+          "resolved": {
+            "title": "Resolved",
+            "type": "boolean"
+          },
+          "start_para_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Start Para Id"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "comment_id",
+          "author",
+          "text",
+          "resolved"
+        ],
+        "title": "CanonicalComment",
+        "type": "object"
+      },
+      "CanonicalEquation": {
+        "properties": {
+          "equation_id": {
+            "title": "Equation Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "inline",
+              "display"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
           "para_id": {
             "title": "Para Id",
             "type": "string"
+          }
+        },
+        "required": [
+          "equation_id",
+          "para_id",
+          "kind"
+        ],
+        "title": "CanonicalEquation",
+        "type": "object"
+      },
+      "CanonicalParagraph": {
+        "properties": {
+          "heading_level": {
+            "anyOf": [
+              {
+                "maximum": 9,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Heading Level"
+          },
+          "math_anchors": {
+            "description": "Equation IDs in paragraph order.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Math Anchors",
+            "type": "array"
+          },
+          "para_id": {
+            "description": "Document paragraph identity from w14:paraId.",
+            "title": "Para Id",
+            "type": "string"
+          },
+          "section_path": {
+            "description": "Heading paragraph IDs in the main outline, outermost first.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Section Path",
+            "type": "array"
           },
           "style_id": {
             "anyOf": [
@@ -155,7 +289,20 @@
             "default": null,
             "title": "Style Id"
           },
+          "table_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Table Id"
+          },
           "text": {
+            "description": "Current paragraph text with pending changes projected as accepted.",
             "title": "Text",
             "type": "string"
           }
@@ -165,6 +312,152 @@
           "text"
         ],
         "title": "CanonicalParagraph",
+        "type": "object"
+      },
+      "CanonicalRevision": {
+        "properties": {
+          "author": {
+            "title": "Author",
+            "type": "string"
+          },
+          "date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Date"
+          },
+          "kind": {
+            "enum": [
+              "insert",
+              "delete",
+              "replace",
+              "moveFrom",
+              "moveTo",
+              "format",
+              "paragraphMark",
+              "structural"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "mark_direction": {
+            "anyOf": [
+              {
+                "enum": [
+                  "insert",
+                  "delete",
+                  "moveFrom",
+                  "moveTo"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Mark Direction"
+          },
+          "para_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Para Ids",
+            "type": "array"
+          },
+          "revision_ids": {
+            "description": "OOXML w:id values covered by this review decision.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Revision Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "revision_ids",
+          "kind",
+          "author",
+          "para_ids"
+        ],
+        "title": "CanonicalRevision",
+        "type": "object"
+      },
+      "CanonicalSection": {
+        "properties": {
+          "level": {
+            "maximum": 9,
+            "minimum": 1,
+            "title": "Level",
+            "type": "integer"
+          },
+          "para_id": {
+            "title": "Para Id",
+            "type": "string"
+          },
+          "parent_para_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Parent Para Id"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "para_id",
+          "title",
+          "level"
+        ],
+        "title": "CanonicalSection",
+        "type": "object"
+      },
+      "CanonicalTable": {
+        "properties": {
+          "para_ids": {
+            "description": "Paragraphs directly owned by this table, in reading order.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Para Ids",
+            "type": "array"
+          },
+          "parent_table_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Parent Table Id"
+          },
+          "table_id": {
+            "title": "Table Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "table_id",
+          "para_ids"
+        ],
+        "title": "CanonicalTable",
         "type": "object"
       },
       "ChangePasswordRequest": {
@@ -527,8 +820,46 @@
           }
         ]
       },
+      "DocxAppliedComment": {
+        "properties": {
+          "comment_id": {
+            "title": "Comment Id",
+            "type": "string"
+          },
+          "op_id": {
+            "title": "Op Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "op_id",
+          "comment_id"
+        ],
+        "title": "DocxAppliedComment",
+        "type": "object"
+      },
       "DocxApplyOpsRequest": {
         "properties": {
+          "applied_op_ids": {
+            "description": "Previously applied IDs for this version of the document, to suppress on replay.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Applied Op Ids",
+            "type": "array"
+          },
+          "author": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Author"
+          },
           "docx_base64": {
             "title": "Docx Base64",
             "type": "string"
@@ -539,6 +870,11 @@
             },
             "title": "Ops",
             "type": "array"
+          },
+          "track_changes": {
+            "default": true,
+            "title": "Track Changes",
+            "type": "boolean"
           }
         },
         "required": [
@@ -550,7 +886,15 @@
       },
       "DocxApplyOpsResponse": {
         "properties": {
+          "added_comments": {
+            "items": {
+              "$ref": "#/components/schemas/DocxAppliedComment"
+            },
+            "title": "Added Comments",
+            "type": "array"
+          },
           "applied_op_ids": {
+            "description": "IDs newly applied in this batch.",
             "items": {
               "type": "string"
             },
@@ -560,6 +904,29 @@
           "docx_base64": {
             "title": "Docx Base64",
             "type": "string"
+          },
+          "reassigned_para_ids": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Original paragraph ID to its current ID when a leading insertion split the anchor.",
+            "title": "Reassigned Para Ids",
+            "type": "object"
+          },
+          "skipped_op_ids": {
+            "description": "One entry per skipped occurrence, in input order.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Skipped Op Ids",
+            "type": "array"
+          },
+          "skipped_ops": {
+            "items": {
+              "$ref": "#/components/schemas/DocxSkippedOp"
+            },
+            "title": "Skipped Ops",
+            "type": "array"
           }
         },
         "required": [
@@ -610,11 +977,46 @@
       },
       "DocxInspectResponse": {
         "properties": {
+          "comments": {
+            "items": {
+              "$ref": "#/components/schemas/CanonicalComment"
+            },
+            "title": "Comments",
+            "type": "array"
+          },
+          "equations": {
+            "items": {
+              "$ref": "#/components/schemas/CanonicalEquation"
+            },
+            "title": "Equations",
+            "type": "array"
+          },
           "paragraphs": {
             "items": {
               "$ref": "#/components/schemas/CanonicalParagraph"
             },
             "title": "Paragraphs",
+            "type": "array"
+          },
+          "revisions": {
+            "items": {
+              "$ref": "#/components/schemas/CanonicalRevision"
+            },
+            "title": "Revisions",
+            "type": "array"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/CanonicalSection"
+            },
+            "title": "Sections",
+            "type": "array"
+          },
+          "tables": {
+            "items": {
+              "$ref": "#/components/schemas/CanonicalTable"
+            },
+            "title": "Tables",
             "type": "array"
           }
         },
@@ -622,6 +1024,36 @@
           "paragraphs"
         ],
         "title": "DocxInspectResponse",
+        "type": "object"
+      },
+      "DocxSkippedOp": {
+        "properties": {
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Message"
+          },
+          "op_id": {
+            "title": "Op Id",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "op_id",
+          "reason"
+        ],
+        "title": "DocxSkippedOp",
         "type": "object"
       },
       "ErrorInfo": {
