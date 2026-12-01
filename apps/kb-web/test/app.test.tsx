@@ -103,8 +103,16 @@ it("protects locked embeddings, preserves the key on unlock, and inspects PGroon
               trace_id: "trace-kb",
               created_at: "2026-11-28",
             },
+            {
+              id: "error-without-trace",
+              service: "kb-worker",
+              level: "warning",
+              message: "解析超时",
+              trace_id: null,
+              created_at: "2026-11-27",
+            },
           ],
-          total: 1,
+          total: 2,
         }
       return [slot()]
     },
@@ -160,7 +168,27 @@ it("protects locked embeddings, preserves the key on unlock, and inspects PGroon
   await screen.findByText("8 ms · 就绪")
   tab("异常日志")
   fill("q", "解析")
-  await screen.findByText("解析失败")
+  const errors = await screen.findByRole("table", { name: "异常日志" })
+  const errorHeaders = within(errors).getAllByRole("columnheader")
+  expect(errorHeaders.map((header) => header.textContent)).toEqual([
+    "时间",
+    "服务",
+    "级别",
+    "异常摘要",
+    "Trace ID",
+  ])
+  expect(errorHeaders.every((header) => header.getAttribute("scope") === "col")).toBe(true)
+  const [, ...errorRows] = within(errors).getAllByRole("row")
+  expect(
+    errorRows.map((row) =>
+      within(row)
+        .getAllByRole("cell")
+        .map((cell) => cell.textContent),
+    ),
+  ).toEqual([
+    ["2026-11-28", "kb", "error", "解析失败", "trace-kb"],
+    ["2026-11-27", "kb-worker", "warning", "解析超时", "—"],
+  ])
   screen.getByRole("button", { name: /解析失败/ }).click()
   await screen.findByRole("dialog", { name: "堆栈现场" })
   expect(screen.getByText("Frame: parser")).toBeTruthy()
@@ -274,24 +302,67 @@ it("shows the upstream model, failure status, and error summary in model audits"
               actor_type: "service",
               action: "model.request",
               resource_type: "slot",
+              resource_id: "embedding",
               trace_id: "trace-embedding",
               created_at: "2026-11-30",
               details: { model_name: "text-embedding-v4", status: 400, error_summary: summary },
             },
+            {
+              id: "audit-without-details",
+              actor_type: "user",
+              action: "model.list",
+              resource_type: null,
+              resource_id: null,
+              trace_id: null,
+              created_at: "2026-11-29",
+              details: {},
+            },
           ],
-          total: 1,
+          total: 2,
         }
       return []
     },
     admin,
   )
   tab("审计日志")
-  await screen.findByText("text-embedding-v4")
-  const status = screen.getByText("400")
+  const audits = await screen.findByRole("table", { name: "审计日志" })
+  const auditHeaders = within(audits).getAllByRole("columnheader")
+  expect(auditHeaders.map((header) => header.textContent)).toEqual([
+    "时间",
+    "主体",
+    "动作",
+    "资源",
+    "模型",
+    "状态",
+    "计量与摘要",
+    "Trace",
+  ])
+  expect(auditHeaders.every((header) => header.getAttribute("scope") === "col")).toBe(true)
+  const [, ...auditRows] = within(audits).getAllByRole("row")
+  expect(
+    auditRows.map((row) =>
+      within(row)
+        .getAllByRole("cell")
+        .map((cell) => cell.textContent),
+    ),
+  ).toEqual([
+    [
+      "2026-11-30",
+      "service",
+      "model.request",
+      "slot embedding",
+      "text-embedding-v4",
+      "400",
+      summary,
+      "trace-embedding",
+    ],
+    ["2026-11-29", "user", "model.list", "—", "—", "—", "—", "审计详情"],
+  ])
+  const status = within(audits).getByText("400")
   expect(status.querySelector<HTMLElement>('[data-slot="badge-dot"]')?.style.background).toBe(
     "var(--status-danger)",
   )
-  expect(screen.getByTitle(summary).textContent).toBe(summary)
+  expect(within(audits).getByTitle(summary).textContent).toBe(summary)
   click("trace-embedding")
   const dialog = await screen.findByRole("dialog", { name: "链路与审计详情" })
   expect(within(dialog).getByText(summary)).toBeTruthy()

@@ -241,25 +241,63 @@ it("exposes read-only slots and trace details to auditors", async () => {
   const auditor = session("auditor")
   app(
     "/admin/models",
-    (c) =>
-      c.path === "auth/me"
-        ? auditor.user
-        : c.path.endsWith("audit-logs")
-          ? {
-              items: [
-                {
-                  id: "audit",
-                  created_at: "2026-11-28",
-                  actor_type: "user",
-                  action: "model.test",
-                  resource_type: "slot",
-                  trace_id: "trace-a",
-                  details: { total_tokens: 77 },
-                },
-              ],
-              total: 1,
-            }
-          : [slot],
+    (c) => {
+      if (c.path === "auth/me") return auditor.user
+      if (c.path.endsWith("audit-logs"))
+        return {
+          items: [
+            {
+              id: "audit",
+              created_at: "2026-11-28",
+              actor_type: "user",
+              action: "model.test",
+              resource_type: "slot",
+              trace_id: "trace-a",
+              details: { total_tokens: 77 },
+            },
+            {
+              id: "audit-complete",
+              created_at: "2026-11-27",
+              actor_type: "service",
+              action: "model.request",
+              resource_type: "slot",
+              resource_id: "agent_main",
+              details: {
+                model_name: "research-chat",
+                status: 200,
+                prompt_tokens: 20,
+                completion_tokens: 0,
+                total_tokens: 20,
+                latency_ms: 8,
+              },
+            },
+          ],
+          total: 2,
+        }
+      if (c.path.endsWith("error-logs"))
+        return {
+          items: [
+            {
+              id: "error",
+              created_at: "2026-11-28",
+              service: "collab",
+              level: "error",
+              message: "模型调用失败",
+              trace_id: "trace-b",
+              stack_trace: "Frame: model",
+            },
+            {
+              id: "error-without-trace",
+              created_at: "2026-11-27",
+              service: "worker",
+              level: "warning",
+              message: "模型调用超时",
+            },
+          ],
+          total: 2,
+        }
+      return [slot]
+    },
     auditor,
   )
   await screen.findByText("agent_main")
@@ -267,10 +305,59 @@ it("exposes read-only slots and trace details to auditors", async () => {
   for (const name of ["新增槽位", "编辑", "探活", "删除"])
     expect(screen.queryByRole("button", { name })).toBeNull()
   tab("审计日志")
-  await screen.findByText("total_tokens 77")
+  const audits = await screen.findByRole("table", { name: "审计日志" })
+  expect(
+    within(audits)
+      .getAllByRole("columnheader")
+      .map((header) => header.textContent),
+  ).toEqual(["时间", "主体", "动作", "资源", "模型", "状态", "计量与摘要", "Trace"])
+  const [, ...auditRows] = within(audits).getAllByRole("row")
+  expect(
+    auditRows.map((row) =>
+      within(row)
+        .getAllByRole("cell")
+        .map((cell) => cell.textContent),
+    ),
+  ).toEqual([
+    ["2026-11-28", "user", "model.test", "slot", "—", "—", "total_tokens 77", "trace-a"],
+    [
+      "2026-11-27",
+      "service",
+      "model.request",
+      "slot agent_main",
+      "research-chat",
+      "200",
+      "prompt_tokens 20 · completion_tokens 0 · total_tokens 20 · latency_ms 8",
+      "审计详情",
+    ],
+  ])
   click("trace-a")
-  await screen.findByRole("dialog", { name: "链路与审计详情" })
-  expect(screen.getByText(/"total_tokens": 77/)).toBeTruthy()
+  const auditDialog = await screen.findByRole("dialog", { name: "链路与审计详情" })
+  expect(within(auditDialog).getByText(/"total_tokens": 77/)).toBeTruthy()
+  click("关闭")
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+
+  tab("异常日志")
+  const errors = await screen.findByRole("table", { name: "异常日志" })
+  expect(
+    within(errors)
+      .getAllByRole("columnheader")
+      .map((header) => header.textContent),
+  ).toEqual(["时间", "服务", "级别", "异常摘要", "Trace ID"])
+  const [, ...errorRows] = within(errors).getAllByRole("row")
+  expect(
+    errorRows.map((row) =>
+      within(row)
+        .getAllByRole("cell")
+        .map((cell) => cell.textContent),
+    ),
+  ).toEqual([
+    ["2026-11-28", "collab", "error", "模型调用失败", "trace-b"],
+    ["2026-11-27", "worker", "warning", "模型调用超时", "—"],
+  ])
+  within(errors).getByRole("button", { name: "模型调用失败" }).click()
+  const errorDialog = await screen.findByRole("dialog", { name: "堆栈现场" })
+  expect(within(errorDialog).getByText("Frame: model")).toBeTruthy()
 })
 
 it("keeps the owner and reports duplicate team membership", async () => {
