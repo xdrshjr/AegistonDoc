@@ -17,7 +17,7 @@ import {
   AppBrandBadge,
 } from "../components/sidebar"
 import { Icons, IconSlot } from "../components/icons"
-import { AvatarCircle, Keycap } from "../components/badge"
+import { AvatarCircle } from "../components/badge"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -291,19 +291,6 @@ function Shell({ extraRoutes }: { extraRoutes: readonly WorkbenchExtraRoute[] })
             <Icons.ChevronRight className="shrink-0 text-muted-foreground" />
             <h1 className="truncate font-medium text-foreground">{current?.label ?? "权限检查"}</h1>
           </div>
-          <Button
-            type="button"
-            variant="surface"
-            size="sm"
-            aria-label="命令面板"
-            onClick={() => command(true)}
-          >
-            <IconSlot>
-              <Icons.Search />
-            </IconSlot>
-            <span className="max-sm:hidden">命令面板</span>
-            <Keycap>⌘K</Keycap>
-          </Button>
         </WorkbenchTopbar>
         <div className="min-h-0 flex-1 overflow-auto">
           <Feedback error={me.error ?? action.error} onRetry={() => void me.refetch()} />
