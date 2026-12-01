@@ -10,6 +10,7 @@ from shared_py import (
     HealthResponse,
     ObservabilityMiddleware,
     configure_observability,
+    create_object_storage,
     get_collab_settings,
 )
 from shared_py.ai_hub import ModelHub
@@ -25,8 +26,11 @@ from shared_py.db.error_sink import database_lifespan
 from shared_py.model_slot_routes import model_slot_router
 from shared_py.model_slots import CollabSlotType
 from shared_py.observability.middleware import traced_server_error
+from shared_py.storage import StorageError
+from shared_py.storage_routes import local_storage_router
 
-from . import workspaces
+from . import documents, workspaces
+from .sidecar_client import SidecarClient
 
 
 def create_app(settings: CollabSettings | None = None) -> FastAPI:
@@ -43,6 +47,14 @@ def create_app(settings: CollabSettings | None = None) -> FastAPI:
                 app.state.redis = cache
                 await bootstrap_admin(app)
                 async with httpx.AsyncClient() as upstream:
+                    app.state.storage = create_object_storage(
+                        config, http_client=upstream
+                    )
+                    app.state.sidecar_client = SidecarClient(
+                        upstream,
+                        config.docx_sidecar_base_url,
+                        config.internal_sidecar_secret,
+                    )
                     app.state.model_hub = ModelHub(
                         config, db.session_factory, cache, upstream
                     )
@@ -54,10 +66,13 @@ def create_app(settings: CollabSettings | None = None) -> FastAPI:
     app.state.admin_role = "sys_admin"
     app.state.spaces = workspaces
     app.add_exception_handler(AuthError, auth_error_response)
+    app.add_exception_handler(StorageError, documents.storage_error_response)
     app.include_router(model_slot_router(CollabSlotType, collab=True))
     app.include_router(auth_router(CollabRole, True))
     app.include_router(admin_router(CollabRole, app.state.admin_role, True))
     app.include_router(workspaces.router)
+    app.include_router(documents.router)
+    app.include_router(local_storage_router())
     app.add_middleware(ObservabilityMiddleware, settings=config)
 
     @app.get(

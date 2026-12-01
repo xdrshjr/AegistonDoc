@@ -5,6 +5,17 @@ export type ClientOptions = {
 };
 
 /**
+ * AcquireDocumentLease
+ */
+export type AcquireDocumentLease = {
+    /**
+     * Lease Token
+     */
+    lease_token?: string | null;
+    ttl_seconds?: LeaseTtl | null;
+};
+
+/**
  * AddCommentOp
  *
  * Attach a comment to the paragraph identified by para_id.
@@ -383,6 +394,66 @@ export type CollabRole = 'sys_admin' | 'researcher' | 'auditor';
 export type CollabSlotType = 'chat';
 
 /**
+ * CompleteDocumentUpload
+ */
+export type CompleteDocumentUpload = {
+    /**
+     * Upload Token
+     */
+    upload_token: string;
+};
+
+/**
+ * ConvertDocument
+ */
+export type ConvertDocument = {
+    save_as?: NewDocument | null;
+    /**
+     * Source
+     */
+    source: ({
+        kind: 'text';
+    } & TextSource) | ({
+        kind: 'docx';
+    } & DocxSource) | ({
+        kind: 'stored';
+    } & StoredSource);
+    target_format: DocumentFormat;
+};
+
+/**
+ * ConvertedContent
+ */
+export type ConvertedContent = {
+    document?: DocumentInfo | null;
+    /**
+     * Docx Base64
+     */
+    docx_base64?: string | null;
+    format: DocumentFormat;
+    /**
+     * Text
+     */
+    text?: string | null;
+};
+
+/**
+ * CreateDocument
+ */
+export type CreateDocument = {
+    /**
+     * Defer Upload
+     */
+    defer_upload?: boolean;
+    doc_kind?: DocumentKind;
+    /**
+     * Template Id
+     */
+    template_id?: string | null;
+    title: Title;
+};
+
+/**
  * CreateUser[CollabRole]
  */
 export type CreateUserCollabRole = {
@@ -438,6 +509,193 @@ export type DocOp = ({
 } & DeleteParagraphOp) | ({
     op: 'add_comment';
 } & AddCommentOp);
+
+/**
+ * DocumentConflict
+ */
+export type DocumentConflict = {
+    /**
+     * Code
+     */
+    code: string;
+    /**
+     * Detail
+     */
+    detail: string;
+};
+
+/**
+ * DocumentDetail
+ */
+export type DocumentDetail = {
+    /**
+     * Content Sha256
+     */
+    content_sha256: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Created By Id
+     */
+    created_by_id: string;
+    doc_kind: DocumentKind;
+    format: DocumentFormat;
+    /**
+     * Id
+     */
+    id: string;
+    lease: DocumentLease | null;
+    /**
+     * Size Bytes
+     */
+    size_bytes: number;
+    status: DocumentStatus;
+    /**
+     * Storage Key
+     */
+    storage_key: string | null;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+    /**
+     * Updated By Id
+     */
+    updated_by_id: string;
+    /**
+     * Version
+     */
+    version: number;
+    /**
+     * Workspace Id
+     */
+    workspace_id: string;
+};
+
+export type DocumentFormat = 'markdown' | 'latex' | 'docx';
+
+/**
+ * DocumentInfo
+ */
+export type DocumentInfo = {
+    /**
+     * Content Sha256
+     */
+    content_sha256: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Created By Id
+     */
+    created_by_id: string;
+    doc_kind: DocumentKind;
+    format: DocumentFormat;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Size Bytes
+     */
+    size_bytes: number;
+    status: DocumentStatus;
+    /**
+     * Storage Key
+     */
+    storage_key: string | null;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+    /**
+     * Updated By Id
+     */
+    updated_by_id: string;
+    /**
+     * Version
+     */
+    version: number;
+    /**
+     * Workspace Id
+     */
+    workspace_id: string;
+};
+
+export type DocumentKind = 'document' | 'template';
+
+/**
+ * DocumentLease
+ */
+export type DocumentLease = {
+    /**
+     * Acquired At
+     */
+    acquired_at: string;
+    /**
+     * Expires At
+     */
+    expires_at: string;
+    holder_type: HolderType;
+    /**
+     * Holder User Id
+     */
+    holder_user_id: string;
+    /**
+     * Holder Username
+     */
+    holder_username: string;
+};
+
+/**
+ * DocumentLeaseStatus
+ */
+export type DocumentLeaseStatus = {
+    lease: DocumentLease | null;
+};
+
+export type DocumentStatus = 'draft' | 'active' | 'archived';
+
+/**
+ * DocumentUploadUrl
+ */
+export type DocumentUploadUrl = {
+    /**
+     * Expires At
+     */
+    expires_at: string;
+    /**
+     * Headers
+     */
+    headers?: {
+        [key: string]: string;
+    };
+    /**
+     * Method
+     */
+    method: 'GET' | 'PUT';
+    /**
+     * Upload Token
+     *
+     * Send this token to upload-complete after PUT succeeds.
+     */
+    upload_token: string;
+    /**
+     * Url
+     */
+    url: string;
+};
 
 /**
  * DocxAppliedComment
@@ -711,6 +969,20 @@ export type DocxSkippedOp = {
 };
 
 /**
+ * DocxSource
+ */
+export type DocxSource = {
+    /**
+     * Docx Base64
+     */
+    docx_base64: string;
+    /**
+     * Kind
+     */
+    kind: 'docx';
+};
+
+/**
  * ErrorInfo
  */
 export type ErrorInfo = {
@@ -745,6 +1017,40 @@ export type ErrorInfo = {
 };
 
 /**
+ * ExportDocument
+ */
+export type ExportDocument = {
+    target_format?: DocumentFormat;
+};
+
+/**
+ * GrantedDocumentLease
+ */
+export type GrantedDocumentLease = {
+    /**
+     * Acquired At
+     */
+    acquired_at: string;
+    /**
+     * Expires At
+     */
+    expires_at: string;
+    holder_type: HolderType;
+    /**
+     * Holder User Id
+     */
+    holder_user_id: string;
+    /**
+     * Holder Username
+     */
+    holder_username: string;
+    /**
+     * Lease Token
+     */
+    lease_token: string;
+};
+
+/**
  * HTTPValidationError
  */
 export type HttpValidationError = {
@@ -771,6 +1077,8 @@ export type HealthResponse = {
      */
     version: string;
 };
+
+export type HolderType = 'user' | 'agent';
 
 /**
  * InsertParagraphOp
@@ -826,6 +1134,8 @@ export type InterruptPayload = {
     title: string;
 };
 
+export type LeaseTtl = number;
+
 /**
  * LoginRequest
  */
@@ -856,6 +1166,14 @@ export type MemberInfo = {
  */
 export type MemberRole = {
     ws_role: WorkspaceRole;
+};
+
+/**
+ * NewDocument
+ */
+export type NewDocument = {
+    doc_kind?: DocumentKind;
+    title: Title;
 };
 
 /**
@@ -928,6 +1246,30 @@ export type PatchUserCollabRole = {
     display_name?: string | null;
     status?: Status | null;
     sys_role?: CollabRole | null;
+};
+
+/**
+ * PresignedUrl
+ */
+export type PresignedUrl = {
+    /**
+     * Expires At
+     */
+    expires_at: string;
+    /**
+     * Headers
+     */
+    headers?: {
+        [key: string]: string;
+    };
+    /**
+     * Method
+     */
+    method: 'GET' | 'PUT';
+    /**
+     * Url
+     */
+    url: string;
 };
 
 /**
@@ -1107,6 +1449,40 @@ export type SlotWriteCollabSlotType = {
 export type Status = 'active' | 'locked' | 'disabled';
 
 /**
+ * StoredSource
+ */
+export type StoredSource = {
+    /**
+     * Document Id
+     */
+    document_id: string;
+    /**
+     * Kind
+     */
+    kind: 'stored';
+};
+
+/**
+ * TextSource
+ */
+export type TextSource = {
+    /**
+     * Format
+     */
+    format: 'markdown' | 'latex';
+    /**
+     * Kind
+     */
+    kind: 'text';
+    /**
+     * Text
+     */
+    text: string;
+};
+
+export type Title = string;
+
+/**
  * TodoItem
  */
 export type TodoItem = {
@@ -1145,6 +1521,14 @@ export type TokenResponseCollabRole = {
      */
     token_type?: 'bearer';
     user: UserInfoCollabRole;
+};
+
+/**
+ * UpdateDocument
+ */
+export type UpdateDocument = {
+    status?: DocumentStatus | null;
+    title?: Title | null;
 };
 
 /**
@@ -1856,6 +2240,542 @@ export type RegisterByInviteResponses = {
 };
 
 export type RegisterByInviteResponse = RegisterByInviteResponses[keyof RegisterByInviteResponses];
+
+export type ListDocumentsData = {
+    body?: never;
+    headers: {
+        /**
+         * X-Workspace-Id
+         */
+        'X-Workspace-ID': string;
+    };
+    path?: never;
+    query?: {
+        /**
+         * Doc Kind
+         */
+        doc_kind?: DocumentKind | null;
+        /**
+         * Status
+         */
+        status?: DocumentStatus | null;
+    };
+    url: '/api/v1/documents';
+};
+
+export type ListDocumentsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListDocumentsError = ListDocumentsErrors[keyof ListDocumentsErrors];
+
+export type ListDocumentsResponses = {
+    /**
+     * Response Listdocuments
+     *
+     * Successful Response
+     */
+    200: Array<DocumentInfo>;
+};
+
+export type ListDocumentsResponse = ListDocumentsResponses[keyof ListDocumentsResponses];
+
+export type CreateDocumentData = {
+    body: CreateDocument;
+    headers: {
+        /**
+         * X-Workspace-Id
+         */
+        'X-Workspace-ID': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/documents';
+};
+
+export type CreateDocumentErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateDocumentError = CreateDocumentErrors[keyof CreateDocumentErrors];
+
+export type CreateDocumentResponses = {
+    /**
+     * Successful Response
+     */
+    201: DocumentInfo;
+};
+
+export type CreateDocumentResponse = CreateDocumentResponses[keyof CreateDocumentResponses];
+
+export type ConvertDocumentContentData = {
+    body: ConvertDocument;
+    headers: {
+        /**
+         * X-Workspace-Id
+         */
+        'X-Workspace-ID': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/documents/convert';
+};
+
+export type ConvertDocumentContentErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ConvertDocumentContentError = ConvertDocumentContentErrors[keyof ConvertDocumentContentErrors];
+
+export type ConvertDocumentContentResponses = {
+    /**
+     * Successful Response
+     */
+    200: ConvertedContent;
+};
+
+export type ConvertDocumentContentResponse = ConvertDocumentContentResponses[keyof ConvertDocumentContentResponses];
+
+export type DeleteDocumentData = {
+    body?: never;
+    headers: {
+        /**
+         * X-Workspace-Id
+         */
+        'X-Workspace-ID': string;
+    };
+    path: {
+        /**
+         * Doc Id
+         */
+        doc_id: string;
+    };
+    query?: never;
+    url: '/api/v1/documents/{doc_id}';
+};
+
+export type DeleteDocumentErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteDocumentError = DeleteDocumentErrors[keyof DeleteDocumentErrors];
+
+export type DeleteDocumentResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteDocumentResponse = DeleteDocumentResponses[keyof DeleteDocumentResponses];
+
+export type GetDocumentData = {
+    body?: never;
+    headers: {
+        /**
+         * X-Workspace-Id
+         */
+        'X-Workspace-ID': string;
+    };
+    path: {
+        /**
+         * Doc Id
+         */
+        doc_id: string;
+    };
+    query?: never;
+    url: '/api/v1/documents/{doc_id}';
+};
+
+export type GetDocumentErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetDocumentError = GetDocumentErrors[keyof GetDocumentErrors];
+
+export type GetDocumentResponses = {
+    /**
+     * Successful Response
+     */
+    200: DocumentDetail;
+};
+
+export type GetDocumentResponse = GetDocumentResponses[keyof GetDocumentResponses];
+
+export type UpdateDocumentData = {
+    body: UpdateDocument;
+    headers: {
+        /**
+         * X-Workspace-Id
+         */
+        'X-Workspace-ID': string;
+    };
+    path: {
+        /**
+         * Doc Id
+         */
+        doc_id: string;
+    };
+    query?: never;
+    url: '/api/v1/documents/{doc_id}';
+};
+
+export type UpdateDocumentErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateDocumentError = UpdateDocumentErrors[keyof UpdateDocumentErrors];
+
+export type UpdateDocumentResponses = {
+    /**
+     * Successful Response
+     */
+    200: DocumentInfo;
+};
+
+export type UpdateDocumentResponse = UpdateDocumentResponses[keyof UpdateDocumentResponses];
+
+export type PresignDocumentDownloadData = {
+    body?: never;
+    headers: {
+        /**
+         * X-Workspace-Id
+         */
+        'X-Workspace-ID': string;
+    };
+    path: {
+        /**
+         * Doc Id
+         */
+        doc_id: string;
+    };
+    query?: never;
+    url: '/api/v1/documents/{doc_id}/download-url';
+};
+
+export type PresignDocumentDownloadErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PresignDocumentDownloadError = PresignDocumentDownloadErrors[keyof PresignDocumentDownloadErrors];
+
+export type PresignDocumentDownloadResponses = {
+    /**
+     * Successful Response
+     */
+    200: PresignedUrl;
+};
+
+export type PresignDocumentDownloadResponse = PresignDocumentDownloadResponses[keyof PresignDocumentDownloadResponses];
+
+export type ExportDocumentData = {
+    body: ExportDocument;
+    headers: {
+        /**
+         * X-Workspace-Id
+         */
+        'X-Workspace-ID': string;
+    };
+    path: {
+        /**
+         * Doc Id
+         */
+        doc_id: string;
+    };
+    query?: never;
+    url: '/api/v1/documents/{doc_id}/export';
+};
+
+export type ExportDocumentErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ExportDocumentError = ExportDocumentErrors[keyof ExportDocumentErrors];
+
+export type ExportDocumentResponses = {
+    /**
+     * Successful Response
+     */
+    200: ConvertedContent;
+};
+
+export type ExportDocumentResponse = ExportDocumentResponses[keyof ExportDocumentResponses];
+
+export type InspectDocumentData = {
+    body?: never;
+    headers: {
+        /**
+         * X-Workspace-Id
+         */
+        'X-Workspace-ID': string;
+    };
+    path: {
+        /**
+         * Doc Id
+         */
+        doc_id: string;
+    };
+    query?: never;
+    url: '/api/v1/documents/{doc_id}/inspect';
+};
+
+export type InspectDocumentErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type InspectDocumentError = InspectDocumentErrors[keyof InspectDocumentErrors];
+
+export type InspectDocumentResponses = {
+    /**
+     * Successful Response
+     */
+    200: DocxInspectResponse;
+};
+
+export type InspectDocumentResponse = InspectDocumentResponses[keyof InspectDocumentResponses];
+
+export type ReleaseDocumentLeaseData = {
+    body?: never;
+    headers: {
+        /**
+         * X-Document-Lease-Token
+         */
+        'X-Document-Lease-Token'?: string | null;
+        /**
+         * X-Workspace-Id
+         */
+        'X-Workspace-ID': string;
+    };
+    path: {
+        /**
+         * Doc Id
+         */
+        doc_id: string;
+    };
+    query?: {
+        /**
+         * Force
+         */
+        force?: boolean;
+    };
+    url: '/api/v1/documents/{doc_id}/lease';
+};
+
+export type ReleaseDocumentLeaseErrors = {
+    /**
+     * Conflict
+     */
+    409: DocumentConflict;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ReleaseDocumentLeaseError = ReleaseDocumentLeaseErrors[keyof ReleaseDocumentLeaseErrors];
+
+export type ReleaseDocumentLeaseResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type ReleaseDocumentLeaseResponse = ReleaseDocumentLeaseResponses[keyof ReleaseDocumentLeaseResponses];
+
+export type GetDocumentLeaseData = {
+    body?: never;
+    headers: {
+        /**
+         * X-Workspace-Id
+         */
+        'X-Workspace-ID': string;
+    };
+    path: {
+        /**
+         * Doc Id
+         */
+        doc_id: string;
+    };
+    query?: never;
+    url: '/api/v1/documents/{doc_id}/lease';
+};
+
+export type GetDocumentLeaseErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetDocumentLeaseError = GetDocumentLeaseErrors[keyof GetDocumentLeaseErrors];
+
+export type GetDocumentLeaseResponses = {
+    /**
+     * Successful Response
+     */
+    200: DocumentLeaseStatus;
+};
+
+export type GetDocumentLeaseResponse = GetDocumentLeaseResponses[keyof GetDocumentLeaseResponses];
+
+export type AcquireDocumentLeaseData = {
+    /**
+     * Data
+     */
+    body?: AcquireDocumentLease | null;
+    headers: {
+        /**
+         * X-Workspace-Id
+         */
+        'X-Workspace-ID': string;
+    };
+    path: {
+        /**
+         * Doc Id
+         */
+        doc_id: string;
+    };
+    query?: never;
+    url: '/api/v1/documents/{doc_id}/lease';
+};
+
+export type AcquireDocumentLeaseErrors = {
+    /**
+     * Conflict
+     */
+    409: DocumentConflict;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AcquireDocumentLeaseError = AcquireDocumentLeaseErrors[keyof AcquireDocumentLeaseErrors];
+
+export type AcquireDocumentLeaseResponses = {
+    /**
+     * Successful Response
+     */
+    200: GrantedDocumentLease;
+};
+
+export type AcquireDocumentLeaseResponse = AcquireDocumentLeaseResponses[keyof AcquireDocumentLeaseResponses];
+
+export type CompleteDocumentUploadData = {
+    body: CompleteDocumentUpload;
+    headers: {
+        /**
+         * X-Document-Lease-Token
+         */
+        'X-Document-Lease-Token'?: string | null;
+        /**
+         * X-Workspace-Id
+         */
+        'X-Workspace-ID': string;
+    };
+    path: {
+        /**
+         * Doc Id
+         */
+        doc_id: string;
+    };
+    query?: never;
+    url: '/api/v1/documents/{doc_id}/upload-complete';
+};
+
+export type CompleteDocumentUploadErrors = {
+    /**
+     * Conflict
+     */
+    409: DocumentConflict;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CompleteDocumentUploadError = CompleteDocumentUploadErrors[keyof CompleteDocumentUploadErrors];
+
+export type CompleteDocumentUploadResponses = {
+    /**
+     * Successful Response
+     */
+    200: DocumentInfo;
+};
+
+export type CompleteDocumentUploadResponse = CompleteDocumentUploadResponses[keyof CompleteDocumentUploadResponses];
+
+export type PresignDocumentUploadData = {
+    body?: never;
+    headers: {
+        /**
+         * X-Document-Lease-Token
+         */
+        'X-Document-Lease-Token'?: string | null;
+        /**
+         * X-Workspace-Id
+         */
+        'X-Workspace-ID': string;
+    };
+    path: {
+        /**
+         * Doc Id
+         */
+        doc_id: string;
+    };
+    query?: never;
+    url: '/api/v1/documents/{doc_id}/upload-url';
+};
+
+export type PresignDocumentUploadErrors = {
+    /**
+     * Conflict
+     */
+    409: DocumentConflict;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PresignDocumentUploadError = PresignDocumentUploadErrors[keyof PresignDocumentUploadErrors];
+
+export type PresignDocumentUploadResponses = {
+    /**
+     * Successful Response
+     */
+    200: DocumentUploadUrl;
+};
+
+export type PresignDocumentUploadResponse = PresignDocumentUploadResponses[keyof PresignDocumentUploadResponses];
 
 export type GetHealthData = {
     body?: never;

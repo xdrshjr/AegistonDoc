@@ -4,8 +4,8 @@ import { type DefaultError, type InfiniteData, infiniteQueryOptions, queryOption
 import type { AxiosError } from 'axios';
 
 import { client } from '../client.gen';
-import { addMember, changePassword, createInviteCode, createUser, createWorkspace, deleteModelSlot, getAuthMe, getHealth, importUsersCsv, listAuditLogs, listErrorLogs, listInviteCodes, listMembers, listModelSlots, listUsers, listWorkspaces, login, logout, type Options, putModelSlot, refresh, registerByInvite, removeMember, resetPassword, revokeInviteCode, testModelSlot, updateMember, updateUser } from '../sdk.gen';
-import type { AddMemberData, AddMemberError, AddMemberResponse, ChangePasswordData, ChangePasswordError, ChangePasswordResponse, CreateInviteCodeData, CreateInviteCodeError, CreateInviteCodeResponse, CreateUserData, CreateUserError, CreateUserResponse, CreateWorkspaceData, CreateWorkspaceError, CreateWorkspaceResponse, DeleteModelSlotData, DeleteModelSlotError, DeleteModelSlotResponse, GetAuthMeData, GetAuthMeResponse, GetHealthData, GetHealthResponse, ImportUsersCsvData, ImportUsersCsvError, ImportUsersCsvResponse, ListAuditLogsData, ListAuditLogsError, ListAuditLogsResponse, ListErrorLogsData, ListErrorLogsError, ListErrorLogsResponse, ListInviteCodesData, ListInviteCodesError, ListInviteCodesResponse, ListMembersData, ListMembersError, ListMembersResponse, ListModelSlotsData, ListModelSlotsResponse, ListUsersData, ListUsersError, ListUsersResponse, ListWorkspacesData, ListWorkspacesResponse, LoginData, LoginError, LoginResponse, LogoutData, LogoutError, LogoutResponse, PutModelSlotData, PutModelSlotError, PutModelSlotResponse, RefreshData, RefreshError, RefreshResponse, RegisterByInviteData, RegisterByInviteError, RegisterByInviteResponse, RemoveMemberData, RemoveMemberError, RemoveMemberResponse, ResetPasswordData, ResetPasswordError, ResetPasswordResponse, RevokeInviteCodeData, RevokeInviteCodeError, RevokeInviteCodeResponse, TestModelSlotData, TestModelSlotError, TestModelSlotResponse, UpdateMemberData, UpdateMemberError, UpdateMemberResponse, UpdateUserData, UpdateUserError, UpdateUserResponse } from '../types.gen';
+import { acquireDocumentLease, addMember, changePassword, completeDocumentUpload, convertDocumentContent, createDocument, createInviteCode, createUser, createWorkspace, deleteDocument, deleteModelSlot, exportDocument, getAuthMe, getDocument, getDocumentLease, getHealth, importUsersCsv, inspectDocument, listAuditLogs, listDocuments, listErrorLogs, listInviteCodes, listMembers, listModelSlots, listUsers, listWorkspaces, login, logout, type Options, presignDocumentDownload, presignDocumentUpload, putModelSlot, refresh, registerByInvite, releaseDocumentLease, removeMember, resetPassword, revokeInviteCode, testModelSlot, updateDocument, updateMember, updateUser } from '../sdk.gen';
+import type { AcquireDocumentLeaseData, AcquireDocumentLeaseError, AcquireDocumentLeaseResponse, AddMemberData, AddMemberError, AddMemberResponse, ChangePasswordData, ChangePasswordError, ChangePasswordResponse, CompleteDocumentUploadData, CompleteDocumentUploadError, CompleteDocumentUploadResponse, ConvertDocumentContentData, ConvertDocumentContentError, ConvertDocumentContentResponse, CreateDocumentData, CreateDocumentError, CreateDocumentResponse, CreateInviteCodeData, CreateInviteCodeError, CreateInviteCodeResponse, CreateUserData, CreateUserError, CreateUserResponse, CreateWorkspaceData, CreateWorkspaceError, CreateWorkspaceResponse, DeleteDocumentData, DeleteDocumentError, DeleteDocumentResponse, DeleteModelSlotData, DeleteModelSlotError, DeleteModelSlotResponse, ExportDocumentData, ExportDocumentError, ExportDocumentResponse, GetAuthMeData, GetAuthMeResponse, GetDocumentData, GetDocumentError, GetDocumentLeaseData, GetDocumentLeaseError, GetDocumentLeaseResponse, GetDocumentResponse, GetHealthData, GetHealthResponse, ImportUsersCsvData, ImportUsersCsvError, ImportUsersCsvResponse, InspectDocumentData, InspectDocumentError, InspectDocumentResponse, ListAuditLogsData, ListAuditLogsError, ListAuditLogsResponse, ListDocumentsData, ListDocumentsError, ListDocumentsResponse, ListErrorLogsData, ListErrorLogsError, ListErrorLogsResponse, ListInviteCodesData, ListInviteCodesError, ListInviteCodesResponse, ListMembersData, ListMembersError, ListMembersResponse, ListModelSlotsData, ListModelSlotsResponse, ListUsersData, ListUsersError, ListUsersResponse, ListWorkspacesData, ListWorkspacesResponse, LoginData, LoginError, LoginResponse, LogoutData, LogoutError, LogoutResponse, PresignDocumentDownloadData, PresignDocumentDownloadError, PresignDocumentDownloadResponse, PresignDocumentUploadData, PresignDocumentUploadError, PresignDocumentUploadResponse, PutModelSlotData, PutModelSlotError, PutModelSlotResponse, RefreshData, RefreshError, RefreshResponse, RegisterByInviteData, RegisterByInviteError, RegisterByInviteResponse, ReleaseDocumentLeaseData, ReleaseDocumentLeaseError, ReleaseDocumentLeaseResponse, RemoveMemberData, RemoveMemberError, RemoveMemberResponse, ResetPasswordData, ResetPasswordError, ResetPasswordResponse, RevokeInviteCodeData, RevokeInviteCodeError, RevokeInviteCodeResponse, TestModelSlotData, TestModelSlotError, TestModelSlotResponse, UpdateDocumentData, UpdateDocumentError, UpdateDocumentResponse, UpdateMemberData, UpdateMemberError, UpdateMemberResponse, UpdateUserData, UpdateUserError, UpdateUserResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseURL' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -525,6 +525,249 @@ export const registerByInviteMutation = (options?: Partial<Options<RegisterByInv
     const mutationOptions: UseMutationOptions<RegisterByInviteResponse, AxiosError<RegisterByInviteError>, Options<RegisterByInviteData>> = {
         mutationFn: async (fnOptions) => {
             const { data } = await registerByInvite({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const listDocumentsQueryKey = (options: Options<ListDocumentsData>) => createQueryKey('listDocuments', options);
+
+/**
+ * List Documents
+ */
+export const listDocumentsOptions = (options: Options<ListDocumentsData>) => queryOptions<ListDocumentsResponse, AxiosError<ListDocumentsError>, ListDocumentsResponse, ReturnType<typeof listDocumentsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listDocuments({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listDocumentsQueryKey(options)
+});
+
+/**
+ * Create Document
+ */
+export const createDocumentMutation = (options?: Partial<Options<CreateDocumentData>>): UseMutationOptions<CreateDocumentResponse, AxiosError<CreateDocumentError>, Options<CreateDocumentData>> => {
+    const mutationOptions: UseMutationOptions<CreateDocumentResponse, AxiosError<CreateDocumentError>, Options<CreateDocumentData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await createDocument({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Convert Content
+ */
+export const convertDocumentContentMutation = (options?: Partial<Options<ConvertDocumentContentData>>): UseMutationOptions<ConvertDocumentContentResponse, AxiosError<ConvertDocumentContentError>, Options<ConvertDocumentContentData>> => {
+    const mutationOptions: UseMutationOptions<ConvertDocumentContentResponse, AxiosError<ConvertDocumentContentError>, Options<ConvertDocumentContentData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await convertDocumentContent({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Delete Document
+ */
+export const deleteDocumentMutation = (options?: Partial<Options<DeleteDocumentData>>): UseMutationOptions<DeleteDocumentResponse, AxiosError<DeleteDocumentError>, Options<DeleteDocumentData>> => {
+    const mutationOptions: UseMutationOptions<DeleteDocumentResponse, AxiosError<DeleteDocumentError>, Options<DeleteDocumentData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await deleteDocument({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const getDocumentQueryKey = (options: Options<GetDocumentData>) => createQueryKey('getDocument', options);
+
+/**
+ * Get Document
+ */
+export const getDocumentOptions = (options: Options<GetDocumentData>) => queryOptions<GetDocumentResponse, AxiosError<GetDocumentError>, GetDocumentResponse, ReturnType<typeof getDocumentQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getDocument({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getDocumentQueryKey(options)
+});
+
+/**
+ * Update Document
+ */
+export const updateDocumentMutation = (options?: Partial<Options<UpdateDocumentData>>): UseMutationOptions<UpdateDocumentResponse, AxiosError<UpdateDocumentError>, Options<UpdateDocumentData>> => {
+    const mutationOptions: UseMutationOptions<UpdateDocumentResponse, AxiosError<UpdateDocumentError>, Options<UpdateDocumentData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await updateDocument({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const presignDocumentDownloadQueryKey = (options: Options<PresignDocumentDownloadData>) => createQueryKey('presignDocumentDownload', options);
+
+/**
+ * Presign Download
+ */
+export const presignDocumentDownloadOptions = (options: Options<PresignDocumentDownloadData>) => queryOptions<PresignDocumentDownloadResponse, AxiosError<PresignDocumentDownloadError>, PresignDocumentDownloadResponse, ReturnType<typeof presignDocumentDownloadQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await presignDocumentDownload({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: presignDocumentDownloadQueryKey(options)
+});
+
+/**
+ * Export Document
+ */
+export const exportDocumentMutation = (options?: Partial<Options<ExportDocumentData>>): UseMutationOptions<ExportDocumentResponse, AxiosError<ExportDocumentError>, Options<ExportDocumentData>> => {
+    const mutationOptions: UseMutationOptions<ExportDocumentResponse, AxiosError<ExportDocumentError>, Options<ExportDocumentData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await exportDocument({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const inspectDocumentQueryKey = (options: Options<InspectDocumentData>) => createQueryKey('inspectDocument', options);
+
+/**
+ * Inspect Document
+ */
+export const inspectDocumentOptions = (options: Options<InspectDocumentData>) => queryOptions<InspectDocumentResponse, AxiosError<InspectDocumentError>, InspectDocumentResponse, ReturnType<typeof inspectDocumentQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await inspectDocument({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: inspectDocumentQueryKey(options)
+});
+
+/**
+ * Release Lease
+ */
+export const releaseDocumentLeaseMutation = (options?: Partial<Options<ReleaseDocumentLeaseData>>): UseMutationOptions<ReleaseDocumentLeaseResponse, AxiosError<ReleaseDocumentLeaseError>, Options<ReleaseDocumentLeaseData>> => {
+    const mutationOptions: UseMutationOptions<ReleaseDocumentLeaseResponse, AxiosError<ReleaseDocumentLeaseError>, Options<ReleaseDocumentLeaseData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await releaseDocumentLease({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const getDocumentLeaseQueryKey = (options: Options<GetDocumentLeaseData>) => createQueryKey('getDocumentLease', options);
+
+/**
+ * Get Lease
+ */
+export const getDocumentLeaseOptions = (options: Options<GetDocumentLeaseData>) => queryOptions<GetDocumentLeaseResponse, AxiosError<GetDocumentLeaseError>, GetDocumentLeaseResponse, ReturnType<typeof getDocumentLeaseQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getDocumentLease({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getDocumentLeaseQueryKey(options)
+});
+
+/**
+ * Acquire Lease
+ */
+export const acquireDocumentLeaseMutation = (options?: Partial<Options<AcquireDocumentLeaseData>>): UseMutationOptions<AcquireDocumentLeaseResponse, AxiosError<AcquireDocumentLeaseError>, Options<AcquireDocumentLeaseData>> => {
+    const mutationOptions: UseMutationOptions<AcquireDocumentLeaseResponse, AxiosError<AcquireDocumentLeaseError>, Options<AcquireDocumentLeaseData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await acquireDocumentLease({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Complete Upload
+ */
+export const completeDocumentUploadMutation = (options?: Partial<Options<CompleteDocumentUploadData>>): UseMutationOptions<CompleteDocumentUploadResponse, AxiosError<CompleteDocumentUploadError>, Options<CompleteDocumentUploadData>> => {
+    const mutationOptions: UseMutationOptions<CompleteDocumentUploadResponse, AxiosError<CompleteDocumentUploadError>, Options<CompleteDocumentUploadData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await completeDocumentUpload({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Presign Upload
+ */
+export const presignDocumentUploadMutation = (options?: Partial<Options<PresignDocumentUploadData>>): UseMutationOptions<PresignDocumentUploadResponse, AxiosError<PresignDocumentUploadError>, Options<PresignDocumentUploadData>> => {
+    const mutationOptions: UseMutationOptions<PresignDocumentUploadResponse, AxiosError<PresignDocumentUploadError>, Options<PresignDocumentUploadData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await presignDocumentUpload({
                 ...options,
                 ...fnOptions,
                 throwOnError: true

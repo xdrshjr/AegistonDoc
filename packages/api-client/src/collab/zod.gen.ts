@@ -135,6 +135,13 @@ export const zCollabRole = z.enum([
 export const zCollabSlotType = z.literal('chat');
 
 /**
+ * CompleteDocumentUpload
+ */
+export const zCompleteDocumentUpload = z.object({
+    upload_token: z.string().min(1).max(2048)
+});
+
+/**
  * CreateUser[CollabRole]
  */
 export const zCreateUserCollabRole = z.object({
@@ -158,6 +165,69 @@ export const zDeleteParagraphOp = z.object({
     op: z.literal('delete_paragraph'),
     op_id: z.string(),
     para_id: z.string()
+});
+
+/**
+ * DocumentConflict
+ */
+export const zDocumentConflict = z.object({
+    code: z.string(),
+    detail: z.string()
+});
+
+export const zDocumentFormat = z.enum([
+    'markdown',
+    'latex',
+    'docx'
+]);
+
+export const zDocumentKind = z.enum(['document', 'template']);
+
+export const zDocumentStatus = z.enum([
+    'draft',
+    'active',
+    'archived'
+]);
+
+/**
+ * DocumentInfo
+ */
+export const zDocumentInfo = z.object({
+    content_sha256: z.string().nullable(),
+    created_at: z.iso.datetime(),
+    created_by_id: z.uuid(),
+    doc_kind: zDocumentKind,
+    format: zDocumentFormat,
+    id: z.uuid(),
+    size_bytes: z.int(),
+    status: zDocumentStatus,
+    storage_key: z.string().nullable(),
+    title: z.string(),
+    updated_at: z.iso.datetime(),
+    updated_by_id: z.uuid(),
+    version: z.int(),
+    workspace_id: z.uuid()
+});
+
+/**
+ * ConvertedContent
+ */
+export const zConvertedContent = z.object({
+    document: zDocumentInfo.nullish(),
+    docx_base64: z.string().nullish(),
+    format: zDocumentFormat,
+    text: z.string().nullish()
+});
+
+/**
+ * DocumentUploadUrl
+ */
+export const zDocumentUploadUrl = z.object({
+    expires_at: z.iso.datetime(),
+    headers: z.record(z.string(), z.string()).optional(),
+    method: z.enum(['GET', 'PUT']),
+    upload_token: z.string(),
+    url: z.string()
 });
 
 /**
@@ -274,6 +344,14 @@ export const zDocxApplyOpsResponse = z.union([
 ]);
 
 /**
+ * DocxSource
+ */
+export const zDocxSource = z.object({
+    docx_base64: z.string().min(1).max(22369624),
+    kind: z.literal('docx')
+});
+
+/**
  * ErrorInfo
  */
 export const zErrorInfo = z.object({
@@ -287,12 +365,72 @@ export const zErrorInfo = z.object({
 });
 
 /**
+ * ExportDocument
+ */
+export const zExportDocument = z.object({
+    target_format: zDocumentFormat.optional().default('docx')
+});
+
+/**
  * HealthResponse
  */
 export const zHealthResponse = z.object({
     service: z.string(),
     status: z.literal('ok').optional().default('ok'),
     version: z.string()
+});
+
+export const zHolderType = z.enum(['user', 'agent']);
+
+/**
+ * DocumentLease
+ */
+export const zDocumentLease = z.object({
+    acquired_at: z.iso.datetime(),
+    expires_at: z.iso.datetime(),
+    holder_type: zHolderType,
+    holder_user_id: z.uuid(),
+    holder_username: z.string()
+});
+
+/**
+ * DocumentDetail
+ */
+export const zDocumentDetail = z.object({
+    content_sha256: z.string().nullable(),
+    created_at: z.iso.datetime(),
+    created_by_id: z.uuid(),
+    doc_kind: zDocumentKind,
+    format: zDocumentFormat,
+    id: z.uuid(),
+    lease: zDocumentLease.nullable(),
+    size_bytes: z.int(),
+    status: zDocumentStatus,
+    storage_key: z.string().nullable(),
+    title: z.string(),
+    updated_at: z.iso.datetime(),
+    updated_by_id: z.uuid(),
+    version: z.int(),
+    workspace_id: z.uuid()
+});
+
+/**
+ * DocumentLeaseStatus
+ */
+export const zDocumentLeaseStatus = z.object({
+    lease: zDocumentLease.nullable()
+});
+
+/**
+ * GrantedDocumentLease
+ */
+export const zGrantedDocumentLease = z.object({
+    acquired_at: z.iso.datetime(),
+    expires_at: z.iso.datetime(),
+    holder_type: zHolderType,
+    holder_user_id: z.uuid(),
+    holder_username: z.string(),
+    lease_token: z.uuid()
 });
 
 /**
@@ -323,6 +461,16 @@ export const zInterruptPayload = z.object({
     title: z.string()
 });
 
+export const zLeaseTtl = z.int().gte(15).lte(600);
+
+/**
+ * AcquireDocumentLease
+ */
+export const zAcquireDocumentLease = z.object({
+    lease_token: z.uuid().nullish(),
+    ttl_seconds: zLeaseTtl.nullish()
+});
+
 /**
  * LoginRequest
  */
@@ -345,6 +493,16 @@ export const zPageAuditInfo = z.object({
 export const zPageErrorInfo = z.object({
     items: z.array(zErrorInfo),
     total: z.int()
+});
+
+/**
+ * PresignedUrl
+ */
+export const zPresignedUrl = z.object({
+    expires_at: z.iso.datetime(),
+    headers: z.record(z.string(), z.string()).optional(),
+    method: z.enum(['GET', 'PUT']),
+    url: z.string()
 });
 
 /**
@@ -475,6 +633,56 @@ export const zPatchUserCollabRole = z.object({
 });
 
 /**
+ * StoredSource
+ */
+export const zStoredSource = z.object({
+    document_id: z.uuid(),
+    kind: z.literal('stored')
+});
+
+/**
+ * TextSource
+ */
+export const zTextSource = z.object({
+    format: z.enum(['markdown', 'latex']),
+    kind: z.literal('text'),
+    text: z.string().max(16777216)
+});
+
+export const zTitle = z.string().min(1).max(255).regex(/^[^\x00-\x1f\x7f]+$/);
+
+/**
+ * CreateDocument
+ */
+export const zCreateDocument = z.object({
+    defer_upload: z.boolean().optional().default(false),
+    doc_kind: zDocumentKind.optional().default('document'),
+    template_id: z.uuid().nullish(),
+    title: zTitle
+});
+
+/**
+ * NewDocument
+ */
+export const zNewDocument = z.object({
+    doc_kind: zDocumentKind.optional().default('document'),
+    title: zTitle
+});
+
+/**
+ * ConvertDocument
+ */
+export const zConvertDocument = z.object({
+    save_as: zNewDocument.nullish(),
+    source: z.discriminatedUnion('kind', [
+        zTextSource,
+        zDocxSource,
+        zStoredSource
+    ]),
+    target_format: zDocumentFormat
+});
+
+/**
  * TodoItem
  */
 export const zTodoItem = z.object({
@@ -495,6 +703,14 @@ export const zCollabAgentState = z.object({
     active_doc_id: z.string().nullish().default(null),
     outline_confirmed: z.boolean().optional().default(false),
     todos: z.array(zTodoItem).optional()
+});
+
+/**
+ * UpdateDocument
+ */
+export const zUpdateDocument = z.object({
+    status: zDocumentStatus.nullish(),
+    title: zTitle.nullish()
 });
 
 /**
@@ -822,6 +1038,205 @@ export const zRegisterByInviteBody = zRegisterRequest;
  * Successful Response
  */
 export const zRegisterByInviteResponse = zTokenResponseCollabRole;
+
+export const zListDocumentsHeaders = z.object({
+    'X-Workspace-ID': z.uuid()
+});
+
+export const zListDocumentsQuery = z.object({
+    doc_kind: zDocumentKind.nullish(),
+    status: zDocumentStatus.nullish()
+});
+
+/**
+ * Response Listdocuments
+ *
+ * Successful Response
+ */
+export const zListDocumentsResponse = z.array(zDocumentInfo);
+
+export const zCreateDocumentBody = zCreateDocument;
+
+export const zCreateDocumentHeaders = z.object({
+    'X-Workspace-ID': z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zCreateDocumentResponse = zDocumentInfo;
+
+export const zConvertDocumentContentBody = zConvertDocument;
+
+export const zConvertDocumentContentHeaders = z.object({
+    'X-Workspace-ID': z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zConvertDocumentContentResponse = zConvertedContent;
+
+export const zDeleteDocumentHeaders = z.object({
+    'X-Workspace-ID': z.uuid()
+});
+
+export const zDeleteDocumentPath = z.object({
+    doc_id: z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zDeleteDocumentResponse = z.void();
+
+export const zGetDocumentHeaders = z.object({
+    'X-Workspace-ID': z.uuid()
+});
+
+export const zGetDocumentPath = z.object({
+    doc_id: z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zGetDocumentResponse = zDocumentDetail;
+
+export const zUpdateDocumentBody = zUpdateDocument;
+
+export const zUpdateDocumentHeaders = z.object({
+    'X-Workspace-ID': z.uuid()
+});
+
+export const zUpdateDocumentPath = z.object({
+    doc_id: z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zUpdateDocumentResponse = zDocumentInfo;
+
+export const zPresignDocumentDownloadHeaders = z.object({
+    'X-Workspace-ID': z.uuid()
+});
+
+export const zPresignDocumentDownloadPath = z.object({
+    doc_id: z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zPresignDocumentDownloadResponse = zPresignedUrl;
+
+export const zExportDocumentBody = zExportDocument;
+
+export const zExportDocumentHeaders = z.object({
+    'X-Workspace-ID': z.uuid()
+});
+
+export const zExportDocumentPath = z.object({
+    doc_id: z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zExportDocumentResponse = zConvertedContent;
+
+export const zInspectDocumentHeaders = z.object({
+    'X-Workspace-ID': z.uuid()
+});
+
+export const zInspectDocumentPath = z.object({
+    doc_id: z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zInspectDocumentResponse = zDocxInspectResponse;
+
+export const zReleaseDocumentLeaseHeaders = z.object({
+    'X-Document-Lease-Token': z.uuid().nullish(),
+    'X-Workspace-ID': z.uuid()
+});
+
+export const zReleaseDocumentLeasePath = z.object({
+    doc_id: z.uuid()
+});
+
+export const zReleaseDocumentLeaseQuery = z.object({
+    force: z.boolean().optional().default(false)
+});
+
+/**
+ * Successful Response
+ */
+export const zReleaseDocumentLeaseResponse = z.void();
+
+export const zGetDocumentLeaseHeaders = z.object({
+    'X-Workspace-ID': z.uuid()
+});
+
+export const zGetDocumentLeasePath = z.object({
+    doc_id: z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zGetDocumentLeaseResponse = zDocumentLeaseStatus;
+
+/**
+ * Data
+ */
+export const zAcquireDocumentLeaseBody = zAcquireDocumentLease.nullable();
+
+export const zAcquireDocumentLeaseHeaders = z.object({
+    'X-Workspace-ID': z.uuid()
+});
+
+export const zAcquireDocumentLeasePath = z.object({
+    doc_id: z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zAcquireDocumentLeaseResponse = zGrantedDocumentLease;
+
+export const zCompleteDocumentUploadBody = zCompleteDocumentUpload;
+
+export const zCompleteDocumentUploadHeaders = z.object({
+    'X-Document-Lease-Token': z.uuid().nullish(),
+    'X-Workspace-ID': z.uuid()
+});
+
+export const zCompleteDocumentUploadPath = z.object({
+    doc_id: z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zCompleteDocumentUploadResponse = zDocumentInfo;
+
+export const zPresignDocumentUploadHeaders = z.object({
+    'X-Document-Lease-Token': z.uuid().nullish(),
+    'X-Workspace-ID': z.uuid()
+});
+
+export const zPresignDocumentUploadPath = z.object({
+    doc_id: z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zPresignDocumentUploadResponse = zDocumentUploadUrl;
 
 /**
  * Successful Response

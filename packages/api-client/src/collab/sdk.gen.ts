@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { AddMemberData, AddMemberErrors, AddMemberResponses, ChangePasswordData, ChangePasswordErrors, ChangePasswordResponses, CreateInviteCodeData, CreateInviteCodeErrors, CreateInviteCodeResponses, CreateUserData, CreateUserErrors, CreateUserResponses, CreateWorkspaceData, CreateWorkspaceErrors, CreateWorkspaceResponses, DeleteModelSlotData, DeleteModelSlotErrors, DeleteModelSlotResponses, GetAuthMeData, GetAuthMeResponses, GetHealthData, GetHealthResponses, ImportUsersCsvData, ImportUsersCsvErrors, ImportUsersCsvResponses, ListAuditLogsData, ListAuditLogsErrors, ListAuditLogsResponses, ListErrorLogsData, ListErrorLogsErrors, ListErrorLogsResponses, ListInviteCodesData, ListInviteCodesErrors, ListInviteCodesResponses, ListMembersData, ListMembersErrors, ListMembersResponses, ListModelSlotsData, ListModelSlotsResponses, ListUsersData, ListUsersErrors, ListUsersResponses, ListWorkspacesData, ListWorkspacesResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, PutModelSlotData, PutModelSlotErrors, PutModelSlotResponses, RefreshData, RefreshErrors, RefreshResponses, RegisterByInviteData, RegisterByInviteErrors, RegisterByInviteResponses, RemoveMemberData, RemoveMemberErrors, RemoveMemberResponses, ResetPasswordData, ResetPasswordErrors, ResetPasswordResponses, RevokeInviteCodeData, RevokeInviteCodeErrors, RevokeInviteCodeResponses, TestModelSlotData, TestModelSlotErrors, TestModelSlotResponses, UpdateMemberData, UpdateMemberErrors, UpdateMemberResponses, UpdateUserData, UpdateUserErrors, UpdateUserResponses } from './types.gen';
+import type { AcquireDocumentLeaseData, AcquireDocumentLeaseErrors, AcquireDocumentLeaseResponses, AddMemberData, AddMemberErrors, AddMemberResponses, ChangePasswordData, ChangePasswordErrors, ChangePasswordResponses, CompleteDocumentUploadData, CompleteDocumentUploadErrors, CompleteDocumentUploadResponses, ConvertDocumentContentData, ConvertDocumentContentErrors, ConvertDocumentContentResponses, CreateDocumentData, CreateDocumentErrors, CreateDocumentResponses, CreateInviteCodeData, CreateInviteCodeErrors, CreateInviteCodeResponses, CreateUserData, CreateUserErrors, CreateUserResponses, CreateWorkspaceData, CreateWorkspaceErrors, CreateWorkspaceResponses, DeleteDocumentData, DeleteDocumentErrors, DeleteDocumentResponses, DeleteModelSlotData, DeleteModelSlotErrors, DeleteModelSlotResponses, ExportDocumentData, ExportDocumentErrors, ExportDocumentResponses, GetAuthMeData, GetAuthMeResponses, GetDocumentData, GetDocumentErrors, GetDocumentLeaseData, GetDocumentLeaseErrors, GetDocumentLeaseResponses, GetDocumentResponses, GetHealthData, GetHealthResponses, ImportUsersCsvData, ImportUsersCsvErrors, ImportUsersCsvResponses, InspectDocumentData, InspectDocumentErrors, InspectDocumentResponses, ListAuditLogsData, ListAuditLogsErrors, ListAuditLogsResponses, ListDocumentsData, ListDocumentsErrors, ListDocumentsResponses, ListErrorLogsData, ListErrorLogsErrors, ListErrorLogsResponses, ListInviteCodesData, ListInviteCodesErrors, ListInviteCodesResponses, ListMembersData, ListMembersErrors, ListMembersResponses, ListModelSlotsData, ListModelSlotsResponses, ListUsersData, ListUsersErrors, ListUsersResponses, ListWorkspacesData, ListWorkspacesResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, PresignDocumentDownloadData, PresignDocumentDownloadErrors, PresignDocumentDownloadResponses, PresignDocumentUploadData, PresignDocumentUploadErrors, PresignDocumentUploadResponses, PutModelSlotData, PutModelSlotErrors, PutModelSlotResponses, RefreshData, RefreshErrors, RefreshResponses, RegisterByInviteData, RegisterByInviteErrors, RegisterByInviteResponses, ReleaseDocumentLeaseData, ReleaseDocumentLeaseErrors, ReleaseDocumentLeaseResponses, RemoveMemberData, RemoveMemberErrors, RemoveMemberResponses, ResetPasswordData, ResetPasswordErrors, ResetPasswordResponses, RevokeInviteCodeData, RevokeInviteCodeErrors, RevokeInviteCodeResponses, TestModelSlotData, TestModelSlotErrors, TestModelSlotResponses, UpdateDocumentData, UpdateDocumentErrors, UpdateDocumentResponses, UpdateMemberData, UpdateMemberErrors, UpdateMemberResponses, UpdateUserData, UpdateUserErrors, UpdateUserResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -247,6 +247,168 @@ export const registerByInvite = <ThrowOnError extends boolean = false>(options: 
         'Content-Type': 'application/json',
         ...options.headers
     }
+});
+
+/**
+ * List Documents
+ */
+export const listDocuments = <ThrowOnError extends boolean = false>(options: Options<ListDocumentsData, ThrowOnError>): RequestResult<ListDocumentsResponses, ListDocumentsErrors, ThrowOnError> => (options.client ?? client).get<ListDocumentsResponses, ListDocumentsErrors, ThrowOnError>({
+    responseType: 'json',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/documents',
+    ...options
+});
+
+/**
+ * Create Document
+ */
+export const createDocument = <ThrowOnError extends boolean = false>(options: Options<CreateDocumentData, ThrowOnError>): RequestResult<CreateDocumentResponses, CreateDocumentErrors, ThrowOnError> => (options.client ?? client).post<CreateDocumentResponses, CreateDocumentErrors, ThrowOnError>({
+    responseType: 'json',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/documents',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Convert Content
+ */
+export const convertDocumentContent = <ThrowOnError extends boolean = false>(options: Options<ConvertDocumentContentData, ThrowOnError>): RequestResult<ConvertDocumentContentResponses, ConvertDocumentContentErrors, ThrowOnError> => (options.client ?? client).post<ConvertDocumentContentResponses, ConvertDocumentContentErrors, ThrowOnError>({
+    responseType: 'json',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/documents/convert',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete Document
+ */
+export const deleteDocument = <ThrowOnError extends boolean = false>(options: Options<DeleteDocumentData, ThrowOnError>): RequestResult<DeleteDocumentResponses, DeleteDocumentErrors, ThrowOnError> => (options.client ?? client).delete<DeleteDocumentResponses, DeleteDocumentErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/documents/{doc_id}',
+    ...options
+});
+
+/**
+ * Get Document
+ */
+export const getDocument = <ThrowOnError extends boolean = false>(options: Options<GetDocumentData, ThrowOnError>): RequestResult<GetDocumentResponses, GetDocumentErrors, ThrowOnError> => (options.client ?? client).get<GetDocumentResponses, GetDocumentErrors, ThrowOnError>({
+    responseType: 'json',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/documents/{doc_id}',
+    ...options
+});
+
+/**
+ * Update Document
+ */
+export const updateDocument = <ThrowOnError extends boolean = false>(options: Options<UpdateDocumentData, ThrowOnError>): RequestResult<UpdateDocumentResponses, UpdateDocumentErrors, ThrowOnError> => (options.client ?? client).patch<UpdateDocumentResponses, UpdateDocumentErrors, ThrowOnError>({
+    responseType: 'json',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/documents/{doc_id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Presign Download
+ */
+export const presignDocumentDownload = <ThrowOnError extends boolean = false>(options: Options<PresignDocumentDownloadData, ThrowOnError>): RequestResult<PresignDocumentDownloadResponses, PresignDocumentDownloadErrors, ThrowOnError> => (options.client ?? client).get<PresignDocumentDownloadResponses, PresignDocumentDownloadErrors, ThrowOnError>({
+    responseType: 'json',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/documents/{doc_id}/download-url',
+    ...options
+});
+
+/**
+ * Export Document
+ */
+export const exportDocument = <ThrowOnError extends boolean = false>(options: Options<ExportDocumentData, ThrowOnError>): RequestResult<ExportDocumentResponses, ExportDocumentErrors, ThrowOnError> => (options.client ?? client).post<ExportDocumentResponses, ExportDocumentErrors, ThrowOnError>({
+    responseType: 'json',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/documents/{doc_id}/export',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Inspect Document
+ */
+export const inspectDocument = <ThrowOnError extends boolean = false>(options: Options<InspectDocumentData, ThrowOnError>): RequestResult<InspectDocumentResponses, InspectDocumentErrors, ThrowOnError> => (options.client ?? client).get<InspectDocumentResponses, InspectDocumentErrors, ThrowOnError>({
+    responseType: 'json',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/documents/{doc_id}/inspect',
+    ...options
+});
+
+/**
+ * Release Lease
+ */
+export const releaseDocumentLease = <ThrowOnError extends boolean = false>(options: Options<ReleaseDocumentLeaseData, ThrowOnError>): RequestResult<ReleaseDocumentLeaseResponses, ReleaseDocumentLeaseErrors, ThrowOnError> => (options.client ?? client).delete<ReleaseDocumentLeaseResponses, ReleaseDocumentLeaseErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/documents/{doc_id}/lease',
+    ...options
+});
+
+/**
+ * Get Lease
+ */
+export const getDocumentLease = <ThrowOnError extends boolean = false>(options: Options<GetDocumentLeaseData, ThrowOnError>): RequestResult<GetDocumentLeaseResponses, GetDocumentLeaseErrors, ThrowOnError> => (options.client ?? client).get<GetDocumentLeaseResponses, GetDocumentLeaseErrors, ThrowOnError>({
+    responseType: 'json',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/documents/{doc_id}/lease',
+    ...options
+});
+
+/**
+ * Acquire Lease
+ */
+export const acquireDocumentLease = <ThrowOnError extends boolean = false>(options: Options<AcquireDocumentLeaseData, ThrowOnError>): RequestResult<AcquireDocumentLeaseResponses, AcquireDocumentLeaseErrors, ThrowOnError> => (options.client ?? client).post<AcquireDocumentLeaseResponses, AcquireDocumentLeaseErrors, ThrowOnError>({
+    responseType: 'json',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/documents/{doc_id}/lease',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Complete Upload
+ */
+export const completeDocumentUpload = <ThrowOnError extends boolean = false>(options: Options<CompleteDocumentUploadData, ThrowOnError>): RequestResult<CompleteDocumentUploadResponses, CompleteDocumentUploadErrors, ThrowOnError> => (options.client ?? client).post<CompleteDocumentUploadResponses, CompleteDocumentUploadErrors, ThrowOnError>({
+    responseType: 'json',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/documents/{doc_id}/upload-complete',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Presign Upload
+ */
+export const presignDocumentUpload = <ThrowOnError extends boolean = false>(options: Options<PresignDocumentUploadData, ThrowOnError>): RequestResult<PresignDocumentUploadResponses, PresignDocumentUploadErrors, ThrowOnError> => (options.client ?? client).post<PresignDocumentUploadResponses, PresignDocumentUploadErrors, ThrowOnError>({
+    responseType: 'json',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/documents/{doc_id}/upload-url',
+    ...options
 });
 
 /**

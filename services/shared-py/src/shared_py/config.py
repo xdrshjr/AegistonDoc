@@ -83,6 +83,8 @@ class ServiceSettings(BaseSettings):
 
 class CollabSettings(ServiceSettings):
     service_name = "collab-server"
+    document_lease_ttl_seconds: int = Field(default=120, ge=15, le=600)
+    document_conversion_timeout_seconds: int = Field(default=30, ge=1, le=120)
 
     @property
     def database_url(self) -> str:
