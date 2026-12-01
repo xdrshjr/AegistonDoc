@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react"
-import { SubToolbar } from "@workspace/ui/components/sidebar"
+import { TabsContent } from "@workspace/ui/components/tabs"
 import { Action, Segments } from "@workspace/ui/phase2/common"
 import type { ProvenanceSource } from "../components/pdf-provenance-viewer"
 import { RetrieveClaims } from "./retrieve-claims"
@@ -46,23 +46,27 @@ export default function RetrievePage() {
   }, [source, closePreview])
 
   return (
-    <>
-      <SubToolbar>
-        <Segments
-          items={tabs}
-          value={tab}
-          change={(next) => {
-            setTab(next)
-            setSource(undefined)
-            returnFocus.current = null
-          }}
-        />
-      </SubToolbar>
+    <Segments
+      items={tabs}
+      value={tab}
+      change={(next) => {
+        setTab(next)
+        setSource(undefined)
+        returnFocus.current = null
+      }}
+      variant="topbar"
+    >
       <div className="flex flex-col xl:flex-row">
         <div className="min-w-0 flex-1">
-          {tab === tabs[0] && <RetrieveSearch locate={locate} />}
-          {tab === tabs[1] && <RetrieveQa locate={locate} />}
-          {tab === tabs[2] && <RetrieveClaims locate={locate} />}
+          <TabsContent value={tabs[0]} className="mt-0 focus-visible:ring-inset">
+            <RetrieveSearch locate={locate} />
+          </TabsContent>
+          <TabsContent value={tabs[1]} className="mt-0 focus-visible:ring-inset">
+            <RetrieveQa locate={locate} />
+          </TabsContent>
+          <TabsContent value={tabs[2]} className="mt-0 focus-visible:ring-inset">
+            <RetrieveClaims locate={locate} />
+          </TabsContent>
         </div>
         {source && (
           <>
@@ -86,6 +90,6 @@ export default function RetrievePage() {
           </>
         )}
       </div>
-    </>
+    </Segments>
   )
 }

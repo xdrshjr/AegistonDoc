@@ -17,6 +17,7 @@ import {
 } from "@workspace/api-client/kb/zod"
 import { Icons } from "@workspace/ui/components/icons"
 import { Input } from "@workspace/ui/components/input"
+import { TopbarContent } from "@workspace/ui/components/sidebar"
 import { ListGroupHeader, TableCell, TableRow } from "@workspace/ui/components/table"
 import { Textarea } from "@workspace/ui/components/textarea"
 import {
@@ -123,7 +124,7 @@ export function Glossary() {
   }
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2 border-b border-[var(--line-subtle)] px-4 py-2">
+      <div className="flex flex-wrap items-center gap-2 px-4 py-1.5">
         <Input
           aria-label="术语关键词"
           placeholder="搜索规范词或别名"
@@ -149,12 +150,16 @@ export function Glossary() {
             清除筛选
           </Action>
         )}
-        <ReviewWrite>
-          <Action size="sm" className="ml-auto" variant="default" onClick={() => setEditing("new")}>
-            <Icons.Plus /> 新建术语
-          </Action>
-        </ReviewWrite>
       </div>
+      <TopbarContent
+        actions={
+          <ReviewWrite>
+            <Action size="sm" variant="default" onClick={() => setEditing("new")}>
+              <Icons.Plus /> 新建术语
+            </Action>
+          </ReviewWrite>
+        }
+      />
       <ListGroupHeader>
         术语词典 <span className={numeric}>{terms.data?.total}</span>
       </ListGroupHeader>
@@ -237,7 +242,7 @@ export function Conflicts() {
   }
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2 border-b border-[var(--line-subtle)] px-4 py-2">
+      <div className="flex flex-wrap items-center gap-2 px-4 py-1.5">
         <Filter
           label="裁决状态"
           items={resolutionStatuses}

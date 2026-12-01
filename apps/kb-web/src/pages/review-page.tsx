@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { SubToolbar } from "@workspace/ui/components/sidebar"
+import { TabsContent } from "@workspace/ui/components/tabs"
 import { Segments } from "@workspace/ui/phase2/common"
 import { Documents } from "./review-documents"
 import { Triples } from "./review-triples"
@@ -14,17 +14,20 @@ const sections = [
 
 export function ReviewPage() {
   const [selected, setSelected] = useState(sections[0].label)
-  const { View } = sections.find((section) => section.label === selected) ?? sections[0]
   return (
     <section aria-label="文献与知识审核">
-      <SubToolbar>
-        <Segments
-          items={sections.map((section) => section.label)}
-          value={selected}
-          change={setSelected}
-        />
-      </SubToolbar>
-      <View />
+      <Segments
+        items={sections.map((section) => section.label)}
+        value={selected}
+        change={setSelected}
+        variant="topbar"
+      >
+        {sections.map(({ label, View }) => (
+          <TabsContent key={label} value={label} className="mt-0 focus-visible:ring-inset">
+            <View />
+          </TabsContent>
+        ))}
+      </Segments>
     </section>
   )
 }

@@ -39,7 +39,22 @@ it("shows viewer capabilities and fetches service readiness", async () => {
 it("admits kb administrators to account management", async () => {
   const admin = session("kb_admin")
   mount(<App />, "kb", "/admin/users", (c) => (c.path === "auth/me" ? admin.user : empty), admin)
-  await screen.findByRole("button", { name: "新建成员" })
+  const createMember = await screen.findByRole("button", { name: "新建成员" })
+  const topbar = createMember.closest<HTMLElement>('[data-slot="workbench-topbar"]')!
+  const views = within(topbar).getByRole("tablist")
+  const accounts = within(views).getByRole("tab", { name: "成员账号", selected: true })
+  const invites = within(views).getByRole("tab", { name: "受控邀请码", selected: false })
+  const panel = screen.getByRole("tabpanel", { name: "成员账号" })
+  expect(accounts.getAttribute("aria-controls")).toBe(panel.id)
+  expect(within(panel).getByRole("textbox", { name: "搜索成员" })).toBeTruthy()
+  expect(within(topbar).queryByRole("textbox", { name: "搜索成员" })).toBeNull()
+
+  accounts.focus()
+  fireEvent.keyDown(accounts, { key: "ArrowRight" })
+  await waitFor(() => expect(document.activeElement).toBe(invites))
+  fireEvent.click(invites)
+  expect(within(views).getByRole("tab", { name: "受控邀请码", selected: true })).toBe(invites)
+  expect(screen.getByRole("tabpanel", { name: "受控邀请码" })).toBeTruthy()
   expect(screen.queryByText("403 无访问权限")).toBeNull()
 })
 it("protects locked embeddings, preserves the key on unlock, and inspects PGroonga errors", async () => {

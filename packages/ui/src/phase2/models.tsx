@@ -7,7 +7,8 @@ import { Button } from "../components/button"
 import { Input } from "../components/input"
 import { Switch } from "../components/switch"
 import { Icons, IconSlot, StatusRing, LoadBars } from "../components/icons"
-import { SubToolbar } from "../components/sidebar"
+import { TopbarContent } from "../components/sidebar"
+import { TabsContent } from "../components/tabs"
 import { ListGroupHeader, ListRow } from "../components/table"
 import {
   Action,
@@ -494,28 +495,35 @@ export function ModelsPage() {
     [editing, edit] = useState<Slot | "new" | null>(null)
   return (
     <>
-      <SubToolbar>
-        <Segments items={tabs} value={tab} change={setTab} />
-        {!writable ? (
-          <Chip dot="muted" mono>
-            auditor 只读
-          </Chip>
-        ) : (
-          tab === tabs[0] && (
-            <Button size="sm" onClick={() => edit("new")}>
-              <IconSlot>
-                <Icons.Plus />
-              </IconSlot>
-              新增槽位
-            </Button>
+      <TopbarContent
+        actions={
+          !writable ? (
+            <Chip dot="muted" mono>
+              auditor 只读
+            </Chip>
+          ) : (
+            tab === tabs[0] && (
+              <Button size="sm" onClick={() => edit("new")}>
+                <IconSlot>
+                  <Icons.Plus />
+                </IconSlot>
+                新增槽位
+              </Button>
+            )
           )
-        )}
-      </SubToolbar>
-      {tab === tabs[0] ? (
-        <Slots writable={writable} editing={editing} edit={edit} close={() => edit(null)} />
-      ) : (
-        <Logs key={tab} audit={tab === tabs[1]} />
-      )}
+        }
+      />
+      <Segments items={tabs} value={tab} change={setTab} variant="topbar">
+        <TabsContent value={tabs[0]} className="mt-0 focus-visible:ring-inset">
+          <Slots writable={writable} editing={editing} edit={edit} close={() => edit(null)} />
+        </TabsContent>
+        <TabsContent value={tabs[1]} className="mt-0 focus-visible:ring-inset">
+          <Logs audit />
+        </TabsContent>
+        <TabsContent value={tabs[2]} className="mt-0 focus-visible:ring-inset">
+          <Logs audit={false} />
+        </TabsContent>
+      </Segments>
     </>
   )
 }

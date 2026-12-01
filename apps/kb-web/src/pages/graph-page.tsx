@@ -14,7 +14,7 @@ import {
 import { zEdge, zVertex } from "@workspace/api-client/kb/zod"
 import { Icons } from "@workspace/ui/components/icons"
 import { Input } from "@workspace/ui/components/input"
-import { SubToolbar } from "@workspace/ui/components/sidebar"
+import { TopbarContent } from "@workspace/ui/components/sidebar"
 import { MetricStrip } from "@workspace/ui/components/table"
 import { Action, Chip, QueryStatus, Select } from "@workspace/ui/phase2/common"
 import { GraphCanvas } from "../components/graph-canvas"
@@ -190,71 +190,75 @@ function GraphWorkbench({ entity, triple, hops: initialHops }: GraphLink) {
 
   return (
     <section aria-label="知识图谱与溯源" className="bg-[var(--bg-panel)]">
-      <SubToolbar className="justify-start gap-2">
-        <form
-          className="flex min-w-0 flex-wrap items-center gap-1.5"
-          onSubmit={(event) => {
-            event.preventDefault()
-            setSearch(draft.trim())
-          }}
-        >
-          <Input
-            aria-label="搜索图谱实体"
-            placeholder="实体名称或关键词"
-            className="h-8 w-52 max-w-full text-[13px] leading-[20px]"
-            type="search"
-            maxLength={256}
-            value={draft}
-            onChange={(event) => {
-              setDraft(event.target.value)
-              if (!event.target.value) setSearch("")
-            }}
-          />
-          <Action size="sm" type="submit" variant="outline" aria-label="搜索">
-            <Icons.Search /> 搜索
-          </Action>
-          <Action
-            size="sm"
-            type="button"
-            aria-label="清除搜索"
-            disabled={!draft && !q}
-            onClick={clearSearch}
-          >
-            <Icons.Close /> 清除
-          </Action>
-        </form>
-        <label className="flex items-center gap-1.5 text-[13px] leading-[20px] font-medium text-[var(--fg-secondary)]">
-          多跳深度
-          <Select
-            aria-label="多跳深度"
-            className={`h-8 ${numeric}`}
-            value={hops}
-            onChange={(event) => setHops(Number(event.target.value))}
-          >
-            {[1, 2, 3].map((value) => (
-              <option key={value}>{value}</option>
-            ))}
-          </Select>
-        </label>
-        <label className="flex items-center gap-1.5 text-[13px] leading-[20px] font-medium text-[var(--fg-secondary)]">
-          最大边数
-          <Select
-            aria-label="最大边数"
-            className={`h-8 ${numeric}`}
-            value={limit}
-            onChange={(event) => setLimit(Number(event.target.value))}
-          >
-            {[50, 100, 200].map((value) => (
-              <option key={value}>{value}</option>
-            ))}
-          </Select>
-        </label>
-        {hasFilters && (
-          <Action size="sm" variant="outline" onClick={clearFilters}>
-            清除筛选
-          </Action>
-        )}
-      </SubToolbar>
+      <TopbarContent
+        leading={
+          <>
+            <form
+              className="flex items-center gap-1.5"
+              onSubmit={(event) => {
+                event.preventDefault()
+                setSearch(draft.trim())
+              }}
+            >
+              <Input
+                aria-label="搜索图谱实体"
+                placeholder="实体名称或关键词"
+                className="h-8 w-44 text-[13px] leading-[20px]"
+                type="search"
+                maxLength={256}
+                value={draft}
+                onChange={(event) => {
+                  setDraft(event.target.value)
+                  if (!event.target.value) setSearch("")
+                }}
+              />
+              <Action size="sm" type="submit" variant="outline" aria-label="搜索">
+                <Icons.Search /> 搜索
+              </Action>
+              <Action
+                size="sm"
+                type="button"
+                aria-label="清除搜索"
+                disabled={!draft && !q}
+                onClick={clearSearch}
+              >
+                <Icons.Close /> 清除
+              </Action>
+            </form>
+            <label className="flex items-center gap-1.5 text-[13px] leading-[20px] font-medium text-[var(--fg-secondary)]">
+              多跳深度
+              <Select
+                aria-label="多跳深度"
+                className={`h-8 ${numeric}`}
+                value={hops}
+                onChange={(event) => setHops(Number(event.target.value))}
+              >
+                {[1, 2, 3].map((value) => (
+                  <option key={value}>{value}</option>
+                ))}
+              </Select>
+            </label>
+            <label className="flex items-center gap-1.5 text-[13px] leading-[20px] font-medium text-[var(--fg-secondary)]">
+              最大边数
+              <Select
+                aria-label="最大边数"
+                className={`h-8 ${numeric}`}
+                value={limit}
+                onChange={(event) => setLimit(Number(event.target.value))}
+              >
+                {[50, 100, 200].map((value) => (
+                  <option key={value}>{value}</option>
+                ))}
+              </Select>
+            </label>
+            {hasFilters && (
+              <Action size="sm" variant="outline" onClick={clearFilters}>
+                清除筛选
+              </Action>
+            )}
+          </>
+        }
+      />
       <div className="space-y-1 border-b border-[var(--line-subtle)] px-4 py-2">
         <FilterButtons
           label="实体类型"

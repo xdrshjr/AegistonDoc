@@ -217,16 +217,7 @@ it("gives viewers metrics, history, golden items and Markdown/JSON reports with 
   expect(
     requests.find(({ url }) => url.pathname === api + "/runs")?.url.searchParams.get("dataset_id"),
   ).toBe(dataset.id)
-  for (const name of [
-    "导入信号处理黄金集",
-    "新建评测集",
-    "编辑评测集",
-    "删除评测集",
-    "运行评测",
-    "新建样本",
-    "编辑",
-    "删除",
-  ]) {
+  for (const name of ["管理评测集", "运行评测", "新建样本", "编辑", "删除"]) {
     expect(screen.queryByRole("button", { name })).toBeNull()
   }
   expect(
@@ -284,20 +275,26 @@ it("lets editors seed datasets, validate and manage golden items, and see a newl
     if (url.pathname === api + "/runs") return page(runs)
   })
 
-  await screen.findByRole("button", { name: "导入信号处理黄金集" })
-  click("导入信号处理黄金集")
+  const manage = await screen.findByRole("button", { name: "管理评测集" })
+  expect(manage.closest('[data-slot="workbench-topbar"]')).toBeTruthy()
+  async function manageDataset(name: string) {
+    fireEvent.click(manage)
+    fireEvent.click(await screen.findByRole("menuitem", { name }))
+  }
+
+  await manageDataset("导入信号处理黄金集")
   await screen.findByRole("option", { name: seeded.name })
   expect(screen.getByRole<HTMLSelectElement>("combobox", { name: "评测集" }).value).toBe(seeded.id)
   expect(
     requests.some(({ url, method }) => url.pathname.endsWith("/seed-default") && method === "post"),
   ).toBe(true)
-  click("新建评测集")
+  await manageDataset("新建评测集")
   fill("评测集名称", "自定义评测")
   fill("描述", "验证自定义参考数据")
   click("保存")
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
   expect(screen.getByRole<HTMLSelectElement>("combobox", { name: "评测集" }).value).toBe(dataset.id)
-  click("编辑评测集")
+  await manageDataset("编辑评测集")
   fill("领域", "receiver")
   click("保存")
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
@@ -364,7 +361,7 @@ it("lets editors seed datasets, validate and manage golden items, and see a newl
   click("确认删除")
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
   expect(screen.queryByText(newQuestion)).toBeNull()
-  click("删除评测集")
+  await manageDataset("删除评测集")
   click("确认删除")
   await waitFor(() => expect(screen.queryByRole("option", { name: "自定义评测" })).toBeNull())
   expect(

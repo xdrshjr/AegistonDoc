@@ -24,6 +24,7 @@ import { Tabs, TabsList, TabsTrigger } from "../components/tabs"
 import { Button } from "../components/button"
 import { Badge } from "../components/badge"
 import { Alert } from "../components/alert"
+import { TopbarContent } from "../components/sidebar"
 import { Icons, IconSlot } from "../components/icons"
 
 export type Domain = "collab" | "kb"
@@ -212,21 +213,29 @@ export function Segments({
   value,
   change,
   wide = false,
+  variant = "default",
+  children,
 }: {
   items: string[]
   value: string
   change: (v: string) => void
   wide?: boolean
+  variant?: "default" | "topbar"
+  children?: ReactNode
 }) {
+  const list = (
+    <TabsList variant={variant} className={wide ? "grid w-full grid-cols-2" : undefined}>
+      {items.map((item) => (
+        <TabsTrigger key={item} value={item} variant={variant}>
+          {item}
+        </TabsTrigger>
+      ))}
+    </TabsList>
+  )
   return (
     <Tabs value={value} onValueChange={(v) => change(String(v))}>
-      <TabsList className={wide ? "grid w-full grid-cols-2" : ""}>
-        {items.map((i) => (
-          <TabsTrigger key={i} value={i}>
-            {i}
-          </TabsTrigger>
-        ))}
-      </TabsList>
+      {variant === "topbar" ? <TopbarContent leading={list} /> : list}
+      {children}
     </Tabs>
   )
 }

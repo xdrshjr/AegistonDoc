@@ -129,6 +129,24 @@ it("forces password change, hydrates memberships and switches the RLS request he
     new_password: "NewSecure2026",
   })
 })
+it("opens the command panel from the sidebar and with Ctrl+K", async () => {
+  app("/", (c) => (c.path === "auth/me" ? admin.user : empty), admin)
+  const sidebar = within(screen.getByRole("complementary"))
+  const command = sidebar.getByRole("button", { name: "命令面板" })
+  expect(within(command).getByText("⌘K")).toBeTruthy()
+
+  fireEvent.click(command)
+  await screen.findByRole("dialog", { name: /命令与快速跳转/ })
+  click("关闭")
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+
+  click("折叠侧栏")
+  expect(within(command).queryByText("⌘K")).toBeNull()
+  expect(sidebar.getByRole("button", { name: "命令面板" })).toBe(command)
+  fireEvent.keyDown(window, { key: "k", ctrlKey: true })
+  await screen.findByRole("dialog", { name: /命令与快速跳转/ })
+})
+
 it("guards administrator accounts from researchers", async () => {
   app("/admin/users", () => researcher.user, researcher)
   await screen.findByText("403 无访问权限")

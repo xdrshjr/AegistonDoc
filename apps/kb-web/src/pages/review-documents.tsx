@@ -263,7 +263,7 @@ export function Documents() {
   }
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2 border-b border-[var(--line-subtle)] px-4 py-2">
+      <div className="flex flex-wrap items-center gap-2 px-4 py-1.5">
         <Input
           aria-label="PGroonga 文献关键词"
           placeholder="搜索文献关键词（PGroonga）"

@@ -22,7 +22,7 @@ import {
 import { useAuthClient } from "@workspace/ui/auth"
 import { Icons } from "@workspace/ui/components/icons"
 import { Input } from "@workspace/ui/components/input"
-import { SubToolbar } from "@workspace/ui/components/sidebar"
+import { TabsContent } from "@workspace/ui/components/tabs"
 import { Switch } from "@workspace/ui/components/switch"
 import {
   ListGroupHeader,
@@ -553,16 +553,26 @@ export function CrawlPage() {
   const section = admin ? selected : uploadLabel
   return (
     <section aria-label="采集与批量上传">
-      <SubToolbar>
-        <Segments
-          items={admin ? [sourcesLabel, runsLabel, uploadLabel] : [uploadLabel]}
-          value={section}
-          change={setSelected}
-        />
-      </SubToolbar>
-      {admin && section === sourcesLabel && <Sources showRuns={() => setSelected(runsLabel)} />}
-      {admin && section === runsLabel && <Runs />}
-      {section === uploadLabel && <Upload />}
+      <Segments
+        items={admin ? [sourcesLabel, runsLabel, uploadLabel] : [uploadLabel]}
+        value={section}
+        change={setSelected}
+        variant="topbar"
+      >
+        {admin && (
+          <>
+            <TabsContent value={sourcesLabel} className="mt-0 focus-visible:ring-inset">
+              <Sources showRuns={() => setSelected(runsLabel)} />
+            </TabsContent>
+            <TabsContent value={runsLabel} className="mt-0 focus-visible:ring-inset">
+              <Runs />
+            </TabsContent>
+          </>
+        )}
+        <TabsContent value={uploadLabel} className="mt-0 focus-visible:ring-inset">
+          <Upload />
+        </TabsContent>
+      </Segments>
     </section>
   )
 }

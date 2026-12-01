@@ -1,4 +1,5 @@
-import type { ComponentProps } from "react"
+import { createContext, useContext, type ComponentProps, type ReactNode } from "react"
+import { createPortal } from "react-dom"
 import { cn } from "cn"
 
 export function SidebarLayout({ className, ...props }: ComponentProps<"div">) {
@@ -149,5 +150,35 @@ export function SubToolbar({ className, ...props }: ComponentProps<"div">) {
       )}
       {...props}
     />
+  )
+}
+
+export const TopbarSlotsContext = createContext<{
+  leading: HTMLDivElement | null
+  actions: HTMLDivElement | null
+} | null>(null)
+
+export function TopbarContent({ leading, actions }: { leading?: ReactNode; actions?: ReactNode }) {
+  const slots = useContext(TopbarSlotsContext)
+  return (
+    <>
+      {leading &&
+        slots?.leading &&
+        createPortal(
+          <div data-slot="topbar-content" className="flex h-full items-center gap-2">
+            <span aria-hidden className="h-4 w-px shrink-0 bg-[var(--line-control)]" />
+            {leading}
+          </div>,
+          slots.leading,
+        )}
+      {actions &&
+        slots?.actions &&
+        createPortal(
+          <div data-slot="topbar-content" className="flex items-center gap-2">
+            {actions}
+          </div>,
+          slots.actions,
+        )}
+    </>
   )
 }

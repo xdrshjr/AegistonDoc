@@ -15,11 +15,19 @@ import {
   zTriggerEvalRunRequest,
   zUpdateEvalDatasetRequest,
 } from "@workspace/api-client/kb/zod"
+import { Button } from "@workspace/ui/components/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@workspace/ui/components/dropdown-menu"
+import { Icons } from "@workspace/ui/components/icons"
 import { Input } from "@workspace/ui/components/input"
-import { SubToolbar } from "@workspace/ui/components/sidebar"
+import { TopbarContent } from "@workspace/ui/components/sidebar"
+import { TabsContent } from "@workspace/ui/components/tabs"
 import { Textarea } from "@workspace/ui/components/textarea"
 import {
-  Action,
   Feedback,
   Field,
   QueryStatus,
@@ -71,86 +79,100 @@ export default function EvalPage() {
   }
   return (
     <>
-      <div className="space-y-2 border-b border-[var(--line-subtle)] px-4 py-3">
-        <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
-          <Field label="评测集">
-            <Select
-              aria-label="评测集"
-              className="h-8"
-              value={dataset?.id ?? ""}
-              disabled={!dataset}
-              onChange={(event) => select(event.target.value)}
-            >
-              {!dataset && <option value="">暂无评测集</option>}
-              {datasets.data?.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          {dataset && (
-            <p className="py-1 text-[var(--fg-secondary)]">
-              {dataset.domain || "—"} · <span className={numeric}>{dataset.item_count}</span> 条样本
-            </p>
-          )}
-          <ReviewWrite>
-            <div className="flex flex-wrap gap-1.5">
-              <Action
-                variant="outline"
-                disabled={seed.busy}
-                onClick={() =>
-                  void seed.run(async () => {
-                    const { data } = await seedDefaultKbEvalDataset(options)
-                    await saveDataset(data)
-                  })
-                }
+      <TopbarContent
+        actions={
+          <>
+            <label className="flex items-center gap-1.5 font-medium text-muted-foreground">
+              评测集
+              <Select
+                aria-label="评测集"
+                className="h-8 max-w-40"
+                value={dataset?.id ?? ""}
+                disabled={!dataset}
+                onChange={(event) => select(event.target.value)}
               >
-                导入信号处理黄金集
-              </Action>
-              <Action variant="outline" onClick={() => setDialog({ kind: "create" })}>
-                新建评测集
-              </Action>
+                {!dataset && <option value="">暂无评测集</option>}
+                {datasets.data?.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+              </Select>
+            </label>
+            <ReviewWrite>
+              <DropdownMenu>
+                <DropdownMenuTrigger render={<Button size="sm" variant="ghost" />}>
+                  管理评测集 <Icons.ChevronDown />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent>
+                  <DropdownMenuItem
+                    disabled={seed.busy}
+                    onClick={() =>
+                      void seed.run(async () => {
+                        const { data } = await seedDefaultKbEvalDataset(options)
+                        await saveDataset(data)
+                      })
+                    }
+                  >
+                    导入信号处理黄金集
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setDialog({ kind: "create" })}>
+                    新建评测集
+                  </DropdownMenuItem>
+                  {dataset && (
+                    <>
+                      <DropdownMenuItem onClick={() => setDialog({ kind: "edit", dataset })}>
+                        编辑评测集
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => setDialog({ kind: "delete", dataset })}>
+                        删除评测集
+                      </DropdownMenuItem>
+                    </>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
               {dataset && (
-                <>
-                  <Action variant="outline" onClick={() => setDialog({ kind: "edit", dataset })}>
-                    编辑评测集
-                  </Action>
-                  <Action variant="outline" onClick={() => setDialog({ kind: "delete", dataset })}>
-                    删除评测集
-                  </Action>
-                  <Action variant="default" onClick={() => setDialog({ kind: "run", dataset })}>
-                    运行评测
-                  </Action>
-                </>
+                <Button size="sm" onClick={() => setDialog({ kind: "run", dataset })}>
+                  运行评测
+                </Button>
               )}
-            </div>
-          </ReviewWrite>
+            </ReviewWrite>
+          </>
+        }
+      />
+      {dataset && (
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-1.5 text-xs text-muted-foreground">
+          <p>
+            {dataset.domain || "—"} · <span className={numeric}>{dataset.item_count}</span> 条样本
+          </p>
+          {dataset.description && (
+            <p className="min-w-0 whitespace-pre-wrap wrap-anywhere">{dataset.description}</p>
+          )}
         </div>
-        {dataset?.description && (
-          <p className="whitespace-pre-wrap break-words">{dataset.description}</p>
-        )}
-        <Feedback error={seed.error} />
-      </div>
-      <SubToolbar>
-        <Segments items={tabs} value={tab} change={setTab} />
-      </SubToolbar>
+      )}
+      <Feedback error={seed.error} />
       <QueryStatus
         pending={datasets.isPending}
         error={datasets.error}
         empty={!dataset}
         onRetry={() => void datasets.refetch()}
       />
-      {dataset &&
-        (tab === tabs[0] ? (
-          <EvalDashboard
-            key={dataset.id + ":" + (triggeredRun?.id ?? "")}
-            datasetId={dataset.id}
-            initialRunId={triggeredRun?.dataset_id === dataset.id ? triggeredRun.id : undefined}
-          />
-        ) : (
-          <EvalItems key={dataset.id} datasetId={dataset.id} refreshDatasets={refreshDatasets} />
-        ))}
+      <Segments items={tabs} value={tab} change={setTab} variant="topbar">
+        <TabsContent value={tabs[0]} className="mt-0 focus-visible:ring-inset">
+          {dataset && (
+            <EvalDashboard
+              key={dataset.id + ":" + (triggeredRun?.id ?? "")}
+              datasetId={dataset.id}
+              initialRunId={triggeredRun?.dataset_id === dataset.id ? triggeredRun.id : undefined}
+            />
+          )}
+        </TabsContent>
+        <TabsContent value={tabs[1]} className="mt-0 focus-visible:ring-inset">
+          {dataset && (
+            <EvalItems key={dataset.id} datasetId={dataset.id} refreshDatasets={refreshDatasets} />
+          )}
+        </TabsContent>
+      </Segments>
       <ReviewWrite>
         {dialog?.kind === "create" && (
           <DatasetForm

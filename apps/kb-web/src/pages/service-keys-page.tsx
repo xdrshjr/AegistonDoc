@@ -13,7 +13,7 @@ import { SysRoleGuard } from "@workspace/ui/auth"
 import { Alert } from "@workspace/ui/components/alert"
 import { StatusRing } from "@workspace/ui/components/icons"
 import { Input } from "@workspace/ui/components/input"
-import { SubToolbar } from "@workspace/ui/components/sidebar"
+import { TopbarContent } from "@workspace/ui/components/sidebar"
 import { Switch } from "@workspace/ui/components/switch"
 import { MetricStrip, TableCell, TableRow } from "@workspace/ui/components/table"
 import { Textarea } from "@workspace/ui/components/textarea"
@@ -209,32 +209,33 @@ function KeysWorkbench() {
   }
   return (
     <>
-      <SubToolbar>
-        <label className="inline-flex items-center gap-2 text-[13px] leading-[20px] font-medium">
-          <Switch
-            aria-label="显示已吊销"
-            checked={includeRevoked}
-            onCheckedChange={(checked) => {
-              setIncludeRevoked(checked)
-              setPage(1)
-            }}
-          />
-          显示已吊销
-        </label>
-        <div className="flex flex-wrap items-center gap-2">
-          <Action
-            size="sm"
-            variant="surface"
-            disabled={listing.isFetching || summary.isFetching}
-            onClick={() => void refresh()}
-          >
-            刷新
-          </Action>
-          <Action size="sm" variant="default" onClick={() => setIssue(true)}>
-            签发服务密钥
-          </Action>
-        </div>
-      </SubToolbar>
+      <TopbarContent
+        actions={
+          <>
+            <label className="inline-flex items-center gap-2 text-[13px] leading-[20px] font-medium">
+              <Switch
+                aria-label="显示已吊销"
+                checked={includeRevoked}
+                onCheckedChange={(checked) => {
+                  setIncludeRevoked(checked)
+                  setPage(1)
+                }}
+              />
+              显示已吊销
+            </label>
+            <Action
+              size="sm"
+              disabled={listing.isFetching || summary.isFetching}
+              onClick={() => void refresh()}
+            >
+              刷新
+            </Action>
+            <Action size="sm" variant="default" onClick={() => setIssue(true)}>
+              签发服务密钥
+            </Action>
+          </>
+        }
+      />
       <MetricStrip>
         <Metric label="密钥总数">{all?.length ?? "—"}</Metric>
         <Metric label="有效密钥数">

@@ -197,7 +197,6 @@ it("enforces DESIGN.md geometry for toolbars, icon slots, form controls and list
   const { container } = render(
     <div>
       <WorkbenchTopbar>顶栏</WorkbenchTopbar>
-      <SubToolbar>次栏</SubToolbar>
       <IconSlot>
         <Icons.Search />
       </IconSlot>
@@ -214,9 +213,6 @@ it("enforces DESIGN.md geometry for toolbars, icon slots, form controls and list
   expect(
     container.querySelector('[data-slot="workbench-topbar"]')?.classList.contains("h-11"),
   ).toBe(true)
-  const sub = container.querySelector('[data-slot="sub-toolbar"]')
-  expect(sub?.classList.contains("min-h-[38px]")).toBe(true)
-  expect(sub?.classList.contains("flex-wrap")).toBe(true)
   expect(container.querySelector('[data-slot="icon-slot"]')?.classList.contains("size-4")).toBe(
     true,
   )
@@ -229,6 +225,13 @@ it("enforces DESIGN.md geometry for toolbars, icon slots, form controls and list
   const rows = container.querySelectorAll('[data-slot="list-row"]')
   expect(rows[0]?.classList.contains("min-h-[38px]")).toBe(true)
   expect(rows[1]?.classList.contains("min-h-[48px]")).toBe(true)
+})
+
+it("preserves the wrapping geometry of the standalone SubToolbar primitive", () => {
+  const { container } = render(<SubToolbar>次栏</SubToolbar>)
+  const sub = container.querySelector('[data-slot="sub-toolbar"]')
+  expect(sub?.classList.contains("min-h-[38px]")).toBe(true)
+  expect(sub?.classList.contains("flex-wrap")).toBe(true)
 })
 
 it("declares DESIGN.md fonts, brand foreground tokens, natural tracking and reduced motion in globals.css", () => {

@@ -19,7 +19,8 @@ import { Input } from "../components/input"
 import { Button } from "../components/button"
 import { AvatarCircle } from "../components/badge"
 import { StatusRing, LoadBars, Icons, IconSlot } from "../components/icons"
-import { SubToolbar } from "../components/sidebar"
+import { TopbarContent } from "../components/sidebar"
+import { TabsContent } from "../components/tabs"
 import { ListGroupHeader, ListRow } from "../components/table"
 import {
   Action,
@@ -336,18 +337,42 @@ export function UsersPage() {
   }
   return (
     <>
-      <SubToolbar>
-        <Segments
-          items={["成员账号", "受控邀请码"]}
-          value={tab}
-          change={(v) => {
-            setTab(v)
-            setPage(1)
-          }}
-        />
-        <div className="flex flex-wrap items-center gap-2">
+      <TopbarContent
+        actions={
+          <>
+            <Action size="sm" onClick={() => setDialog("签发邀请码")}>
+              <IconSlot>
+                <Icons.Key />
+              </IconSlot>
+              签发邀请码
+            </Action>
+            <Action size="sm" onClick={() => setDialog("CSV 批量导入")}>
+              <IconSlot>
+                <Icons.Upload />
+              </IconSlot>
+              CSV 批量导入
+            </Action>
+            <Button size="sm" onClick={() => setDialog("新建成员")}>
+              <IconSlot>
+                <Icons.Plus />
+              </IconSlot>
+              新建成员
+            </Button>
+          </>
+        }
+      />
+      <Segments
+        items={["成员账号", "受控邀请码"]}
+        value={tab}
+        change={(v) => {
+          setTab(v)
+          setPage(1)
+        }}
+        variant="topbar"
+      >
+        <TabsContent key={tab} value={tab} className="mt-0 focus-visible:ring-inset">
           {accounts && (
-            <>
+            <div className="flex flex-wrap items-center gap-2 px-4 py-1.5">
               <Input
                 aria-label="搜索成员"
                 placeholder="搜索成员…"
@@ -363,164 +388,147 @@ export function UsersPage() {
                   清除筛选
                 </Action>
               )}
+            </div>
+          )}
+          <Feedback error={action.error} />
+          <QueryStatus
+            pending={list.isPending}
+            error={list.error}
+            empty={list.data?.items.length === 0}
+            onRetry={() => void list.refetch()}
+            filtered={hasSearch}
+            onResetFilters={clearSearch}
+          />
+          {accounts ? (
+            [true, false].map((active) => {
+              const rows = users.data?.items.filter((u) => (u.status === "active") === active) ?? []
+              return (
+                <Fragment key={String(active)}>
+                  <ListGroupHeader>
+                    <StatusRing state={active ? "done" : "blocked"} />
+                    {active ? "正常启用成员" : "已封停与锁定成员"}{" "}
+                    <span className="font-mono tabular-nums">{rows.length}</span>
+                  </ListGroupHeader>
+                  {rows.map((u) => (
+                    <ListRow key={u.id} className="flex-wrap gap-3">
+                      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                        <AvatarCircle text={u.display_name.slice(0, 2)} />
+                        <span className="font-medium">{u.display_name}</span>
+                        <span className="text-[12px] leading-[18px] text-muted-foreground">
+                          @{u.username}
+                        </span>
+                        {u.must_change_password && <Chip dot="amber">首次登录待改密</Chip>}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {u.department && (
+                          <span className="text-[12px] leading-[18px] text-muted-foreground">
+                            {u.department}
+                          </span>
+                        )}
+                        <Select
+                          aria-label={u.username + " 系统角色"}
+                          className="h-8"
+                          value={u.sys_role}
+                          disabled={action.busy}
+                          onChange={(e) => patch(u.id, { sys_role: e.target.value })}
+                        >
+                          <Choices items={roles} />
+                        </Select>
+                        <Action
+                          disabled={action.busy}
+                          onClick={() =>
+                            void action.run(async () => {
+                              const { data } = await sdk.resetPassword({
+                                ...options,
+                                path: { user_id: u.id },
+                              })
+                              setReceipt({ rows: [data], batch: false })
+                              await refreshUsers()
+                            })
+                          }
+                        >
+                          重置密码
+                        </Action>
+                        <Action
+                          disabled={self === u.id || action.busy}
+                          onClick={() => patch(u.id, { status: active ? "disabled" : "active" })}
+                        >
+                          {active ? "封停" : "恢复"}
+                        </Action>
+                      </div>
+                    </ListRow>
+                  ))}
+                </Fragment>
+              )
+            })
+          ) : (
+            <>
+              <ListGroupHeader>
+                <IconSlot>
+                  <Icons.Key />
+                </IconSlot>
+                受控邀请码
+              </ListGroupHeader>
+              {invites.data?.items.map((i) => {
+                const max = i.max_uses ?? 1,
+                  status = i.revoked_at
+                    ? "已吊销"
+                    : i.expires_at &&
+                        Date.parse(i.expires_at) <= Math.max(now, invites.dataUpdatedAt)
+                      ? "已过期"
+                      : i.used_count >= max
+                        ? "已用尽"
+                        : "有效"
+                return (
+                  <ListRow key={i.id} className="flex-wrap gap-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono font-medium">{i.code}</span>
+                      <Copy label="复制邀请码" text={i.code} />
+                      <Chip mono>{i.preset_role}</Chip>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <span className="inline-flex items-center gap-1.5 font-mono text-[12px] leading-[18px] tabular-nums">
+                        <LoadBars
+                          used={i.used_count}
+                          max={max}
+                          label={`已使用 ${i.used_count} / ${max}${i.used_count >= max ? "（已满）" : ""}`}
+                        />
+                        <span>
+                          {i.used_count} / {max}
+                        </span>
+                      </span>
+                      {"target_workspace_id" in i && i.target_workspace_id && (
+                        <Chip mono>
+                          {i.target_workspace_id} · {i.target_ws_role}
+                        </Chip>
+                      )}
+                      <span className="font-mono text-[12px] leading-[18px] text-muted-foreground tabular-nums">
+                        {i.expires_at ?? "长期有效"}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 text-[12px] leading-[18px]">
+                        <StatusRing state={status === "有效" ? "done" : "blocked"} />
+                        {status}
+                      </span>
+                      <Action
+                        disabled={status !== "有效" || action.busy}
+                        onClick={() =>
+                          void action.run(async () => {
+                            await sdk.revokeInviteCode({ ...options, path: { invite_id: i.id } })
+                            await cache.invalidateQueries({ queryKey: ["invites"] })
+                          })
+                        }
+                      >
+                        吊销
+                      </Action>
+                    </div>
+                  </ListRow>
+                )
+              })}
             </>
           )}
-          <Action size="sm" variant="surface" onClick={() => setDialog("签发邀请码")}>
-            <IconSlot>
-              <Icons.Key />
-            </IconSlot>
-            签发邀请码
-          </Action>
-          <Action size="sm" variant="surface" onClick={() => setDialog("CSV 批量导入")}>
-            <IconSlot>
-              <Icons.Upload />
-            </IconSlot>
-            CSV 批量导入
-          </Action>
-          <Button size="sm" onClick={() => setDialog("新建成员")}>
-            <IconSlot>
-              <Icons.Plus />
-            </IconSlot>
-            新建成员
-          </Button>
-        </div>
-      </SubToolbar>
-      <Feedback error={action.error} />
-      <QueryStatus
-        pending={list.isPending}
-        error={list.error}
-        empty={list.data?.items.length === 0}
-        onRetry={() => void list.refetch()}
-        filtered={hasSearch}
-        onResetFilters={clearSearch}
-      />
-      {accounts ? (
-        [true, false].map((active) => {
-          const rows = users.data?.items.filter((u) => (u.status === "active") === active) ?? []
-          return (
-            <Fragment key={String(active)}>
-              <ListGroupHeader>
-                <StatusRing state={active ? "done" : "blocked"} />
-                {active ? "正常启用成员" : "已封停与锁定成员"}{" "}
-                <span className="font-mono tabular-nums">{rows.length}</span>
-              </ListGroupHeader>
-              {rows.map((u) => (
-                <ListRow key={u.id} className="flex-wrap gap-3">
-                  <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-                    <AvatarCircle text={u.display_name.slice(0, 2)} />
-                    <span className="font-medium">{u.display_name}</span>
-                    <span className="text-[12px] leading-[18px] text-muted-foreground">
-                      @{u.username}
-                    </span>
-                    {u.must_change_password && <Chip dot="amber">首次登录待改密</Chip>}
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    {u.department && (
-                      <span className="text-[12px] leading-[18px] text-muted-foreground">
-                        {u.department}
-                      </span>
-                    )}
-                    <Select
-                      aria-label={u.username + " 系统角色"}
-                      className="h-8"
-                      value={u.sys_role}
-                      disabled={action.busy}
-                      onChange={(e) => patch(u.id, { sys_role: e.target.value })}
-                    >
-                      <Choices items={roles} />
-                    </Select>
-                    <Action
-                      disabled={action.busy}
-                      onClick={() =>
-                        void action.run(async () => {
-                          const { data } = await sdk.resetPassword({
-                            ...options,
-                            path: { user_id: u.id },
-                          })
-                          setReceipt({ rows: [data], batch: false })
-                          await refreshUsers()
-                        })
-                      }
-                    >
-                      重置密码
-                    </Action>
-                    <Action
-                      disabled={self === u.id || action.busy}
-                      onClick={() => patch(u.id, { status: active ? "disabled" : "active" })}
-                    >
-                      {active ? "封停" : "恢复"}
-                    </Action>
-                  </div>
-                </ListRow>
-              ))}
-            </Fragment>
-          )
-        })
-      ) : (
-        <>
-          <ListGroupHeader>
-            <IconSlot>
-              <Icons.Key />
-            </IconSlot>
-            受控邀请码
-          </ListGroupHeader>
-          {invites.data?.items.map((i) => {
-            const max = i.max_uses ?? 1,
-              status = i.revoked_at
-                ? "已吊销"
-                : i.expires_at && Date.parse(i.expires_at) <= Math.max(now, invites.dataUpdatedAt)
-                  ? "已过期"
-                  : i.used_count >= max
-                    ? "已用尽"
-                    : "有效"
-            return (
-              <ListRow key={i.id} className="flex-wrap gap-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono font-medium">{i.code}</span>
-                  <Copy label="复制邀请码" text={i.code} />
-                  <Chip mono>{i.preset_role}</Chip>
-                </div>
-                <div className="flex flex-wrap items-center gap-3">
-                  <span className="inline-flex items-center gap-1.5 font-mono text-[12px] leading-[18px] tabular-nums">
-                    <LoadBars
-                      used={i.used_count}
-                      max={max}
-                      label={`已使用 ${i.used_count} / ${max}${i.used_count >= max ? "（已满）" : ""}`}
-                    />
-                    <span>
-                      {i.used_count} / {max}
-                    </span>
-                  </span>
-                  {"target_workspace_id" in i && i.target_workspace_id && (
-                    <Chip mono>
-                      {i.target_workspace_id} · {i.target_ws_role}
-                    </Chip>
-                  )}
-                  <span className="font-mono text-[12px] leading-[18px] text-muted-foreground tabular-nums">
-                    {i.expires_at ?? "长期有效"}
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 text-[12px] leading-[18px]">
-                    <StatusRing state={status === "有效" ? "done" : "blocked"} />
-                    {status}
-                  </span>
-                  <Action
-                    disabled={status !== "有效" || action.busy}
-                    onClick={() =>
-                      void action.run(async () => {
-                        await sdk.revokeInviteCode({ ...options, path: { invite_id: i.id } })
-                        await cache.invalidateQueries({ queryKey: ["invites"] })
-                      })
-                    }
-                  >
-                    吊销
-                  </Action>
-                </div>
-              </ListRow>
-            )
-          })}
-        </>
-      )}
-      <PageControls page={page} total={list.data?.total ?? 0} change={setPage} />
+          <PageControls page={page} total={list.data?.total ?? 0} change={setPage} />
+        </TabsContent>
+      </Segments>
       {dialog && (
         <AccountDialog
           kind={dialog}

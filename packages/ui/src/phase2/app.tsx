@@ -14,6 +14,7 @@ import {
   SidebarGroupLabel,
   SidebarNav,
   WorkbenchTopbar,
+  TopbarSlotsContext,
   AppBrandBadge,
 } from "../components/sidebar"
 import { Icons, IconSlot } from "../components/icons"
@@ -79,6 +80,9 @@ function Shell({ extraRoutes }: { extraRoutes: readonly WorkbenchExtraRoute[] })
     [mobileOpen, setMobileOpen] = useState(false),
     [commands, command] = useState(false),
     [creating, create] = useState(false),
+    [topbarLeading, setTopbarLeading] = useState<HTMLDivElement | null>(null),
+    [topbarActions, setTopbarActions] = useState<HTMLDivElement | null>(null),
+    topbarScrollRef = useRef<HTMLDivElement>(null),
     sidebarToggleRef = useRef<HTMLButtonElement>(null),
     location = useLocation(),
     navigate = useNavigate(),
@@ -99,6 +103,10 @@ function Shell({ extraRoutes }: { extraRoutes: readonly WorkbenchExtraRoute[] })
     window.addEventListener("keydown", key)
     return () => window.removeEventListener("keydown", key)
   }, [mobileOpen])
+
+  useEffect(() => {
+    if (topbarScrollRef.current) topbarScrollRef.current.scrollLeft = 0
+  }, [location.pathname])
 
   function toggleSidebar() {
     if (isNarrowViewport()) {
@@ -151,6 +159,7 @@ function Shell({ extraRoutes }: { extraRoutes: readonly WorkbenchExtraRoute[] })
   const current = routes.find((r) => r.path === location.pathname)
   const workspaceRoute = current && current.group !== "admin"
   const showLabels = !collapsed || mobileOpen
+  const narrowViewport = isNarrowViewport()
   const brand = (
     <>
       <AppBrandBadge>{domain === "collab" ? "C" : "K"}</AppBrandBadge>
@@ -227,6 +236,31 @@ function Shell({ extraRoutes }: { extraRoutes: readonly WorkbenchExtraRoute[] })
             </Button>
           )}
         </SidebarHeader>
+        <Button
+          type="button"
+          variant="ghost"
+          size={showLabels ? "sm" : "icon-sm"}
+          aria-label="命令面板"
+          aria-keyshortcuts="Meta+K Control+K"
+          className={
+            showLabels
+              ? "mb-2 w-full justify-start gap-2 border-[var(--line-control)] bg-[var(--bg-panel)]"
+              : "mb-2 self-center"
+          }
+          onClick={() => command(true)}
+        >
+          <IconSlot>
+            <Icons.Search />
+          </IconSlot>
+          {showLabels && (
+            <>
+              <span className="truncate">快速跳转与命令…</span>
+              <kbd className="ml-auto rounded-[4px] border border-[var(--line-control)] bg-[var(--bg-subtle)] px-1 font-mono text-[12px] leading-[18px]">
+                ⌘K
+              </kbd>
+            </>
+          )}
+        </Button>
         <SidebarNav>
           {groups
             .filter((g) => g.items.length)
@@ -270,31 +304,68 @@ function Shell({ extraRoutes }: { extraRoutes: readonly WorkbenchExtraRoute[] })
         </SidebarFooter>
       </Sidebar>
       <SidebarInset>
-        <WorkbenchTopbar>
-          <div className="flex min-w-0 items-center gap-2">
+        <WorkbenchTopbar className="gap-2 max-md:px-2">
+          <Button
+            ref={sidebarToggleRef}
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={
+              narrowViewport
+                ? mobileOpen
+                  ? "收起侧栏"
+                  : "打开侧栏"
+                : collapsed
+                  ? "展开侧栏"
+                  : "折叠侧栏"
+            }
+            aria-expanded={narrowViewport ? mobileOpen : !collapsed}
+            onClick={toggleSidebar}
+          >
+            <IconSlot>
+              <Icons.Sidebar />
+            </IconSlot>
+          </Button>
+          {!mobileOpen && (
             <Button
-              ref={sidebarToggleRef}
               type="button"
               variant="ghost"
               size="icon-sm"
-              aria-label={collapsed ? "展开侧栏" : "折叠侧栏"}
-              aria-expanded={mobileOpen ? true : !collapsed}
-              onClick={toggleSidebar}
+              aria-label="命令面板"
+              aria-keyshortcuts="Meta+K Control+K"
+              className="md:hidden"
+              onClick={() => command(true)}
             >
               <IconSlot>
-                <Icons.Sidebar />
+                <Icons.Search />
               </IconSlot>
             </Button>
-            <span className="shrink-0 text-muted-foreground">
-              {workspaceRoute ? "工作台" : "系统治理"}
-            </span>
-            <Icons.ChevronRight className="shrink-0 text-muted-foreground" />
-            <h1 className="truncate font-medium text-foreground">{current?.label ?? "权限检查"}</h1>
+          )}
+          <div
+            ref={topbarScrollRef}
+            className="h-full min-w-0 flex-1 overflow-x-auto [scrollbar-width:thin]"
+          >
+            <div className="group flex h-full w-max min-w-full items-center gap-3 whitespace-nowrap">
+              <div className="flex h-full items-center gap-2">
+                <span
+                  data-slot="topbar-breadcrumb"
+                  className="inline-flex items-center gap-2 text-muted-foreground group-has-[[data-slot=topbar-content]]:hidden"
+                >
+                  {workspaceRoute ? "工作台" : "系统治理"}
+                  <Icons.ChevronRight />
+                </span>
+                <h1 className="font-medium text-foreground">{current?.label ?? "权限检查"}</h1>
+                <div ref={setTopbarLeading} className="h-full empty:hidden" />
+              </div>
+              <div ref={setTopbarActions} className="ml-auto empty:hidden" />
+            </div>
           </div>
         </WorkbenchTopbar>
         <div className="min-h-0 flex-1 overflow-auto">
           <Feedback error={me.error ?? action.error} onRetry={() => void me.refetch()} />
-          <Outlet />
+          <TopbarSlotsContext.Provider value={{ leading: topbarLeading, actions: topbarActions }}>
+            <Outlet />
+          </TopbarSlotsContext.Provider>
         </div>
       </SidebarInset>
       {creating && <NewWorkspace close={() => create(false)} />}
@@ -312,6 +383,7 @@ function Shell({ extraRoutes }: { extraRoutes: readonly WorkbenchExtraRoute[] })
                 className="justify-start"
                 onClick={() => {
                   command(false)
+                  closeMobileSidebar()
                   void navigate(r.path)
                 }}
               >
