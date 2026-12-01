@@ -1,0 +1,383 @@
+import { lazy, Suspense, useEffect, useEffectEvent, useRef, useState } from "react"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
+import type { DocxEditorInstance } from "@docx-editor.dev/core/editor"
+import {
+  exportDocument,
+  getDocument,
+  type CollabAgentState,
+  type DocumentFormat,
+  type DocumentInfo,
+} from "@workspace/api-client/collab"
+import { useAuthClient } from "@workspace/ui/auth"
+import { Button } from "@workspace/ui/components/button"
+import { Icons } from "@workspace/ui/components/icons"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@workspace/ui/components/tabs"
+import { Action, Feedback, QueryStatus, Select, useAction } from "@workspace/ui/phase2/common"
+import {
+  documentListKey,
+  documentOptions,
+  downloadDocx,
+  downloadExport,
+  formatNames,
+  uploadDocx,
+  workspaceKeys,
+  type WorkspaceOptions,
+} from "../lib/collab-api"
+import { useDocumentReview } from "../lib/use-document-review"
+import { useDocumentLease } from "../lib/use-document-lease"
+import { AgentInspector } from "./agent-inspector"
+import { ReviewInspector } from "./review-inspector"
+
+const OnlineDocx = lazy(() => import("./online-docx"))
+const formats = ["docx", "markdown", "latex"] as const
+const emptyState: CollabAgentState = {}
+
+export function DocumentWorkspace({
+  document,
+  threadId,
+  options,
+  writable,
+  onDirty,
+}: {
+  document: DocumentInfo
+  threadId?: string
+  options: WorkspaceOptions
+  writable: boolean
+  onDirty: (dirty: boolean) => void
+}) {
+  const { store } = useAuthClient()
+  const user = store((state) => state.user)
+  const workspaceId = options.headers["X-Workspace-ID"]
+  const docId = document.id
+  const appliedKey = `collab-doc-ops:${user?.id}:${workspaceId}:${docId}`
+  const cache = useQueryClient()
+  const [editor, connect] = useState<DocxEditorInstance | null>(null)
+  const [dirty, setDirty] = useState(false)
+  const mutationVersion = useRef(0)
+  const version = useRef(document.version)
+  const [agent, setAgent] = useState<{ threadId: string; state: CollabAgentState }>()
+  const [running, setRunning] = useState<{ threadId: string; sidecar: boolean }>()
+  const [tab, setTab] = useState("assistant")
+  const [collapsed, setCollapsed] = useState(false)
+  const [mobileInspector, setMobileInspector] = useState(false)
+  const toggleRef = useRef<HTMLButtonElement>(null)
+  const [format, setFormat] = useState<DocumentFormat>("docx")
+  const [notice, setNotice] = useState<string>()
+  const task = useAction()
+  const contentKey = [...workspaceKeys(workspaceId), "docx", docId]
+  const content = useQuery({
+    queryKey: contentKey,
+    enabled: document.format === "docx",
+    staleTime: Infinity,
+    gcTime: 0,
+    queryFn: async ({ signal }) => ({
+      source: document.storage_key
+        ? await downloadDocx(options, docId, signal)
+        : ("blank" as const),
+      version: document.version,
+    }),
+  })
+  const state =
+    threadId && agent?.threadId === threadId && agent.state.active_doc_id === docId
+      ? agent.state
+      : emptyState
+  const sidecarBusy = running?.threadId === threadId && running?.sidecar === true
+
+  async function refreshDocument() {
+    const controller = new AbortController()
+    const { data } = await getDocument(documentOptions(options, docId))
+    const loadedVersion = Math.max(content.data?.version ?? 0, version.current)
+    if (data.version <= loadedVersion) return
+    if (dirty) throw new Error("服务端已有新版本。请保留当前改动，并重新打开文档后继续编辑。")
+    const source = data.storage_key
+      ? await downloadDocx(options, docId, controller.signal)
+      : "blank"
+    review.resetVersion(data.version)
+    version.current = data.version
+    cache.setQueryData(contentKey, { source, version: data.version })
+    cache.setQueryData<DocumentInfo[]>(documentListKey(workspaceId), (items) =>
+      items?.map((item) => (item.id === docId ? data : item)),
+    )
+  }
+
+  const lease = useDocumentLease(options, docId, writable)
+  const canEdit = Boolean(lease.token && editor && !sidecarBusy)
+  const markDirty = () => {
+    mutationVersion.current++
+    setDirty(true)
+  }
+  const review = useDocumentReview({
+    editor,
+    options,
+    docId,
+    threadId,
+    appliedKey,
+    version: document.version,
+    canEdit,
+    busy: task.busy,
+    visible: tab === "review",
+    candidates: state.pending_doc_ops,
+    markDirty,
+    notify: setNotice,
+  })
+  const reportDirty = useEffectEvent(onDirty)
+  useEffect(() => {
+    reportDirty(dirty || task.busy || review.busy || sidecarBusy)
+  }, [dirty, task.busy, review.busy, sidecarBusy])
+  useEffect(() => {
+    if (!dirty) return
+    function beforeUnload(event: BeforeUnloadEvent) {
+      event.preventDefault()
+      event.returnValue = true
+    }
+    window.addEventListener("beforeunload", beforeUnload)
+    return () => window.removeEventListener("beforeunload", beforeUnload)
+  }, [dirty])
+
+  function locate(paraId: string) {
+    if (!editor) return
+    const anchor = { paraId }
+    if (editor.scrollToAnchor(anchor)) {
+      editor.highlightAnchor(anchor)
+      setNotice(`已定位段落 ${paraId}`)
+      setMobileInspector(false)
+    } else {
+      setNotice(`无法定位段落 ${paraId}`)
+    }
+  }
+
+  async function save() {
+    const token = lease.currentToken()
+    if (!writable || !token || !editor || !canEdit) return
+    setNotice(undefined)
+    await task.run(async () => {
+      const revision = mutationVersion.current
+      const bytes = await editor.save()
+      const updated = await uploadDocx(options, docId, bytes, token)
+      version.current = updated.version
+      review.persistVersion(updated.version)
+      cache.setQueryData<DocumentInfo[]>(documentListKey(workspaceId), (items) =>
+        items?.map((item) => (item.id === docId ? updated : item)),
+      )
+      if (revision === mutationVersion.current) setDirty(false)
+      setNotice("文档已保存")
+    })
+  }
+
+  const publicLease = lease.status
+
+  return (
+    <>
+      <section aria-label="文稿编辑器" className="flex min-h-0 min-w-0 flex-col overflow-hidden">
+        <header className="flex min-h-11 flex-wrap items-center justify-between gap-2 border-b border-[var(--line-panel)] px-4 py-2">
+          <div className="min-w-0">
+            <h2 title={document.title} className="truncate text-sm font-semibold">
+              {document.title}
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              {!writable ? "只读访问" : lease.token ? "编辑锁已获取" : "只读预览"}
+              {publicLease
+                ? ` · ${publicLease.holder_username}${publicLease.holder_type === "agent" ? "（AI）" : ""} · 到期 ${new Date(publicLease.expires_at).toLocaleTimeString()}`
+                : " · 无活动租约"}
+              {dirty && " · 未保存"}
+              {lease.expired && " · 租约已失效"}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {document.storage_key && document.format === "docx" && (
+              <>
+                <Select
+                  aria-label="导出格式"
+                  className="h-8"
+                  value={format}
+                  onChange={(e) => {
+                    const selected = formats.find((value) => value === e.target.value)
+                    if (selected) setFormat(selected)
+                  }}
+                >
+                  {formats.map((value) => (
+                    <option key={value} value={value}>
+                      {formatNames[value]}
+                    </option>
+                  ))}
+                </Select>
+                <Action
+                  disabled={task.busy}
+                  onClick={() =>
+                    void task.run(async () => {
+                      const { data } = await exportDocument({
+                        ...documentOptions(options, docId),
+                        body: { target_format: format },
+                      })
+                      downloadExport(document.title, format, data)
+                    })
+                  }
+                >
+                  导出
+                </Action>
+              </>
+            )}
+            {writable && document.format === "docx" && (
+              <>
+                {lease.token ? (
+                  <Action
+                    disabled={lease.busy || task.busy || review.busy || sidecarBusy}
+                    onClick={() => void lease.release()}
+                  >
+                    释放编辑锁
+                  </Action>
+                ) : (
+                  <Action
+                    disabled={lease.busy || lease.pending || !content.isSuccess}
+                    onClick={() => void lease.acquire(refreshDocument)}
+                  >
+                    获取编辑锁
+                  </Action>
+                )}
+                <Button
+                  size="sm"
+                  disabled={!canEdit || task.busy || review.busy}
+                  onClick={() => void save()}
+                >
+                  保存文档
+                </Button>
+              </>
+            )}
+            <Action
+              className="hidden xl:inline-flex"
+              aria-expanded={!collapsed}
+              aria-controls="collab-inspector"
+              onClick={() => setCollapsed(!collapsed)}
+            >
+              {collapsed ? "展开检查器" : "折叠检查器"}
+            </Action>
+            <Action
+              ref={toggleRef}
+              className="xl:hidden"
+              aria-expanded={mobileInspector}
+              aria-controls="collab-inspector"
+              onClick={() => setMobileInspector(!mobileInspector)}
+            >
+              检查器
+            </Action>
+          </div>
+        </header>
+        <Feedback error={lease.error} onRetry={() => void lease.retry()} />
+        <Feedback error={task.error} />
+        {notice && (
+          <p
+            role="status"
+            className="border-b border-[var(--line-subtle)] px-4 py-1 text-xs text-muted-foreground"
+          >
+            {notice}
+          </p>
+        )}
+        {document.format !== "docx" ? (
+          <p className="p-4 text-sm text-muted-foreground">
+            当前文档为 {formatNames[document.format]}。在线编辑需要 DOCX 文档。
+          </p>
+        ) : (
+          <QueryStatus
+            pending={content.isPending}
+            error={content.error}
+            onRetry={() => void content.refetch()}
+          />
+        )}
+        {content.data && (
+          <Suspense fallback={<QueryStatus pending error={null} />}>
+            <OnlineDocx
+              key={content.data.version}
+              source={content.data.source}
+              author={user?.display_name}
+              readOnly={!lease.token || sidecarBusy || task.busy}
+              connect={connect}
+              onChange={markDirty}
+            />
+          </Suspense>
+        )}
+      </section>
+      <section
+        id="collab-inspector"
+        aria-label="检查器"
+        className={`collab-inspector flex min-h-0 min-w-0 flex-col border-l border-[var(--line-panel)] bg-[var(--bg-panel)] ${collapsed ? "collab-inspector-collapsed" : ""} ${mobileInspector ? "collab-inspector-open" : ""}`}
+        onKeyDown={(event) => {
+          if (event.key === "Escape" && mobileInspector) {
+            setMobileInspector(false)
+            toggleRef.current?.focus()
+          }
+        }}
+      >
+        <Tabs
+          value={tab}
+          onValueChange={(value) => setTab(String(value))}
+          className="min-h-0 flex-1"
+        >
+          <div className="flex min-h-11 items-center justify-between gap-1 border-b border-[var(--line-panel)] px-2.5">
+            <TabsList variant="topbar">
+              <TabsTrigger variant="topbar" value="assistant">
+                AI 助手
+              </TabsTrigger>
+              <TabsTrigger variant="topbar" value="review">
+                审阅修订
+              </TabsTrigger>
+            </TabsList>
+            <Action
+              className="xl:hidden"
+              aria-label="关闭检查器"
+              onClick={() => {
+                setMobileInspector(false)
+                toggleRef.current?.focus()
+              }}
+            >
+              <Icons.Close />
+            </Action>
+          </div>
+          <TabsContent
+            value="assistant"
+            keepMounted
+            className="mt-0 min-h-0 flex-1 flex-col not-[hidden]:flex"
+          >
+            {threadId ? (
+              <AgentInspector
+                key={threadId}
+                workspaceId={workspaceId}
+                threadId={threadId}
+                docId={docId}
+                writable={writable}
+                leaseToken={lease.token}
+                dirty={dirty || task.busy || review.busy}
+                onState={(next) => setAgent({ threadId, state: next })}
+                onBusy={(busy, sidecar) => setRunning(busy ? { threadId, sidecar } : undefined)}
+                onCommitted={() => void task.run(refreshDocument)}
+              />
+            ) : (
+              <p className="p-3 text-sm text-muted-foreground">
+                选择此文档的对话线程{writable && "，或新建线程"}。
+              </p>
+            )}
+          </TabsContent>
+          <TabsContent
+            value="review"
+            aria-label="审阅修订面板"
+            className="mt-0 min-h-0 flex-1 flex-col not-[hidden]:flex"
+          >
+            <ReviewInspector
+              snapshot={review.snapshot}
+              findings={state.review_findings ?? []}
+              unapplied={review.unapplied}
+              decided={review.decided}
+              canDecide={writable && canEdit}
+              busy={review.busy || task.busy}
+              error={review.error}
+              unsent={review.unsent}
+              canRetry={writable}
+              retry={review.retry}
+              locate={locate}
+              decide={review.decide}
+            />
+          </TabsContent>
+        </Tabs>
+      </section>
+    </>
+  )
+}

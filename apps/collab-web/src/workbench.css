@@ -1,0 +1,70 @@
+.collab-docx {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-subtle);
+}
+
+.collab-docx-viewport {
+  flex: 1;
+  min-height: 0;
+}
+
+.collab-code .shiki {
+  overflow-x: auto;
+  padding: 0.75rem;
+  border-radius: 6px;
+}
+
+.dark .collab-code .shiki,
+.dark .collab-code .shiki span {
+  color: var(--shiki-dark);
+  background-color: var(--shiki-dark-bg);
+}
+
+.collab-workbench {
+  grid-template-columns: minmax(160px, 216px) minmax(0, 1fr);
+}
+
+.collab-inspector {
+  display: none;
+}
+
+.collab-workbench [data-selected="true"] {
+  background: var(--sidebar-accent);
+  color: var(--sidebar-accent-foreground);
+}
+
+@media (min-width: 1280px) {
+  .collab-workbench:has(.collab-inspector:not(.collab-inspector-collapsed)) {
+    grid-template-columns: minmax(160px, 216px) minmax(0, 1fr) 332px;
+  }
+
+  .collab-inspector:not(.collab-inspector-collapsed) {
+    display: flex;
+  }
+}
+
+@media (max-width: 1279px) {
+  .collab-inspector-open {
+    position: absolute;
+    z-index: 10;
+    inset: 0 0 0 auto;
+    width: min(348px, 100%);
+    display: flex;
+    box-shadow: -12px 0 30px rgb(0 0 0 / 16%);
+  }
+}
+
+@media (max-width: 640px) {
+  .collab-workbench {
+    height: auto;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(9rem, 15rem) minmax(32rem, 1fr);
+  }
+
+  .collab-workbench > :first-child {
+    border-right: 0;
+    border-bottom: 1px solid var(--line-panel);
+  }
+}
