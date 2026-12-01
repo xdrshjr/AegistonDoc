@@ -107,6 +107,15 @@ class MemberInfo(MemberRole):
 
 Owner = Annotated[PrincipalContext, Depends(require_workspace_roles("ws_owner"))]
 Member = Annotated[PrincipalContext, Depends(require_workspace_roles())]
+Writer = Annotated[
+    PrincipalContext, Depends(require_workspace_roles("ws_owner", "ws_editor"))
+]
+
+
+def workspace_id(principal: PrincipalContext) -> UUID:
+    if principal.workspace_id is None:
+        raise AuthError(403, "FORBIDDEN", "A workspace is required")
+    return principal.workspace_id
 
 
 @router.get("", operation_id="listWorkspaces", response_model=list[WorkspaceInfo])

@@ -6,12 +6,18 @@ from pathlib import Path
 from uuid import UUID, uuid4
 
 import asyncpg
+import httpx
 import pytest
 import pytest_asyncio
 from alembic import command
 from alembic.config import Config
+from collab_server.main import create_app
+from collab_server.memory import MemoryService
 from collab_server.models import WorkspaceMember
+from collab_server.streaming import StreamEventBroker
 from collab_server.workspaces import create_space
+from shared_py.auth.dependencies import PrincipalContext
+from shared_py.auth.security import access_token
 from shared_py.config import CollabSettings, get_collab_settings
 from shared_py.db.models import User
 from shared_py.db.session import DatabaseManager, rls_session_scope
@@ -121,3 +127,61 @@ async def workspace(
         yield WorkspaceFixture(db, owner, editor, viewer, team, private)
     finally:
         await db.dispose()
+
+
+@dataclass(frozen=True)
+class InfrastructureAPI:
+    client: httpx.AsyncClient
+    broker: StreamEventBroker
+    memory: MemoryService
+    settings: CollabSettings
+    workspace: WorkspaceFixture
+
+    def headers(self, user: User, ws_id: UUID | None = None) -> dict[str, str]:
+        return {
+            "Authorization": f"Bearer {access_token(self.settings, user)}",
+            "X-Workspace-ID": str(ws_id or self.workspace.team),
+        }
+
+    def principal(
+        self, user: User, role: str, ws_id: UUID | None = None
+    ) -> PrincipalContext:
+        return PrincipalContext(
+            user.id, user.username, user.sys_role, ws_id or self.workspace.team, role
+        )
+
+
+@pytest_asyncio.fixture
+async def infrastructure_api(
+    collab_db_settings: CollabSettings,
+    workspace: WorkspaceFixture,
+    tmp_path: Path,
+) -> AsyncIterator[InfrastructureAPI]:
+    config = collab_db_settings.model_copy(
+        update={
+            "log_dir": tmp_path / "logs",
+            "local_storage_dir": tmp_path / "objects",
+            "stream_heartbeat_ms": 100,
+        }
+    )
+    app = create_app(config)
+    async with (
+        app.router.lifespan_context(app),
+        httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://test"
+        ) as client,
+    ):
+        try:
+            yield InfrastructureAPI(
+                client, app.state.stream_broker, app.state.memory, config, workspace
+            )
+        finally:
+            for workspace_id in (workspace.team, workspace.private):
+                keys = [
+                    key
+                    async for key in app.state.redis.scan_iter(
+                        match=f"collab:stream:{workspace_id}:*"
+                    )
+                ]
+                if keys:
+                    await app.state.redis.delete(*keys)

@@ -454,6 +454,24 @@ export type CreateDocument = {
 };
 
 /**
+ * CreateThread
+ */
+export type CreateThread = {
+    /**
+     * Agent Mode
+     */
+    agent_mode?: string;
+    /**
+     * Document Id
+     */
+    document_id?: string | null;
+    /**
+     * Title
+     */
+    title: string;
+};
+
+/**
  * CreateUser[CollabRole]
  */
 export type CreateUserCollabRole = {
@@ -1169,6 +1187,42 @@ export type MemberRole = {
 };
 
 /**
+ * MemoryFile
+ */
+export type MemoryFile = {
+    /**
+     * Content Markdown
+     */
+    content_markdown: string;
+    /**
+     * Path
+     */
+    path: string;
+    /**
+     * Scope
+     */
+    scope: 'workspace_outline' | 'glossary' | 'workspace_note';
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * MemoryFileWrite
+ */
+export type MemoryFileWrite = {
+    /**
+     * Content Markdown
+     */
+    content_markdown: string;
+    /**
+     * Path
+     */
+    path: string;
+};
+
+/**
  * NewDocument
  */
 export type NewDocument = {
@@ -1246,6 +1300,38 @@ export type PatchUserCollabRole = {
     display_name?: string | null;
     status?: Status | null;
     sys_role?: CollabRole | null;
+};
+
+/**
+ * Preference
+ */
+export type Preference = {
+    /**
+     * Content Markdown
+     */
+    content_markdown: string;
+    /**
+     * Key
+     */
+    key: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * PreferenceWrite
+ */
+export type PreferenceWrite = {
+    /**
+     * Content Markdown
+     */
+    content_markdown: string;
+    /**
+     * Key
+     */
+    key: string;
 };
 
 /**
@@ -1480,6 +1566,52 @@ export type TextSource = {
     text: string;
 };
 
+/**
+ * ThreadInfo
+ */
+export type ThreadInfo = {
+    /**
+     * Agent Mode
+     */
+    agent_mode: string;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Created By Id
+     */
+    created_by_id: string;
+    /**
+     * Document Id
+     */
+    document_id: string | null;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Last Stream Id
+     */
+    last_stream_id: string | null;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+    /**
+     * Workspace Id
+     */
+    workspace_id: string;
+};
+
 export type Title = string;
 
 /**
@@ -1529,6 +1661,20 @@ export type TokenResponseCollabRole = {
 export type UpdateDocument = {
     status?: DocumentStatus | null;
     title?: Title | null;
+};
+
+/**
+ * UpdateThread
+ */
+export type UpdateThread = {
+    /**
+     * Status
+     */
+    status?: 'active' | 'archived' | null;
+    /**
+     * Title
+     */
+    title?: string | null;
 };
 
 /**
@@ -2792,6 +2938,449 @@ export type GetHealthResponses = {
 };
 
 export type GetHealthResponse = GetHealthResponses[keyof GetHealthResponses];
+
+export type DeleteMemoryFileData = {
+    body?: never;
+    headers: {
+        /**
+         * X-Workspace-Id
+         */
+        'X-Workspace-ID': string;
+    };
+    path?: never;
+    query: {
+        /**
+         * Path
+         */
+        path: string;
+    };
+    url: '/api/v1/memories/files';
+};
+
+export type DeleteMemoryFileErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteMemoryFileError = DeleteMemoryFileErrors[keyof DeleteMemoryFileErrors];
+
+export type DeleteMemoryFileResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteMemoryFileResponse = DeleteMemoryFileResponses[keyof DeleteMemoryFileResponses];
+
+export type ListMemoryFilesData = {
+    body?: never;
+    headers: {
+        /**
+         * X-Workspace-Id
+         */
+        'X-Workspace-ID': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/memories/files';
+};
+
+export type ListMemoryFilesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListMemoryFilesError = ListMemoryFilesErrors[keyof ListMemoryFilesErrors];
+
+export type ListMemoryFilesResponses = {
+    /**
+     * Response Listmemoryfiles
+     *
+     * Successful Response
+     */
+    200: Array<MemoryFile>;
+};
+
+export type ListMemoryFilesResponse = ListMemoryFilesResponses[keyof ListMemoryFilesResponses];
+
+export type WriteMemoryFileData = {
+    body: MemoryFileWrite;
+    headers: {
+        /**
+         * X-Workspace-Id
+         */
+        'X-Workspace-ID': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/memories/files';
+};
+
+export type WriteMemoryFileErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type WriteMemoryFileError = WriteMemoryFileErrors[keyof WriteMemoryFileErrors];
+
+export type WriteMemoryFileResponses = {
+    /**
+     * Successful Response
+     */
+    200: MemoryFile;
+};
+
+export type WriteMemoryFileResponse = WriteMemoryFileResponses[keyof WriteMemoryFileResponses];
+
+export type ReadMemoryFileData = {
+    body?: never;
+    headers: {
+        /**
+         * X-Workspace-Id
+         */
+        'X-Workspace-ID': string;
+    };
+    path?: never;
+    query: {
+        /**
+         * Path
+         */
+        path: string;
+    };
+    url: '/api/v1/memories/files/content';
+};
+
+export type ReadMemoryFileErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ReadMemoryFileError = ReadMemoryFileErrors[keyof ReadMemoryFileErrors];
+
+export type ReadMemoryFileResponses = {
+    /**
+     * Successful Response
+     */
+    200: MemoryFile;
+};
+
+export type ReadMemoryFileResponse = ReadMemoryFileResponses[keyof ReadMemoryFileResponses];
+
+export type SearchPreferencesData = {
+    body?: never;
+    headers: {
+        /**
+         * X-Workspace-Id
+         */
+        'X-Workspace-ID': string;
+    };
+    path?: never;
+    query?: {
+        /**
+         * Q
+         */
+        q?: string | null;
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/api/v1/memories/preferences';
+};
+
+export type SearchPreferencesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SearchPreferencesError = SearchPreferencesErrors[keyof SearchPreferencesErrors];
+
+export type SearchPreferencesResponses = {
+    /**
+     * Response Searchpreferences
+     *
+     * Successful Response
+     */
+    200: Array<Preference>;
+};
+
+export type SearchPreferencesResponse = SearchPreferencesResponses[keyof SearchPreferencesResponses];
+
+export type WritePreferenceData = {
+    body: PreferenceWrite;
+    headers: {
+        /**
+         * X-Workspace-Id
+         */
+        'X-Workspace-ID': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/memories/preferences';
+};
+
+export type WritePreferenceErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type WritePreferenceError = WritePreferenceErrors[keyof WritePreferenceErrors];
+
+export type WritePreferenceResponses = {
+    /**
+     * Successful Response
+     */
+    200: Preference;
+};
+
+export type WritePreferenceResponse = WritePreferenceResponses[keyof WritePreferenceResponses];
+
+export type ListThreadsData = {
+    body?: never;
+    headers: {
+        /**
+         * X-Workspace-Id
+         */
+        'X-Workspace-ID': string;
+    };
+    path?: never;
+    query?: {
+        /**
+         * Document Id
+         */
+        document_id?: string | null;
+        /**
+         * Agent Mode
+         */
+        agent_mode?: string | null;
+        /**
+         * Status
+         */
+        status?: 'active' | 'archived' | null;
+    };
+    url: '/api/v1/threads';
+};
+
+export type ListThreadsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListThreadsError = ListThreadsErrors[keyof ListThreadsErrors];
+
+export type ListThreadsResponses = {
+    /**
+     * Response Listthreads
+     *
+     * Successful Response
+     */
+    200: Array<ThreadInfo>;
+};
+
+export type ListThreadsResponse = ListThreadsResponses[keyof ListThreadsResponses];
+
+export type CreateThreadData = {
+    body: CreateThread;
+    headers: {
+        /**
+         * X-Workspace-Id
+         */
+        'X-Workspace-ID': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/threads';
+};
+
+export type CreateThreadErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateThreadError = CreateThreadErrors[keyof CreateThreadErrors];
+
+export type CreateThreadResponses = {
+    /**
+     * Successful Response
+     */
+    201: ThreadInfo;
+};
+
+export type CreateThreadResponse = CreateThreadResponses[keyof CreateThreadResponses];
+
+export type DeleteThreadData = {
+    body?: never;
+    headers: {
+        /**
+         * X-Workspace-Id
+         */
+        'X-Workspace-ID': string;
+    };
+    path: {
+        /**
+         * Thread Id
+         */
+        thread_id: string;
+    };
+    query?: never;
+    url: '/api/v1/threads/{thread_id}';
+};
+
+export type DeleteThreadErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteThreadError = DeleteThreadErrors[keyof DeleteThreadErrors];
+
+export type DeleteThreadResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteThreadResponse = DeleteThreadResponses[keyof DeleteThreadResponses];
+
+export type GetThreadData = {
+    body?: never;
+    headers: {
+        /**
+         * X-Workspace-Id
+         */
+        'X-Workspace-ID': string;
+    };
+    path: {
+        /**
+         * Thread Id
+         */
+        thread_id: string;
+    };
+    query?: never;
+    url: '/api/v1/threads/{thread_id}';
+};
+
+export type GetThreadErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetThreadError = GetThreadErrors[keyof GetThreadErrors];
+
+export type GetThreadResponses = {
+    /**
+     * Successful Response
+     */
+    200: ThreadInfo;
+};
+
+export type GetThreadResponse = GetThreadResponses[keyof GetThreadResponses];
+
+export type UpdateThreadData = {
+    body: UpdateThread;
+    headers: {
+        /**
+         * X-Workspace-Id
+         */
+        'X-Workspace-ID': string;
+    };
+    path: {
+        /**
+         * Thread Id
+         */
+        thread_id: string;
+    };
+    query?: never;
+    url: '/api/v1/threads/{thread_id}';
+};
+
+export type UpdateThreadErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateThreadError = UpdateThreadErrors[keyof UpdateThreadErrors];
+
+export type UpdateThreadResponses = {
+    /**
+     * Successful Response
+     */
+    200: ThreadInfo;
+};
+
+export type UpdateThreadResponse = UpdateThreadResponses[keyof UpdateThreadResponses];
+
+export type StreamThreadEventsData = {
+    body?: never;
+    headers: {
+        /**
+         * Last-Event-Id
+         */
+        'Last-Event-ID'?: string | null;
+        /**
+         * X-Workspace-Id
+         */
+        'X-Workspace-ID': string;
+    };
+    path: {
+        /**
+         * Thread Id
+         */
+        thread_id: string;
+    };
+    query?: {
+        /**
+         * Last Event Id
+         */
+        last_event_id?: string | null;
+    };
+    url: '/api/v1/threads/{thread_id}/stream';
+};
+
+export type StreamThreadEventsErrors = {
+    /**
+     * The resume cursor has expired
+     */
+    410: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type StreamThreadEventsError = StreamThreadEventsErrors[keyof StreamThreadEventsErrors];
+
+export type StreamThreadEventsResponses = {
+    /**
+     * Redis-backed Server-Sent Events
+     */
+    200: string;
+};
+
+export type StreamThreadEventsResponse = StreamThreadEventsResponses[keyof StreamThreadEventsResponses];
 
 export type ListWorkspacesData = {
     body?: never;

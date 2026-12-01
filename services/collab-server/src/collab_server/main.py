@@ -29,8 +29,10 @@ from shared_py.observability.middleware import traced_server_error
 from shared_py.storage import StorageError
 from shared_py.storage_routes import local_storage_router
 
-from . import documents, workspaces
+from . import documents, memory, threads, workspaces
+from .sandbox import SandboxExecutor
 from .sidecar_client import SidecarClient
+from .streaming import StreamEventBroker
 
 
 def create_app(settings: CollabSettings | None = None) -> FastAPI:
@@ -58,7 +60,24 @@ def create_app(settings: CollabSettings | None = None) -> FastAPI:
                     app.state.model_hub = ModelHub(
                         config, db.session_factory, cache, upstream
                     )
-                    yield
+                    app.state.stream_broker = StreamEventBroker(
+                        cache,
+                        db.session_factory,
+                        max_len=config.stream_max_len,
+                        ttl_seconds=config.stream_ttl_seconds,
+                        heartbeat_ms=config.stream_heartbeat_ms,
+                    )
+                    app.state.memory = memory.MemoryService(
+                        config.database_url, db.session_factory
+                    )
+                    app.state.sandbox = SandboxExecutor(
+                        backend=config.sandbox_backend,
+                        production=config.app_env == "prod",
+                        timeout=config.sandbox_timeout_seconds,
+                        max_output_bytes=config.sandbox_max_output_bytes,
+                    )
+                    async with app.state.memory.lifespan():
+                        yield
 
     app = FastAPI(title=service, version=service_version, lifespan=lifespan)
     app.add_exception_handler(500, traced_server_error)
@@ -72,6 +91,8 @@ def create_app(settings: CollabSettings | None = None) -> FastAPI:
     app.include_router(admin_router(CollabRole, app.state.admin_role, True))
     app.include_router(workspaces.router)
     app.include_router(documents.router)
+    app.include_router(threads.router)
+    app.include_router(memory.router)
     app.include_router(local_storage_router())
     app.add_middleware(ObservabilityMiddleware, settings=config)
 

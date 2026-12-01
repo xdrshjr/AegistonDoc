@@ -142,6 +142,15 @@ export const zCompleteDocumentUpload = z.object({
 });
 
 /**
+ * CreateThread
+ */
+export const zCreateThread = z.object({
+    agent_mode: z.string().min(1).max(32).optional().default('chat'),
+    document_id: z.uuid().nullish(),
+    title: z.string().min(1).max(255)
+});
+
+/**
  * CreateUser[CollabRole]
  */
 export const zCreateUserCollabRole = z.object({
@@ -480,6 +489,28 @@ export const zLoginRequest = z.object({
 });
 
 /**
+ * MemoryFile
+ */
+export const zMemoryFile = z.object({
+    content_markdown: z.string().max(1000000).regex(/^[^\x00]*$/),
+    path: z.string().min(1).max(255),
+    scope: z.enum([
+        'workspace_outline',
+        'glossary',
+        'workspace_note'
+    ]),
+    updated_at: z.iso.datetime()
+});
+
+/**
+ * MemoryFileWrite
+ */
+export const zMemoryFileWrite = z.object({
+    content_markdown: z.string().max(1000000).regex(/^[^\x00]*$/),
+    path: z.string().min(1).max(255)
+});
+
+/**
  * Page[AuditInfo]
  */
 export const zPageAuditInfo = z.object({
@@ -493,6 +524,23 @@ export const zPageAuditInfo = z.object({
 export const zPageErrorInfo = z.object({
     items: z.array(zErrorInfo),
     total: z.int()
+});
+
+/**
+ * Preference
+ */
+export const zPreference = z.object({
+    content_markdown: z.string().max(1000000).regex(/^[^\x00]*$/),
+    key: z.string().min(1).max(255).regex(/^[^\x00]+$/),
+    updated_at: z.iso.datetime()
+});
+
+/**
+ * PreferenceWrite
+ */
+export const zPreferenceWrite = z.object({
+    content_markdown: z.string().max(1000000).regex(/^[^\x00]*$/),
+    key: z.string().min(1).max(255).regex(/^[^\x00]+$/)
 });
 
 /**
@@ -649,6 +697,22 @@ export const zTextSource = z.object({
     text: z.string().max(16777216)
 });
 
+/**
+ * ThreadInfo
+ */
+export const zThreadInfo = z.object({
+    agent_mode: z.string(),
+    created_at: z.iso.datetime(),
+    created_by_id: z.uuid(),
+    document_id: z.uuid().nullable(),
+    id: z.uuid(),
+    last_stream_id: z.string().nullable(),
+    status: z.string(),
+    title: z.string(),
+    updated_at: z.iso.datetime(),
+    workspace_id: z.uuid()
+});
+
 export const zTitle = z.string().min(1).max(255).regex(/^[^\x00-\x1f\x7f]+$/);
 
 /**
@@ -711,6 +775,14 @@ export const zCollabAgentState = z.object({
 export const zUpdateDocument = z.object({
     status: zDocumentStatus.nullish(),
     title: zTitle.nullish()
+});
+
+/**
+ * UpdateThread
+ */
+export const zUpdateThread = z.object({
+    status: z.enum(['active', 'archived']).nullish(),
+    title: z.string().min(1).max(255).nullish()
 });
 
 /**
@@ -1242,6 +1314,168 @@ export const zPresignDocumentUploadResponse = zDocumentUploadUrl;
  * Successful Response
  */
 export const zGetHealthResponse = zHealthResponse;
+
+export const zDeleteMemoryFileHeaders = z.object({
+    'X-Workspace-ID': z.uuid()
+});
+
+export const zDeleteMemoryFileQuery = z.object({
+    path: z.string().min(1).max(255)
+});
+
+/**
+ * Successful Response
+ */
+export const zDeleteMemoryFileResponse = z.void();
+
+export const zListMemoryFilesHeaders = z.object({
+    'X-Workspace-ID': z.uuid()
+});
+
+/**
+ * Response Listmemoryfiles
+ *
+ * Successful Response
+ */
+export const zListMemoryFilesResponse = z.array(zMemoryFile);
+
+export const zWriteMemoryFileBody = zMemoryFileWrite;
+
+export const zWriteMemoryFileHeaders = z.object({
+    'X-Workspace-ID': z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zWriteMemoryFileResponse = zMemoryFile;
+
+export const zReadMemoryFileHeaders = z.object({
+    'X-Workspace-ID': z.uuid()
+});
+
+export const zReadMemoryFileQuery = z.object({
+    path: z.string().min(1).max(255)
+});
+
+/**
+ * Successful Response
+ */
+export const zReadMemoryFileResponse = zMemoryFile;
+
+export const zSearchPreferencesHeaders = z.object({
+    'X-Workspace-ID': z.uuid()
+});
+
+export const zSearchPreferencesQuery = z.object({
+    q: z.string().max(255).regex(/^[^\x00]*$/).nullish(),
+    limit: z.int().gte(1).lte(100).optional().default(50)
+});
+
+/**
+ * Response Searchpreferences
+ *
+ * Successful Response
+ */
+export const zSearchPreferencesResponse = z.array(zPreference);
+
+export const zWritePreferenceBody = zPreferenceWrite;
+
+export const zWritePreferenceHeaders = z.object({
+    'X-Workspace-ID': z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zWritePreferenceResponse = zPreference;
+
+export const zListThreadsHeaders = z.object({
+    'X-Workspace-ID': z.uuid()
+});
+
+export const zListThreadsQuery = z.object({
+    document_id: z.uuid().nullish(),
+    agent_mode: z.string().min(1).max(32).nullish(),
+    status: z.enum(['active', 'archived']).nullish()
+});
+
+/**
+ * Response Listthreads
+ *
+ * Successful Response
+ */
+export const zListThreadsResponse = z.array(zThreadInfo);
+
+export const zCreateThreadBody = zCreateThread;
+
+export const zCreateThreadHeaders = z.object({
+    'X-Workspace-ID': z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zCreateThreadResponse = zThreadInfo;
+
+export const zDeleteThreadHeaders = z.object({
+    'X-Workspace-ID': z.uuid()
+});
+
+export const zDeleteThreadPath = z.object({
+    thread_id: z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zDeleteThreadResponse = z.void();
+
+export const zGetThreadHeaders = z.object({
+    'X-Workspace-ID': z.uuid()
+});
+
+export const zGetThreadPath = z.object({
+    thread_id: z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zGetThreadResponse = zThreadInfo;
+
+export const zUpdateThreadBody = zUpdateThread;
+
+export const zUpdateThreadHeaders = z.object({
+    'X-Workspace-ID': z.uuid()
+});
+
+export const zUpdateThreadPath = z.object({
+    thread_id: z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zUpdateThreadResponse = zThreadInfo;
+
+export const zStreamThreadEventsHeaders = z.object({
+    'Last-Event-ID': z.string().max(41).nullish(),
+    'X-Workspace-ID': z.uuid()
+});
+
+export const zStreamThreadEventsPath = z.object({
+    thread_id: z.uuid()
+});
+
+export const zStreamThreadEventsQuery = z.object({
+    last_event_id: z.string().max(41).nullish()
+});
+
+/**
+ * Redis-backed Server-Sent Events
+ */
+export const zStreamThreadEventsResponse = z.string();
 
 /**
  * Response Listworkspaces

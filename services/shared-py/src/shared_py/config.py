@@ -85,6 +85,12 @@ class CollabSettings(ServiceSettings):
     service_name = "collab-server"
     document_lease_ttl_seconds: int = Field(default=120, ge=15, le=600)
     document_conversion_timeout_seconds: int = Field(default=30, ge=1, le=120)
+    stream_ttl_seconds: int = Field(default=3600, ge=1)
+    stream_max_len: int = Field(default=4096, ge=1)
+    stream_heartbeat_ms: int = Field(default=15000, ge=100, le=60000)
+    sandbox_backend: Literal["auto", "bwrap", "local"] = "auto"
+    sandbox_timeout_seconds: float = Field(default=30, gt=0, le=300)
+    sandbox_max_output_bytes: int = Field(default=262144, ge=1, le=16777216)
 
     @property
     def database_url(self) -> str:

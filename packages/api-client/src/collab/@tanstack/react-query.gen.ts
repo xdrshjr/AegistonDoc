@@ -4,8 +4,8 @@ import { type DefaultError, type InfiniteData, infiniteQueryOptions, queryOption
 import type { AxiosError } from 'axios';
 
 import { client } from '../client.gen';
-import { acquireDocumentLease, addMember, changePassword, completeDocumentUpload, convertDocumentContent, createDocument, createInviteCode, createUser, createWorkspace, deleteDocument, deleteModelSlot, exportDocument, getAuthMe, getDocument, getDocumentLease, getHealth, importUsersCsv, inspectDocument, listAuditLogs, listDocuments, listErrorLogs, listInviteCodes, listMembers, listModelSlots, listUsers, listWorkspaces, login, logout, type Options, presignDocumentDownload, presignDocumentUpload, putModelSlot, refresh, registerByInvite, releaseDocumentLease, removeMember, resetPassword, revokeInviteCode, testModelSlot, updateDocument, updateMember, updateUser } from '../sdk.gen';
-import type { AcquireDocumentLeaseData, AcquireDocumentLeaseError, AcquireDocumentLeaseResponse, AddMemberData, AddMemberError, AddMemberResponse, ChangePasswordData, ChangePasswordError, ChangePasswordResponse, CompleteDocumentUploadData, CompleteDocumentUploadError, CompleteDocumentUploadResponse, ConvertDocumentContentData, ConvertDocumentContentError, ConvertDocumentContentResponse, CreateDocumentData, CreateDocumentError, CreateDocumentResponse, CreateInviteCodeData, CreateInviteCodeError, CreateInviteCodeResponse, CreateUserData, CreateUserError, CreateUserResponse, CreateWorkspaceData, CreateWorkspaceError, CreateWorkspaceResponse, DeleteDocumentData, DeleteDocumentError, DeleteDocumentResponse, DeleteModelSlotData, DeleteModelSlotError, DeleteModelSlotResponse, ExportDocumentData, ExportDocumentError, ExportDocumentResponse, GetAuthMeData, GetAuthMeResponse, GetDocumentData, GetDocumentError, GetDocumentLeaseData, GetDocumentLeaseError, GetDocumentLeaseResponse, GetDocumentResponse, GetHealthData, GetHealthResponse, ImportUsersCsvData, ImportUsersCsvError, ImportUsersCsvResponse, InspectDocumentData, InspectDocumentError, InspectDocumentResponse, ListAuditLogsData, ListAuditLogsError, ListAuditLogsResponse, ListDocumentsData, ListDocumentsError, ListDocumentsResponse, ListErrorLogsData, ListErrorLogsError, ListErrorLogsResponse, ListInviteCodesData, ListInviteCodesError, ListInviteCodesResponse, ListMembersData, ListMembersError, ListMembersResponse, ListModelSlotsData, ListModelSlotsResponse, ListUsersData, ListUsersError, ListUsersResponse, ListWorkspacesData, ListWorkspacesResponse, LoginData, LoginError, LoginResponse, LogoutData, LogoutError, LogoutResponse, PresignDocumentDownloadData, PresignDocumentDownloadError, PresignDocumentDownloadResponse, PresignDocumentUploadData, PresignDocumentUploadError, PresignDocumentUploadResponse, PutModelSlotData, PutModelSlotError, PutModelSlotResponse, RefreshData, RefreshError, RefreshResponse, RegisterByInviteData, RegisterByInviteError, RegisterByInviteResponse, ReleaseDocumentLeaseData, ReleaseDocumentLeaseError, ReleaseDocumentLeaseResponse, RemoveMemberData, RemoveMemberError, RemoveMemberResponse, ResetPasswordData, ResetPasswordError, ResetPasswordResponse, RevokeInviteCodeData, RevokeInviteCodeError, RevokeInviteCodeResponse, TestModelSlotData, TestModelSlotError, TestModelSlotResponse, UpdateDocumentData, UpdateDocumentError, UpdateDocumentResponse, UpdateMemberData, UpdateMemberError, UpdateMemberResponse, UpdateUserData, UpdateUserError, UpdateUserResponse } from '../types.gen';
+import { acquireDocumentLease, addMember, changePassword, completeDocumentUpload, convertDocumentContent, createDocument, createInviteCode, createThread, createUser, createWorkspace, deleteDocument, deleteMemoryFile, deleteModelSlot, deleteThread, exportDocument, getAuthMe, getDocument, getDocumentLease, getHealth, getThread, importUsersCsv, inspectDocument, listAuditLogs, listDocuments, listErrorLogs, listInviteCodes, listMembers, listMemoryFiles, listModelSlots, listThreads, listUsers, listWorkspaces, login, logout, type Options, presignDocumentDownload, presignDocumentUpload, putModelSlot, readMemoryFile, refresh, registerByInvite, releaseDocumentLease, removeMember, resetPassword, revokeInviteCode, searchPreferences, testModelSlot, updateDocument, updateMember, updateThread, updateUser, writeMemoryFile, writePreference } from '../sdk.gen';
+import type { AcquireDocumentLeaseData, AcquireDocumentLeaseError, AcquireDocumentLeaseResponse, AddMemberData, AddMemberError, AddMemberResponse, ChangePasswordData, ChangePasswordError, ChangePasswordResponse, CompleteDocumentUploadData, CompleteDocumentUploadError, CompleteDocumentUploadResponse, ConvertDocumentContentData, ConvertDocumentContentError, ConvertDocumentContentResponse, CreateDocumentData, CreateDocumentError, CreateDocumentResponse, CreateInviteCodeData, CreateInviteCodeError, CreateInviteCodeResponse, CreateThreadData, CreateThreadError, CreateThreadResponse, CreateUserData, CreateUserError, CreateUserResponse, CreateWorkspaceData, CreateWorkspaceError, CreateWorkspaceResponse, DeleteDocumentData, DeleteDocumentError, DeleteDocumentResponse, DeleteMemoryFileData, DeleteMemoryFileError, DeleteMemoryFileResponse, DeleteModelSlotData, DeleteModelSlotError, DeleteModelSlotResponse, DeleteThreadData, DeleteThreadError, DeleteThreadResponse, ExportDocumentData, ExportDocumentError, ExportDocumentResponse, GetAuthMeData, GetAuthMeResponse, GetDocumentData, GetDocumentError, GetDocumentLeaseData, GetDocumentLeaseError, GetDocumentLeaseResponse, GetDocumentResponse, GetHealthData, GetHealthResponse, GetThreadData, GetThreadError, GetThreadResponse, ImportUsersCsvData, ImportUsersCsvError, ImportUsersCsvResponse, InspectDocumentData, InspectDocumentError, InspectDocumentResponse, ListAuditLogsData, ListAuditLogsError, ListAuditLogsResponse, ListDocumentsData, ListDocumentsError, ListDocumentsResponse, ListErrorLogsData, ListErrorLogsError, ListErrorLogsResponse, ListInviteCodesData, ListInviteCodesError, ListInviteCodesResponse, ListMembersData, ListMembersError, ListMembersResponse, ListMemoryFilesData, ListMemoryFilesError, ListMemoryFilesResponse, ListModelSlotsData, ListModelSlotsResponse, ListThreadsData, ListThreadsError, ListThreadsResponse, ListUsersData, ListUsersError, ListUsersResponse, ListWorkspacesData, ListWorkspacesResponse, LoginData, LoginError, LoginResponse, LogoutData, LogoutError, LogoutResponse, PresignDocumentDownloadData, PresignDocumentDownloadError, PresignDocumentDownloadResponse, PresignDocumentUploadData, PresignDocumentUploadError, PresignDocumentUploadResponse, PutModelSlotData, PutModelSlotError, PutModelSlotResponse, ReadMemoryFileData, ReadMemoryFileError, ReadMemoryFileResponse, RefreshData, RefreshError, RefreshResponse, RegisterByInviteData, RegisterByInviteError, RegisterByInviteResponse, ReleaseDocumentLeaseData, ReleaseDocumentLeaseError, ReleaseDocumentLeaseResponse, RemoveMemberData, RemoveMemberError, RemoveMemberResponse, ResetPasswordData, ResetPasswordError, ResetPasswordResponse, RevokeInviteCodeData, RevokeInviteCodeError, RevokeInviteCodeResponse, SearchPreferencesData, SearchPreferencesError, SearchPreferencesResponse, TestModelSlotData, TestModelSlotError, TestModelSlotResponse, UpdateDocumentData, UpdateDocumentError, UpdateDocumentResponse, UpdateMemberData, UpdateMemberError, UpdateMemberResponse, UpdateThreadData, UpdateThreadError, UpdateThreadResponse, UpdateUserData, UpdateUserError, UpdateUserResponse, WriteMemoryFileData, WriteMemoryFileError, WriteMemoryFileResponse, WritePreferenceData, WritePreferenceError, WritePreferenceResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseURL' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -795,6 +795,198 @@ export const getHealthOptions = (options?: Options<GetHealthData>) => queryOptio
     },
     queryKey: getHealthQueryKey(options)
 });
+
+/**
+ * Delete Memory File
+ */
+export const deleteMemoryFileMutation = (options?: Partial<Options<DeleteMemoryFileData>>): UseMutationOptions<DeleteMemoryFileResponse, AxiosError<DeleteMemoryFileError>, Options<DeleteMemoryFileData>> => {
+    const mutationOptions: UseMutationOptions<DeleteMemoryFileResponse, AxiosError<DeleteMemoryFileError>, Options<DeleteMemoryFileData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await deleteMemoryFile({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const listMemoryFilesQueryKey = (options: Options<ListMemoryFilesData>) => createQueryKey('listMemoryFiles', options);
+
+/**
+ * List Memory Files
+ */
+export const listMemoryFilesOptions = (options: Options<ListMemoryFilesData>) => queryOptions<ListMemoryFilesResponse, AxiosError<ListMemoryFilesError>, ListMemoryFilesResponse, ReturnType<typeof listMemoryFilesQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listMemoryFiles({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listMemoryFilesQueryKey(options)
+});
+
+/**
+ * Write Memory File
+ */
+export const writeMemoryFileMutation = (options?: Partial<Options<WriteMemoryFileData>>): UseMutationOptions<WriteMemoryFileResponse, AxiosError<WriteMemoryFileError>, Options<WriteMemoryFileData>> => {
+    const mutationOptions: UseMutationOptions<WriteMemoryFileResponse, AxiosError<WriteMemoryFileError>, Options<WriteMemoryFileData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await writeMemoryFile({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const readMemoryFileQueryKey = (options: Options<ReadMemoryFileData>) => createQueryKey('readMemoryFile', options);
+
+/**
+ * Read Memory File
+ */
+export const readMemoryFileOptions = (options: Options<ReadMemoryFileData>) => queryOptions<ReadMemoryFileResponse, AxiosError<ReadMemoryFileError>, ReadMemoryFileResponse, ReturnType<typeof readMemoryFileQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await readMemoryFile({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: readMemoryFileQueryKey(options)
+});
+
+export const searchPreferencesQueryKey = (options: Options<SearchPreferencesData>) => createQueryKey('searchPreferences', options);
+
+/**
+ * Search Preferences
+ */
+export const searchPreferencesOptions = (options: Options<SearchPreferencesData>) => queryOptions<SearchPreferencesResponse, AxiosError<SearchPreferencesError>, SearchPreferencesResponse, ReturnType<typeof searchPreferencesQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await searchPreferences({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: searchPreferencesQueryKey(options)
+});
+
+/**
+ * Write Preference
+ */
+export const writePreferenceMutation = (options?: Partial<Options<WritePreferenceData>>): UseMutationOptions<WritePreferenceResponse, AxiosError<WritePreferenceError>, Options<WritePreferenceData>> => {
+    const mutationOptions: UseMutationOptions<WritePreferenceResponse, AxiosError<WritePreferenceError>, Options<WritePreferenceData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await writePreference({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const listThreadsQueryKey = (options: Options<ListThreadsData>) => createQueryKey('listThreads', options);
+
+/**
+ * List Threads
+ */
+export const listThreadsOptions = (options: Options<ListThreadsData>) => queryOptions<ListThreadsResponse, AxiosError<ListThreadsError>, ListThreadsResponse, ReturnType<typeof listThreadsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listThreads({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listThreadsQueryKey(options)
+});
+
+/**
+ * Create Thread
+ */
+export const createThreadMutation = (options?: Partial<Options<CreateThreadData>>): UseMutationOptions<CreateThreadResponse, AxiosError<CreateThreadError>, Options<CreateThreadData>> => {
+    const mutationOptions: UseMutationOptions<CreateThreadResponse, AxiosError<CreateThreadError>, Options<CreateThreadData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await createThread({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Delete Thread
+ */
+export const deleteThreadMutation = (options?: Partial<Options<DeleteThreadData>>): UseMutationOptions<DeleteThreadResponse, AxiosError<DeleteThreadError>, Options<DeleteThreadData>> => {
+    const mutationOptions: UseMutationOptions<DeleteThreadResponse, AxiosError<DeleteThreadError>, Options<DeleteThreadData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await deleteThread({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const getThreadQueryKey = (options: Options<GetThreadData>) => createQueryKey('getThread', options);
+
+/**
+ * Get Thread
+ */
+export const getThreadOptions = (options: Options<GetThreadData>) => queryOptions<GetThreadResponse, AxiosError<GetThreadError>, GetThreadResponse, ReturnType<typeof getThreadQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getThread({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getThreadQueryKey(options)
+});
+
+/**
+ * Update Thread
+ */
+export const updateThreadMutation = (options?: Partial<Options<UpdateThreadData>>): UseMutationOptions<UpdateThreadResponse, AxiosError<UpdateThreadError>, Options<UpdateThreadData>> => {
+    const mutationOptions: UseMutationOptions<UpdateThreadResponse, AxiosError<UpdateThreadError>, Options<UpdateThreadData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await updateThread({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
 
 export const listWorkspacesQueryKey = (options?: Options<ListWorkspacesData>) => createQueryKey('listWorkspaces', options);
 
