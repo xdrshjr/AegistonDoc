@@ -297,14 +297,21 @@ it("blocks viewers from the crawl route without starting admin requests", async 
   const { calls } = asRole("kb_viewer", "/crawl")
   await screen.findByText("403 无访问权限")
   expect(screen.queryByRole("link", { name: "采集与上传" })).toBeNull()
+  expect(screen.queryByRole("tab", { name: "采集任务" })).toBeNull()
+  absentButtons("上传文件")
   expect(calls.some(crawlAdminRequest)).toBe(false)
+  expect(request(calls, "post", "kb/documents/upload")).toBeUndefined()
 })
 
-it("shows editors only the upload workflow and makes zero admin requests", async () => {
+it("shows editors only the tasks tab and the upload guidance without admin requests", async () => {
   const { calls } = asRole("kb_editor", "/crawl")
-  await screen.findByRole("tab", { name: "文件上传" })
-  expect(screen.queryByRole("tab", { name: "采集源" })).toBeNull()
-  expect(screen.queryByRole("tab", { name: "采集任务" })).toBeNull()
+  const tasks = await screen.findByRole("tab", { name: "采集任务", selected: true })
+  expect(screen.getAllByRole("tab")).toEqual([tasks])
+  const upload = screen.getByRole("button", { name: "上传文件" })
+  expect(upload.closest('[data-slot="workbench-topbar"]')).toBeTruthy()
+  const panel = screen.getByRole("tabpanel", { name: "采集任务" })
+  expect(within(panel).getByText(/点击右上角「上传文件」导入 PDF/)).toBeTruthy()
+  expect(within(panel).queryByRole("region", { name: "本次上传结果" })).toBeNull()
   expect(calls.some(crawlAdminRequest)).toBe(false)
 })
 
@@ -330,7 +337,15 @@ it("lets administrators change the schedule, validate and create sources, dispat
     if (path === "kb/crawl-runs") return page(...runs)
     return empty
   })
+  await screen.findByText("celery-crossref-44")
+  expect(screen.getAllByRole("tab").map((item) => item.textContent)).toEqual(["采集任务", "采集源"])
+  expect(screen.getByRole("tab", { name: "采集任务", selected: true })).toBeTruthy()
+  expect(screen.getByRole("button", { name: "上传文件" })).toBeTruthy()
+  expect(request(calls, "get", "kb/sources")).toBeUndefined()
+
+  tab("采集源")
   await screen.findByText(source.name)
+  absentButtons("上传文件")
   const enabled = screen.getByRole("switch", { name: source.name + " 启用" })
   fireEvent.click(enabled)
   await waitFor(() => expect(enabled.getAttribute("aria-checked")).toBe("false"))
@@ -374,53 +389,90 @@ it("lets administrators change the schedule, validate and create sources, dispat
   expect(request(calls, "post", "kb/crawl-runs/" + runId + "/retry")).toBeDefined()
   expect(
     calls.filter((call) => call.method === "get" && call.path === "kb/crawl-runs"),
-  ).toHaveLength(2)
+  ).toHaveLength(3)
 })
 
-it("uploads PDF and ZIP as multipart and links the new document directly to review", async () => {
-  const review = reviewHandler()
-  const { calls } = asRole("kb_editor", "/crawl", (call) => {
-    if (call.path === "kb/documents/upload")
-      return {
-        ...run,
-        fetched_count: 4,
-        ingested_count: 1,
-        deduped_count: 2,
-        failed_count: 1,
-        run,
-        documents: [document],
-        errors: ["invalid.pdf · INVALID_PDF"],
+it.each(["kb_admin", "kb_editor"] as const)(
+  "uploads PDF and ZIP from the tasks dialog and shows the result for %s",
+  async (role) => {
+    const review = reviewHandler()
+    const uploadRun = { ...run, celery_task_id: "celery-upload" }
+    const documentsKey = ["kb", "documents", "list"]
+    const { calls, cache } = asRole(role, "/crawl", (call) => {
+      if (call.path === "kb/documents/upload")
+        return {
+          fetched_count: 4,
+          ingested_count: 1,
+          deduped_count: 2,
+          failed_count: 1,
+          run: uploadRun,
+          documents: [document],
+          errors: ["invalid.pdf · INVALID_PDF"],
+        }
+      if (call.path === "kb/crawl-runs") {
+        return request(calls, "post", "kb/documents/upload") ? page(uploadRun) : empty
       }
-    return review(call)
-  })
-  const pdf = new File(["pdf"], "receiver.pdf", { type: "application/pdf" })
-  const zip = new File(["zip"], "models.zip", { type: "application/zip" })
-  const fileInput = screen.getByLabelText<HTMLInputElement>("批量上传文件")
-  fireEvent.change(fileInput, { target: { files: [pdf, zip] } })
-  fill("文献类型", "report")
-  fill("刊物 / 来源", "Signal Lab")
-  fill("发表年份", "2026")
-  fireEvent.submit(fileInput.form!)
-  const result = await screen.findByRole("region", { name: "本次上传结果" })
-  expect(within(result).getByText("新增入库数").parentElement?.textContent).toBe("新增入库数1")
-  expect(within(result).getByText("SHA-256 / MinHash 去重数").parentElement?.textContent).toBe(
-    "SHA-256 / MinHash 去重数2",
-  )
-  expect(within(result).getByText("invalid.pdf · INVALID_PDF")).toBeTruthy()
-  const body = request(calls, "post", "kb/documents/upload")?.body
-  expect(body).toBeInstanceOf(FormData)
-  if (!(body instanceof FormData)) throw new Error("Expected multipart FormData")
-  expect(body.getAll("files")).toEqual([pdf, zip])
-  expect(body.get("doc_type")).toBe("report")
-  expect(body.get("venue")).toBe("Signal Lab")
-  expect(body.get("published_year")).toBe("2026")
-  expect(calls.some(crawlAdminRequest)).toBe(false)
-  const entry = within(result).getByRole("link", { name: document.title })
-  expect(entry.getAttribute("href")).toBe("/review?document=" + docId)
-  fireEvent.click(entry)
-  await screen.findByRole("region", { name: "文献详情" })
-  expect(screen.getByTestId("location").textContent).toBe("/review")
-})
+      return review(call)
+    })
+    cache.setQueryData(documentsKey, empty)
+    if (role === "kb_admin") await screen.findByText("暂无记录")
+
+    click("上传文件")
+    const dialog = within(await screen.findByRole("dialog", { name: "上传文件" }))
+    const pdf = new File(["pdf"], "receiver.pdf", { type: "application/pdf" })
+    const zip = new File(["zip"], "models.zip", { type: "application/zip" })
+    const fileInput = dialog.getByLabelText<HTMLInputElement>("批量上传文件")
+    expect(fileInput.accept).toBe(".pdf,.zip,.md,.txt")
+    expect(fileInput.multiple).toBe(true)
+    fireEvent.change(fileInput, { target: { files: [pdf, zip] } })
+    fill("文献类型", "report")
+    fill("刊物 / 来源", "Signal Lab")
+    fill("发表年份", "2026")
+    fireEvent.submit(dialog.getByRole<HTMLButtonElement>("button", { name: "开始上传" }).form!)
+    expect(dialog.getByRole<HTMLButtonElement>("button", { name: "正在上传…" }).disabled).toBe(true)
+    fireEvent.click(dialog.getByRole("button", { name: "关闭" }))
+    fireEvent.keyDown(screen.getByRole("dialog", { name: "上传文件" }), { key: "Escape" })
+    expect(screen.getByRole("dialog", { name: "上传文件" })).toBeTruthy()
+
+    const panel = within(await screen.findByRole("tabpanel", { name: "采集任务" }))
+    const result = await panel.findByRole("region", { name: "本次上传结果" })
+    expect(screen.queryByRole("dialog", { name: "上传文件" })).toBeNull()
+    expect(result.getAttribute("aria-live")).toBe("polite")
+    for (const [label, count] of [
+      ["抓取数", 4],
+      ["新增入库数", 1],
+      ["SHA-256 / MinHash 去重数", 2],
+      ["失败数", 1],
+    ] as const) {
+      expect(within(result).getByText(label).parentElement?.textContent).toBe(label + count)
+    }
+    expect(within(result).getByText("invalid.pdf · INVALID_PDF")).toBeTruthy()
+    const body = request(calls, "post", "kb/documents/upload")?.body
+    expect(body).toBeInstanceOf(FormData)
+    if (!(body instanceof FormData)) throw new Error("Expected multipart FormData")
+    expect(body.getAll("files")).toEqual([pdf, zip])
+    expect(body.get("doc_type")).toBe("report")
+    expect(body.get("venue")).toBe("Signal Lab")
+    expect(body.get("published_year")).toBe("2026")
+    expect(cache.getQueryState(documentsKey)?.isInvalidated).toBe(true)
+    const entry = within(result).getByRole("link", { name: document.title })
+    expect(entry.getAttribute("href")).toBe("/review?document=" + docId)
+
+    if (role === "kb_admin") {
+      await panel.findByText("celery-upload")
+      expect(
+        calls.filter((call) => call.method === "get" && call.path === "kb/crawl-runs"),
+      ).toHaveLength(2)
+      fireEvent.click(within(result).getByRole("button", { name: "收起" }))
+      expect(panel.queryByRole("region", { name: "本次上传结果" })).toBeNull()
+    } else {
+      expect(calls.some(crawlAdminRequest)).toBe(false)
+      fireEvent.click(entry)
+      await screen.findByRole("region", { name: "文献详情" })
+      expect(screen.getByTestId("location").textContent).toBe("/review")
+    }
+  },
+)
 
 it("lets viewers inspect KaTeX, cross-page tables, figures, versions and review lists without writes", async () => {
   const { calls } = asRole("kb_viewer", "/review", reviewHandler())

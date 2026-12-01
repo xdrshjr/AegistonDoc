@@ -20,8 +20,10 @@ import {
   zUploadKbDocumentsBody,
 } from "@workspace/api-client/kb/zod"
 import { useAuthClient } from "@workspace/ui/auth"
-import { Icons } from "@workspace/ui/components/icons"
+import { Button } from "@workspace/ui/components/button"
+import { IconSlot, Icons } from "@workspace/ui/components/icons"
 import { Input } from "@workspace/ui/components/input"
+import { TopbarContent } from "@workspace/ui/components/sidebar"
 import { TabsContent } from "@workspace/ui/components/tabs"
 import { Switch } from "@workspace/ui/components/switch"
 import {
@@ -38,6 +40,7 @@ import {
   Choices,
   Feedback,
   Field,
+  Modal,
   PageControls,
   QueryStatus,
   Segments,
@@ -49,7 +52,7 @@ import { fieldText, httpUrl, numeric, pageSize, useKbOptions } from "../lib/kb-a
 
 const sourcesLabel = "采集源"
 const runsLabel = "采集任务"
-const uploadLabel = "文件上传"
+const uploadLabel = "上传文件"
 const uploadTypes = ["paper", "datasheet", "standard", "report", "manual"]
 const statuses = ["pending", "running", "succeeded", "partial", "failed"]
 const cronLimits = [
@@ -443,22 +446,29 @@ function Runs() {
   )
 }
 
-function Upload() {
+function UploadDialog({
+  close,
+  onUploaded,
+}: {
+  close: () => void
+  onUploaded: (result: BatchUploadResponse) => void
+}) {
   const options = useKbOptions()
-  const cache = useQueryClient()
   const action = useAction()
   const [files, setFiles] = useState<File[]>([])
-  const [result, setResult] = useState<BatchUploadResponse>()
   return (
-    <>
+    <Modal
+      title={uploadLabel}
+      close={() => {
+        if (!action.busy) close()
+      }}
+    >
       <form
-        className="max-w-2xl px-4 py-4"
+        className="space-y-3"
         onSubmit={(event) => {
           event.preventDefault()
-          const form = event.currentTarget
-          const fields = new FormData(form)
+          const fields = new FormData(event.currentTarget)
           void action.run(async () => {
-            setResult(undefined)
             if (!files.length || files.some((file) => !/\.(pdf|zip|md|txt)$/i.test(file.name))) {
               throw new Error("请选择 PDF、ZIP、Markdown 或文本文件")
             }
@@ -471,17 +481,11 @@ function Upload() {
                 : undefined,
             })
             const { data } = await uploadKbDocuments({ ...options, body: { ...metadata, files } })
-            setResult(data)
-            form.reset()
-            setFiles([])
-            await Promise.all([
-              cache.invalidateQueries({ queryKey: ["kb", "documents"] }),
-              cache.invalidateQueries({ queryKey: ["kb", "crawl-runs"] }),
-            ])
+            onUploaded(data)
           })
         }}
       >
-        <fieldset disabled={action.busy} className="grid gap-3 sm:grid-cols-2">
+        <fieldset disabled={action.busy} className="grid min-w-0 gap-3 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <Field label="批量上传文件">
               <Input
@@ -503,76 +507,116 @@ function Upload() {
           <Field label="发表年份">
             <Input name="published_year" type="number" className={numeric} />
           </Field>
-          <Field label="刊物 / 来源">
-            <Input name="venue" maxLength={256} />
-          </Field>
-          <div className="self-end">
-            <Action type="submit" size="default" variant="default" disabled={action.busy}>
-              <Icons.Upload /> {action.busy ? "正在上传…" : "开始上传"}
-            </Action>
+          <div className="sm:col-span-2">
+            <Field label="刊物 / 来源">
+              <Input name="venue" maxLength={256} />
+            </Field>
           </div>
         </fieldset>
         <Feedback error={action.error} />
+        <div className="flex justify-end">
+          <Button type="submit" size="sm" disabled={action.busy}>
+            <IconSlot>
+              <Icons.Upload />
+            </IconSlot>
+            {action.busy ? "正在上传…" : "开始上传"}
+          </Button>
+        </div>
       </form>
-      {result && (
-        <section aria-label="本次上传结果" aria-live="polite">
-          <ListGroupHeader>本次上传结果</ListGroupHeader>
-          <MetricStrip>
-            <Metric label="抓取数">{result.fetched_count}</Metric>
-            <Metric label="新增入库数">{result.ingested_count}</Metric>
-            <Metric label="SHA-256 / MinHash 去重数">{result.deduped_count}</Metric>
-            <Metric label="失败数">{result.failed_count}</Metric>
-          </MetricStrip>
-          {result.errors.length > 0 && (
-            <ul aria-label="错误明细" className="space-y-1 px-4 py-3 text-destructive">
-              {result.errors.map((error, index) => (
-                <li key={index}>{error}</li>
-              ))}
-            </ul>
-          )}
-          {result.documents.map((doc) => (
-            <ListRow key={doc.id}>
-              <Link
-                className="flex items-center gap-2 font-medium hover:text-primary"
-                to={"/review?document=" + encodeURIComponent(doc.id)}
-              >
-                <Icons.Doc /> {doc.title} <Icons.ChevronRight />
-              </Link>
-              <Status value={doc.parse_status} />
-            </ListRow>
+    </Modal>
+  )
+}
+
+function UploadResult({ result, dismiss }: { result: BatchUploadResponse; dismiss: () => void }) {
+  return (
+    <section aria-label="本次上传结果" aria-live="polite">
+      <ListGroupHeader>
+        本次上传结果
+        <Action className="ml-auto" onClick={dismiss}>
+          收起
+        </Action>
+      </ListGroupHeader>
+      <MetricStrip>
+        <Metric label="抓取数">{result.fetched_count}</Metric>
+        <Metric label="新增入库数">{result.ingested_count}</Metric>
+        <Metric label="SHA-256 / MinHash 去重数">{result.deduped_count}</Metric>
+        <Metric label="失败数">{result.failed_count}</Metric>
+      </MetricStrip>
+      {result.errors.length > 0 && (
+        <ul aria-label="错误明细" className="space-y-1 px-4 py-3 text-destructive">
+          {result.errors.map((error, index) => (
+            <li key={index}>{error}</li>
           ))}
-        </section>
+        </ul>
       )}
-    </>
+      {result.documents.map((doc) => (
+        <ListRow key={doc.id}>
+          <Link
+            className="flex items-center gap-2 font-medium hover:text-primary"
+            to={"/review?document=" + encodeURIComponent(doc.id)}
+          >
+            <Icons.Doc /> {doc.title} <Icons.ChevronRight />
+          </Link>
+          <Status value={doc.parse_status} />
+        </ListRow>
+      ))}
+    </section>
   )
 }
 
 export function CrawlPage() {
   const admin = useAuthClient().store((state) => state.user?.sys_role === "kb_admin")
-  const [selected, setSelected] = useState(sourcesLabel)
-  const section = admin ? selected : uploadLabel
+  const cache = useQueryClient()
+  const [selected, setSelected] = useState(runsLabel)
+  const [uploadOpen, setUploadOpen] = useState(false)
+  const [result, setResult] = useState<BatchUploadResponse>()
+  const section = admin ? selected : runsLabel
+
+  function completeUpload(upload: BatchUploadResponse) {
+    setResult(upload)
+    setUploadOpen(false)
+    void cache.invalidateQueries({ queryKey: ["kb", "documents"] })
+    if (admin) void cache.invalidateQueries({ queryKey: ["kb", "crawl-runs"] })
+  }
+
   return (
     <section aria-label="采集与上传">
+      {section === runsLabel && (
+        <TopbarContent
+          actions={
+            <Button size="sm" onClick={() => setUploadOpen(true)}>
+              <IconSlot>
+                <Icons.Upload />
+              </IconSlot>
+              {uploadLabel}
+            </Button>
+          }
+        />
+      )}
       <Segments
-        items={admin ? [sourcesLabel, runsLabel, uploadLabel] : [uploadLabel]}
+        items={admin ? [runsLabel, sourcesLabel] : [runsLabel]}
         value={section}
         change={setSelected}
         variant="topbar"
       >
-        {admin && (
-          <>
-            <TabsContent value={sourcesLabel} className="mt-0 focus-visible:ring-inset">
-              <Sources showRuns={() => setSelected(runsLabel)} />
-            </TabsContent>
-            <TabsContent value={runsLabel} className="mt-0 focus-visible:ring-inset">
-              <Runs />
-            </TabsContent>
-          </>
-        )}
-        <TabsContent value={uploadLabel} className="mt-0 focus-visible:ring-inset">
-          <Upload />
+        <TabsContent value={runsLabel} className="mt-0 focus-visible:ring-inset">
+          {result && <UploadResult result={result} dismiss={() => setResult(undefined)} />}
+          {admin && <Runs />}
+          {!admin && !result && (
+            <p className="px-4 py-4 text-[13px] leading-[20px] text-muted-foreground">
+              点击右上角「上传文件」导入 PDF、ZIP、Markdown 或文本文件。
+            </p>
+          )}
         </TabsContent>
+        {admin && (
+          <TabsContent value={sourcesLabel} className="mt-0 focus-visible:ring-inset">
+            <Sources showRuns={() => setSelected(runsLabel)} />
+          </TabsContent>
+        )}
       </Segments>
+      {uploadOpen && (
+        <UploadDialog close={() => setUploadOpen(false)} onUploaded={completeUpload} />
+      )}
     </section>
   )
 }
