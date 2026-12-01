@@ -231,7 +231,7 @@ function KeysWorkbench() {
               刷新
             </Action>
             <Action size="sm" variant="default" onClick={() => setIssue(true)}>
-              签发服务密钥
+              签发密钥
             </Action>
           </>
         }

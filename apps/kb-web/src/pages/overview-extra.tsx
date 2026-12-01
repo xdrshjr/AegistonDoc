@@ -4,8 +4,9 @@ import { listKbConflicts, listKbDocuments, listKbTriples } from "@workspace/api-
 import { PermissionGate } from "@workspace/ui/auth"
 import { Icons, IconSlot } from "@workspace/ui/components/icons"
 import { ListGroupHeader, ListRow, MetricStrip } from "@workspace/ui/components/table"
+import type { WorkbenchNavItem } from "@workspace/ui/phase2"
 import { Metric } from "../components/kb-controls"
-import { kbEditors, kbReaders, useKbOptions } from "../lib/kb-api"
+import { kbReaders, useKbOptions } from "../lib/kb-api"
 
 function OverviewMetrics() {
   const options = useKbOptions()
@@ -51,57 +52,24 @@ function OverviewMetrics() {
   )
 }
 
-export function OverviewExtra() {
+export function OverviewExtra({ routes }: { routes: readonly WorkbenchNavItem[] }) {
   return (
     <PermissionGate allowSysRoles={kbReaders}>
-      <section aria-label="知识库快捷入口">
-        <ListGroupHeader>知识库快捷入口</ListGroupHeader>
+      <section aria-label="快捷入口">
+        <ListGroupHeader>快捷入口</ListGroupHeader>
         <OverviewMetrics />
         <ListRow>
           <div className="flex flex-wrap gap-4 text-[13px] leading-[20px] font-medium">
-            <Link to="/review" className="inline-flex items-center gap-2 hover:text-primary">
-              <IconSlot>
-                <Icons.Doc />
-              </IconSlot>
-              文献与知识审核 <Icons.ChevronRight />
-            </Link>
-            <Link to="/graph" className="inline-flex items-center gap-2 hover:text-primary">
-              <IconSlot>
-                <Icons.Graph />
-              </IconSlot>
-              知识图谱与溯源 <Icons.ChevronRight />
-            </Link>
-            <Link to="/retrieve" className="inline-flex items-center gap-2 hover:text-primary">
-              <IconSlot>
-                <Icons.Search />
-              </IconSlot>
-              混合检索与冲突测试 <Icons.ChevronRight />
-            </Link>
-            <Link to="/eval" className="inline-flex items-center gap-2 hover:text-primary">
-              <IconSlot>
-                <Icons.Chart />
-              </IconSlot>
-              Ragas 量化评测看板 <Icons.ChevronRight />
-            </Link>
-            <PermissionGate allowSysRoles={["kb_admin"]}>
-              <Link
-                to="/admin/service-keys"
-                className="inline-flex items-center gap-2 hover:text-primary"
-              >
-                <IconSlot>
-                  <Icons.Key />
-                </IconSlot>
-                跨系统 Service API Key <Icons.ChevronRight />
-              </Link>
-            </PermissionGate>
-            <PermissionGate allowSysRoles={kbEditors}>
-              <Link to="/crawl" className="inline-flex items-center gap-2 hover:text-primary">
-                <IconSlot>
-                  <Icons.Upload />
-                </IconSlot>
-                采集与批量上传 <Icons.ChevronRight />
-              </Link>
-            </PermissionGate>
+            {routes.map(({ path, label, icon: Icon, allowSysRoles }) => (
+              <PermissionGate key={path} allowSysRoles={allowSysRoles}>
+                <Link to={path} className="inline-flex items-center gap-2 hover:text-primary">
+                  <IconSlot>
+                    <Icon />
+                  </IconSlot>
+                  {label} <Icons.ChevronRight />
+                </Link>
+              </PermissionGate>
+            ))}
           </div>
         </ListRow>
       </section>

@@ -47,9 +47,9 @@ import {
 import { Filter, FormDialog, KbTable, Metric, Status } from "../components/kb-controls"
 import { fieldText, httpUrl, numeric, pageSize, useKbOptions } from "../lib/kb-api"
 
-const sourcesLabel = "采集源与调度"
-const runsLabel = "采集任务监控"
-const uploadLabel = "PDF / ZIP 批量上传"
+const sourcesLabel = "采集源"
+const runsLabel = "采集任务"
+const uploadLabel = "文件上传"
 const uploadTypes = ["paper", "datasheet", "standard", "report", "manual"]
 const statuses = ["pending", "running", "succeeded", "partial", "failed"]
 const cronLimits = [
@@ -552,7 +552,7 @@ export function CrawlPage() {
   const [selected, setSelected] = useState(sourcesLabel)
   const section = admin ? selected : uploadLabel
   return (
-    <section aria-label="采集与批量上传">
+    <section aria-label="采集与上传">
       <Segments
         items={admin ? [sourcesLabel, runsLabel, uploadLabel] : [uploadLabel]}
         value={section}

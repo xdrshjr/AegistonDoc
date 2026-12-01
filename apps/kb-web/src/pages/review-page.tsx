@@ -6,16 +6,16 @@ import { Triples } from "./review-triples"
 import { Conflicts, Glossary } from "./review-terms"
 
 const sections = [
-  { label: "文献与多模态切片", View: Documents },
-  { label: "三元组审核", View: Triples },
-  { label: "术语归一化词典", View: Glossary },
-  { label: "指标冲突裁决", View: Conflicts },
+  { label: "文献切片", View: Documents },
+  { label: "三元组", View: Triples },
+  { label: "术语词典", View: Glossary },
+  { label: "冲突裁决", View: Conflicts },
 ]
 
 export function ReviewPage() {
   const [selected, setSelected] = useState(sections[0].label)
   return (
-    <section aria-label="文献与知识审核">
+    <section aria-label="知识审核">
       <Segments
         items={sections.map((section) => section.label)}
         value={selected}

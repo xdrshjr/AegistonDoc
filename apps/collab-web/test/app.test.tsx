@@ -133,10 +133,13 @@ it("opens the command panel from the sidebar and with Ctrl+K", async () => {
   app("/", (c) => (c.path === "auth/me" ? admin.user : empty), admin)
   const sidebar = within(screen.getByRole("complementary"))
   const command = sidebar.getByRole("button", { name: "命令面板" })
+  expect(sidebar.getByRole("link", { name: "协同" })).toBeTruthy()
+  expect(screen.getByRole("heading", { level: 1, name: "协同" })).toBeTruthy()
+  expect(within(command).getByText("搜索或跳转…")).toBeTruthy()
   expect(within(command).getByText("⌘K")).toBeTruthy()
 
   fireEvent.click(command)
-  await screen.findByRole("dialog", { name: /命令与快速跳转/ })
+  await screen.findByRole("dialog", { name: "快速跳转 (⌘K)" })
   click("关闭")
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
 
@@ -144,7 +147,7 @@ it("opens the command panel from the sidebar and with Ctrl+K", async () => {
   expect(within(command).queryByText("⌘K")).toBeNull()
   expect(sidebar.getByRole("button", { name: "命令面板" })).toBe(command)
   fireEvent.keyDown(window, { key: "k", ctrlKey: true })
-  await screen.findByRole("dialog", { name: /命令与快速跳转/ })
+  await screen.findByRole("dialog", { name: "快速跳转 (⌘K)" })
 })
 
 it("guards administrator accounts from researchers", async () => {
@@ -181,7 +184,8 @@ it("creates accounts and presents single and bulk password receipts", async () =
   await screen.findByText("FirstSecret2026")
   expect(screen.getByRole("dialog", { name: "一次性初始密码回执" })).toBeTruthy()
   click("关闭")
-  click("CSV 批量导入")
+  click("批量导入")
+  await screen.findByRole("dialog", { name: "批量导入" })
   await screen.findByLabelText("CSV 文件")
   const file = new File(
     ["username,display_name,department,sys_role\r\nnewuser,新成员,研究部,researcher"],
@@ -259,10 +263,10 @@ it("exposes read-only slots and trace details to auditors", async () => {
     auditor,
   )
   await screen.findByText("agent_main")
-  await screen.findByText("auditor 只读")
+  await screen.findByText("只读")
   for (const name of ["新增槽位", "编辑", "探活", "删除"])
     expect(screen.queryByRole("button", { name })).toBeNull()
-  tab("操作与计量审计")
+  tab("审计日志")
   await screen.findByText("total_tokens 77")
   click("trace-a")
   await screen.findByRole("dialog", { name: "链路与审计详情" })
@@ -354,7 +358,7 @@ it("uses a modified shortcut, limits commands by role and clears cached data on 
   expect(screen.queryByRole("dialog")).toBeNull()
   fireEvent.keyDown(window, { key: "k", ctrlKey: true })
   const commands = await screen.findByRole("dialog")
-  expect(within(commands).queryByText("成员账号与受控邀请码")).toBeNull()
+  expect(within(commands).queryByRole("button", { name: "成员管理" })).toBeNull()
   fireEvent.click(within(commands).getByRole("button", { name: "退出" }))
   await screen.findByLabelText("登录密码")
   expect(calls.some((c) => c.path === "auth/logout")).toBe(true)

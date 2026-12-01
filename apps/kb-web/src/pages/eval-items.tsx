@@ -68,7 +68,7 @@ export function EvalItems({
   return (
     <>
       <ListGroupHeader>
-        <span className="flex-1">黄金评测样本</span>
+        <span className="flex-1">评测样本</span>
         <ReviewWrite>
           <Action onClick={() => setDialog({ kind: "create" })}>新建样本</Action>
         </ReviewWrite>
@@ -81,7 +81,7 @@ export function EvalItems({
       />
       {items.data && items.data.items.length > 0 && (
         <KbTable
-          label="黄金评测样本"
+          label="评测样本"
           columns={["问题", "参考答案", "预期文献", "预期指标", "标签", "操作"]}
         >
           {items.data.items.map((item) => (

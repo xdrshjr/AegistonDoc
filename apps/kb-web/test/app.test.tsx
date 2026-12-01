@@ -43,7 +43,7 @@ it("admits kb administrators to account management", async () => {
   const topbar = createMember.closest<HTMLElement>('[data-slot="workbench-topbar"]')!
   const views = within(topbar).getByRole("tablist")
   const accounts = within(views).getByRole("tab", { name: "成员账号", selected: true })
-  const invites = within(views).getByRole("tab", { name: "受控邀请码", selected: false })
+  const invites = within(views).getByRole("tab", { name: "邀请码", selected: false })
   const panel = screen.getByRole("tabpanel", { name: "成员账号" })
   expect(accounts.getAttribute("aria-controls")).toBe(panel.id)
   expect(within(panel).getByRole("textbox", { name: "搜索成员" })).toBeTruthy()
@@ -53,8 +53,8 @@ it("admits kb administrators to account management", async () => {
   fireEvent.keyDown(accounts, { key: "ArrowRight" })
   await waitFor(() => expect(document.activeElement).toBe(invites))
   fireEvent.click(invites)
-  expect(within(views).getByRole("tab", { name: "受控邀请码", selected: true })).toBe(invites)
-  expect(screen.getByRole("tabpanel", { name: "受控邀请码" })).toBeTruthy()
+  expect(within(views).getByRole("tab", { name: "邀请码", selected: true })).toBe(invites)
+  expect(screen.getByRole("tabpanel", { name: "邀请码" })).toBeTruthy()
   expect(screen.queryByText("403 无访问权限")).toBeNull()
 })
 it("protects locked embeddings, preserves the key on unlock, and inspects PGroonga errors", async () => {
@@ -158,7 +158,7 @@ it("protects locked embeddings, preserves the key on unlock, and inspects PGroon
   click("关闭")
   click("探活")
   await screen.findByText("8 ms · 就绪")
-  tab("异常堆栈 (PGroonga)")
+  tab("异常日志")
   fill("q", "解析")
   await screen.findByText("解析失败")
   screen.getByRole("button", { name: /解析失败/ }).click()
@@ -285,7 +285,7 @@ it("shows the upstream model, failure status, and error summary in model audits"
     },
     admin,
   )
-  tab("操作与计量审计")
+  tab("审计日志")
   await screen.findByText("text-embedding-v4")
   const status = screen.getByText("400")
   expect(status.querySelector<HTMLElement>('[data-slot="badge-dot"]')?.style.background).toBe(

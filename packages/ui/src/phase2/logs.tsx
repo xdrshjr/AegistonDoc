@@ -41,7 +41,7 @@ export function Logs({ audit }: { audit: boolean }) {
             <Input
               key={key}
               aria-label={key}
-              placeholder={key === "q" ? "PGroonga 全文检索…" : key}
+              placeholder={key === "q" ? "搜索异常信息…" : key}
               className="h-8 max-w-52 font-mono text-[13px] leading-[20px]"
               value={filters[key] ?? ""}
               onChange={(e) => {
@@ -58,7 +58,7 @@ export function Logs({ audit }: { audit: boolean }) {
         )}
       </div>
       <ListGroupHeader>
-        {audit ? "操作与计量审计" : "异常堆栈 (PGroonga)"}{" "}
+        {audit ? "审计日志" : "异常日志"}{" "}
         <span className="font-mono tabular-nums">{list.data?.total}</span>
       </ListGroupHeader>
       <QueryStatus

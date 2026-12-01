@@ -308,8 +308,8 @@ it.each(["kb_viewer", "kb_editor", "kb_admin"] as const)(
   "gives %s read access through the overview shortcut",
   async (role) => {
     const requests = mountGraph("/", role)
-    const shortcuts = await screen.findByRole("region", { name: "知识库快捷入口" })
-    const entry = within(shortcuts).getByRole("link", { name: "知识图谱与溯源" })
+    const shortcuts = await screen.findByRole("region", { name: "快捷入口" })
+    const entry = within(shortcuts).getByRole("link", { name: "知识图谱" })
     expect(entry.getAttribute("href")).toBe("/graph")
     fireEvent.click(entry)
     await screen.findByText("节点与关系索引")
@@ -332,10 +332,11 @@ it("serializes multi-filters, keywords, depth, edge limit and entry and exit fro
   const predicates = within(screen.getByRole("group", { name: "谓词" }))
   for (const name of ["CITES", "ACHIEVES"])
     fireEvent.click(predicates.getByRole("button", { name }))
+  expect(screen.getByPlaceholderText("搜索实体…")).toBe(screen.getByLabelText("搜索图谱实体"))
   fill("搜索图谱实体", "  接收机  ")
   click("搜索")
-  fill("多跳深度", "3")
-  fill("最大边数", "200")
+  fill("跳数", "3")
+  fill("边上限", "200")
   await waitFor(() => {
     expect(latest().getAll("entity_types")).toEqual(["Metric", "Device"])
     expect(latest().getAll("predicates")).toEqual(["CITES", "ACHIEVES"])
@@ -354,7 +355,7 @@ it("serializes multi-filters, keywords, depth, edge limit and entry and exit fro
 
   fireEvent.click(await screen.findByRole("button", { name: `展开 ${subject}` }))
   await screen.findByText(`中心实体 · ${subject}`)
-  expect(screen.getByLabelText<HTMLSelectElement>("多跳深度").value).toBe("3")
+  expect(screen.getByLabelText<HTMLSelectElement>("跳数").value).toBe("3")
 })
 
 it("opens node provenance, displays KaTeX and local storage links, and jumps to related sources", async () => {
@@ -446,7 +447,7 @@ it("opens an entity-only deep link and ignores out-of-range hop depths", async (
 
 it("lets a viewer follow the encoded graph link from a review row", async () => {
   const requests = mountGraph("/review")
-  tab("三元组审核")
+  tab("三元组")
   const link = await screen.findByRole("link", { name: "图谱溯源" })
   expect(link.getAttribute("href")).toBe(
     `/graph?triple=${tripleA}&entity=${encodeURIComponent(subject)}`,

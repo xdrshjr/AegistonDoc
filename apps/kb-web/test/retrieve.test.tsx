@@ -177,8 +177,8 @@ it("posts grounded QA and focuses the cited page and BBox when a citation is sel
   const { requests } = mountKb("/retrieve", "kb_editor", ({ url }) =>
     url.pathname === "/api/v1/kb/qa" ? response : documentFixture(url.pathname),
   )
-  await screen.findByRole("tab", { name: "溯源问答 (RAG QA)" })
-  tab("溯源问答 (RAG QA)")
+  await screen.findByRole("tab", { name: "溯源问答" })
+  tab("溯源问答")
   fill("问答问题", response.query)
   click("生成答案")
   await screen.findByText(answer)
@@ -237,8 +237,8 @@ it("posts multiple academic claims and displays verdicts, explanations and evide
   const { requests } = mountKb("/retrieve", "kb_viewer", ({ url }) =>
     url.pathname.endsWith("/verify-claims") ? response : undefined,
   )
-  await screen.findByRole("tab", { name: "学术断言核验" })
-  tab("学术断言核验")
+  await screen.findByRole("tab", { name: "断言核验" })
+  tab("断言核验")
   fill("断言文本 c1", texts[0])
   fill("主体", subject)
   fill("断言数值", "18.5")

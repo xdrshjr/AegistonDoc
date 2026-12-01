@@ -276,32 +276,35 @@ function reviewHandler(): Handler {
 
 it("adds role-filtered overview entry points, breadcrumbs and command navigation", async () => {
   asRole("kb_viewer", "/", reviewHandler())
-  const shortcuts = screen.getByRole("region", { name: "知识库快捷入口" })
-  expect(within(shortcuts).getByRole("link", { name: "文献与知识审核" }).getAttribute("href")).toBe(
+  const heading = screen.getByRole("heading", { level: 1, name: "知识库" })
+  const topbar = heading.closest<HTMLElement>('[data-slot="workbench-topbar"]')!
+  expect(topbar.querySelector('[data-slot="topbar-breadcrumb"]')?.textContent).toBe("工作台")
+  const shortcuts = screen.getByRole("region", { name: "快捷入口" })
+  expect(within(shortcuts).getByRole("link", { name: "知识审核" }).getAttribute("href")).toBe(
     "/review",
   )
-  expect(within(shortcuts).queryByRole("link", { name: "采集与批量上传" })).toBeNull()
+  expect(within(shortcuts).queryByRole("link", { name: "采集与上传" })).toBeNull()
   await within(shortcuts).findAllByText("1")
   fireEvent.keyDown(window, { key: "k", ctrlKey: true })
   const dialog = await screen.findByRole("dialog")
-  expect(within(dialog).queryByRole("button", { name: "采集与批量上传" })).toBeNull()
-  click("文献与知识审核")
-  await screen.findByRole("heading", { name: "文献与知识审核" })
+  expect(within(dialog).queryByRole("button", { name: "采集与上传" })).toBeNull()
+  fireEvent.click(within(dialog).getByRole("button", { name: "知识审核" }))
+  await screen.findByRole("heading", { name: "知识审核" })
   expect(screen.getByTestId("location").textContent).toBe("/review")
 })
 
 it("blocks viewers from the crawl route without starting admin requests", async () => {
   const { calls } = asRole("kb_viewer", "/crawl")
   await screen.findByText("403 无访问权限")
-  expect(screen.queryByRole("link", { name: "采集与批量上传" })).toBeNull()
+  expect(screen.queryByRole("link", { name: "采集与上传" })).toBeNull()
   expect(calls.some(crawlAdminRequest)).toBe(false)
 })
 
 it("shows editors only the upload workflow and makes zero admin requests", async () => {
   const { calls } = asRole("kb_editor", "/crawl")
-  await screen.findByRole("tab", { name: "PDF / ZIP 批量上传" })
-  expect(screen.queryByRole("tab", { name: "采集源与调度" })).toBeNull()
-  expect(screen.queryByRole("tab", { name: "采集任务监控" })).toBeNull()
+  await screen.findByRole("tab", { name: "文件上传" })
+  expect(screen.queryByRole("tab", { name: "采集源" })).toBeNull()
+  expect(screen.queryByRole("tab", { name: "采集任务" })).toBeNull()
   expect(calls.some(crawlAdminRequest)).toBe(false)
 })
 
@@ -365,9 +368,7 @@ it("lets administrators change the schedule, validate and create sources, dispat
   )
   await screen.findByText("上游请求超时")
   expect(request(calls, "post", "kb/sources/" + sourceId + "/trigger")).toBeDefined()
-  expect(screen.getByRole("tab", { name: "采集任务监控" }).getAttribute("aria-selected")).toBe(
-    "true",
-  )
+  expect(screen.getByRole("tab", { name: "采集任务" }).getAttribute("aria-selected")).toBe("true")
   click("重跑任务")
   await screen.findByText("celery-crossref-retry")
   expect(request(calls, "post", "kb/crawl-runs/" + runId + "/retry")).toBeDefined()
@@ -461,13 +462,13 @@ it("lets viewers inspect KaTeX, cross-page tables, figures, versions and review 
   click("关闭")
   absentButtons("触发解析", "审核通过", "驳回", "校对切片", "补算缺失向量")
 
-  tab("三元组审核")
+  tab("三元组")
   await screen.findByText("ACHIEVES")
   absentButtons("补录三元组", "通过", "驳回", "编辑")
-  tab("术语归一化词典")
+  tab("术语词典")
   await screen.findByText("SNR · Signal-to-Noise Ratio")
   absentButtons("新建术语", "编辑", "删除")
-  tab("指标冲突裁决")
+  tab("冲突裁决")
   await screen.findByText("receiver.snr")
   absentButtons("裁决", "裁决冲突")
   expect(calls.every((call) => call.method === "get")).toBe(true)
@@ -630,12 +631,12 @@ it("lets editors dispatch and review documents, correct formulas, approve triple
   click("查看 LaTeX 源码")
   expect(screen.getByText("\\[a^2 + b^2\\]")).toBeTruthy()
 
-  tab("三元组审核")
+  tab("三元组")
   fireEvent.click(await screen.findByRole("button", { name: "通过" }))
   await screen.findByText("age-22")
   expect(request(calls, "patch", triplePath)?.body).toMatchObject({ review_status: "approved" })
 
-  tab("术语归一化词典")
+  tab("术语词典")
   await screen.findByText("SNR · Signal-to-Noise Ratio")
   click("新建术语")
   await screen.findByRole("dialog", { name: "新建术语" })
@@ -650,7 +651,7 @@ it("lets editors dispatch and review documents, correct formulas, approve triple
     category: "metric",
   })
 
-  tab("指标冲突裁决")
+  tab("冲突裁决")
   await screen.findByText("receiver.snr")
   click("裁决")
   await screen.findByRole("dialog", { name: "裁决冲突" })

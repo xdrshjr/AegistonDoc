@@ -189,7 +189,7 @@ function GraphWorkbench({ entity, triple, hops: initialHops }: GraphLink) {
   }
 
   return (
-    <section aria-label="知识图谱与溯源" className="bg-[var(--bg-panel)]">
+    <section aria-label="知识图谱" className="bg-[var(--bg-panel)]">
       <TopbarContent
         leading={
           <>
@@ -202,7 +202,7 @@ function GraphWorkbench({ entity, triple, hops: initialHops }: GraphLink) {
             >
               <Input
                 aria-label="搜索图谱实体"
-                placeholder="实体名称或关键词"
+                placeholder="搜索实体…"
                 className="h-8 w-44 text-[13px] leading-[20px]"
                 type="search"
                 maxLength={256}
@@ -226,9 +226,9 @@ function GraphWorkbench({ entity, triple, hops: initialHops }: GraphLink) {
               </Action>
             </form>
             <label className="flex items-center gap-1.5 text-[13px] leading-[20px] font-medium text-[var(--fg-secondary)]">
-              多跳深度
+              跳数
               <Select
-                aria-label="多跳深度"
+                aria-label="跳数"
                 className={`h-8 ${numeric}`}
                 value={hops}
                 onChange={(event) => setHops(Number(event.target.value))}
@@ -239,9 +239,9 @@ function GraphWorkbench({ entity, triple, hops: initialHops }: GraphLink) {
               </Select>
             </label>
             <label className="flex items-center gap-1.5 text-[13px] leading-[20px] font-medium text-[var(--fg-secondary)]">
-              最大边数
+              边上限
               <Select
-                aria-label="最大边数"
+                aria-label="边上限"
                 className={`h-8 ${numeric}`}
                 value={limit}
                 onChange={(event) => setLimit(Number(event.target.value))}

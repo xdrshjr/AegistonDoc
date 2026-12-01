@@ -50,7 +50,7 @@ it.each(["kb_editor", "kb_viewer"] as const)(
     const { requests } = mountKb(route, role)
     await screen.findByText("403 无访问权限")
     const sidebar = within(screen.getByRole("navigation"))
-    expect(sidebar.queryByRole("link", { name: "跨系统 Service API Key" })).toBeNull()
+    expect(sidebar.queryByRole("link", { name: "服务密钥" })).toBeNull()
     expect(requests.filter(({ url }) => url.pathname.startsWith(api))).toHaveLength(0)
   },
 )
@@ -59,14 +59,10 @@ it.each(["kb_admin", "kb_editor", "kb_viewer"] as const)(
   "shows the correct overview shortcuts for %s",
   async (role) => {
     mountKb("/", role)
-    const shortcuts = within(await screen.findByRole("region", { name: "知识库快捷入口" }))
-    expect(shortcuts.getByRole("link", { name: "混合检索与冲突测试" }).getAttribute("href")).toBe(
-      "/retrieve",
-    )
-    expect(shortcuts.getByRole("link", { name: "Ragas 量化评测看板" }).getAttribute("href")).toBe(
-      "/eval",
-    )
-    const keyLink = shortcuts.queryByRole("link", { name: "跨系统 Service API Key" })
+    const shortcuts = within(await screen.findByRole("region", { name: "快捷入口" }))
+    expect(shortcuts.getByRole("link", { name: "知识检索" }).getAttribute("href")).toBe("/retrieve")
+    expect(shortcuts.getByRole("link", { name: "质量评测" }).getAttribute("href")).toBe("/eval")
+    const keyLink = shortcuts.queryByRole("link", { name: "服务密钥" })
     if (role === "kb_admin") expect(keyLink?.getAttribute("href")).toBe(route)
     else expect(keyLink).toBeNull()
   },
@@ -132,7 +128,8 @@ it("lists and filters keys, validates issue parameters, shows one-time receipts,
   expect(requests.some(({ url }) => url.searchParams.get("include_revoked") === "false")).toBe(true)
   fireEvent.click(screen.getByRole("switch", { name: "显示已吊销" }))
   await screen.findByText(revoked.name)
-  click("签发服务密钥")
+  click("签发密钥")
+  await screen.findByRole("dialog", { name: "签发服务密钥" })
   fill("名称", " 新采集系统 ")
   for (const scope of ["kb:retrieve", "kb:qa", "kb:verify"]) {
     const checkbox = screen.getByRole<HTMLInputElement>("checkbox", { name: scope })

@@ -42,7 +42,7 @@ import { collectPages } from "../lib/paginated"
 import { EvalDashboard, evalRunsKey } from "./eval-dashboard"
 import { EvalItems } from "./eval-items"
 
-const tabs = ["量化看板与报告", "黄金评测样本"]
+const tabs = ["评测报告", "评测样本"]
 const datasetsKey = ["kb", "eval", "datasets"] as const
 
 type DatasetDialog =
@@ -102,7 +102,7 @@ export default function EvalPage() {
             <ReviewWrite>
               <DropdownMenu>
                 <DropdownMenuTrigger render={<Button size="sm" variant="ghost" />}>
-                  管理评测集 <Icons.ChevronDown />
+                  管理 <Icons.ChevronDown />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent>
                   <DropdownMenuItem
@@ -114,7 +114,7 @@ export default function EvalPage() {
                       })
                     }
                   >
-                    导入信号处理黄金集
+                    导入默认样本集
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => setDialog({ kind: "create" })}>
                     新建评测集

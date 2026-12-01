@@ -206,8 +206,8 @@ it("gives viewers metrics, history, golden items and Markdown/JSON reports with 
   expect(await readBlob(md)).toBe(report.markdown)
   expect(JSON.parse(await readBlob(json))).toEqual(report)
   await waitFor(() => expect(revokeObjectURL).toHaveBeenCalledTimes(2))
-  tab("黄金评测样本")
-  const golden = await screen.findByRole("table", { name: "黄金评测样本" })
+  tab("评测样本")
+  const golden = await screen.findByRole("table", { name: "评测样本" })
   expect(within(golden).getByText(item.ground_truth)).toBeTruthy()
   expect(within(golden).getByText("paper-a")).toBeTruthy()
   expect(within(golden).getByText(JSON.stringify(item.expected_metrics))).toBeTruthy()
@@ -217,7 +217,7 @@ it("gives viewers metrics, history, golden items and Markdown/JSON reports with 
   expect(
     requests.find(({ url }) => url.pathname === api + "/runs")?.url.searchParams.get("dataset_id"),
   ).toBe(dataset.id)
-  for (const name of ["管理评测集", "运行评测", "新建样本", "编辑", "删除"]) {
+  for (const name of ["管理", "运行评测", "新建样本", "编辑", "删除"]) {
     expect(screen.queryByRole("button", { name })).toBeNull()
   }
   expect(
@@ -275,14 +275,14 @@ it("lets editors seed datasets, validate and manage golden items, and see a newl
     if (url.pathname === api + "/runs") return page(runs)
   })
 
-  const manage = await screen.findByRole("button", { name: "管理评测集" })
+  const manage = await screen.findByRole("button", { name: "管理" })
   expect(manage.closest('[data-slot="workbench-topbar"]')).toBeTruthy()
   async function manageDataset(name: string) {
     fireEvent.click(manage)
     fireEvent.click(await screen.findByRole("menuitem", { name }))
   }
 
-  await manageDataset("导入信号处理黄金集")
+  await manageDataset("导入默认样本集")
   await screen.findByRole("option", { name: seeded.name })
   expect(screen.getByRole<HTMLSelectElement>("combobox", { name: "评测集" }).value).toBe(seeded.id)
   expect(
@@ -299,7 +299,7 @@ it("lets editors seed datasets, validate and manage golden items, and see a newl
   click("保存")
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
   expect(screen.getByText(/receiver ·/)).toBeTruthy()
-  tab("黄金评测样本")
+  tab("评测样本")
   click("新建样本")
   fill("问题", item.question)
   fill("参考答案", item.ground_truth)
@@ -316,7 +316,7 @@ it("lets editors seed datasets, validate and manage golden items, and see a newl
   fill("预期文献 ID（换行或逗号分隔）", "paper-a, paper-b\npaper-c")
   fill("标签（换行或逗号分隔）", "DSP, 接收机\nDSP")
   click("保存")
-  await screen.findByRole("table", { name: "黄金评测样本" })
+  await screen.findByRole("table", { name: "评测样本" })
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
   expect(
     requests.find(({ url, method }) => url.pathname.endsWith("/items") && method === "post")?.body,
@@ -356,7 +356,7 @@ it("lets editors seed datasets, validate and manage golden items, and see a newl
   expect(
     within(screen.getByRole("table", { name: "逐题评测明细" })).getByText(newQuestion),
   ).toBeTruthy()
-  tab("黄金评测样本")
+  tab("评测样本")
   click("删除")
   click("确认删除")
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())

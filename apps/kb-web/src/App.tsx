@@ -12,24 +12,24 @@ const RetrievePage = lazy(() => import("./pages/retrieve-page"))
 const EvalPage = lazy(() => import("./pages/eval-page"))
 const ServiceKeysPage = lazy(() => import("./pages/service-keys-page"))
 
-const routes = [
-  {
+const routes = {
+  crawl: {
     path: "/crawl",
-    label: "采集与批量上传",
+    label: "采集与上传",
     icon: Icons.Upload,
     allowSysRoles: kbEditors,
     element: <CrawlPage />,
   },
-  {
+  review: {
     path: "/review",
-    label: "文献与知识审核",
+    label: "知识审核",
     icon: Icons.Doc,
     allowSysRoles: kbReaders,
     element: <ReviewPage />,
   },
-  {
+  graph: {
     path: "/graph",
-    label: "知识图谱与溯源",
+    label: "知识图谱",
     icon: Icons.Graph,
     allowSysRoles: kbReaders,
     element: (
@@ -38,9 +38,9 @@ const routes = [
       </Suspense>
     ),
   },
-  {
+  retrieve: {
     path: "/retrieve",
-    label: "混合检索与冲突测试",
+    label: "知识检索",
     icon: Icons.Search,
     allowSysRoles: kbReaders,
     element: (
@@ -49,9 +49,9 @@ const routes = [
       </Suspense>
     ),
   },
-  {
+  eval: {
     path: "/eval",
-    label: "Ragas 量化评测看板",
+    label: "质量评测",
     icon: Icons.Chart,
     allowSysRoles: kbReaders,
     element: (
@@ -60,9 +60,9 @@ const routes = [
       </Suspense>
     ),
   },
-  {
+  serviceKeys: {
     path: "/admin/service-keys",
-    label: "跨系统 Service API Key",
+    label: "服务密钥",
     icon: Icons.Key,
     group: "admin",
     allowSysRoles: ["kb_admin"],
@@ -72,8 +72,24 @@ const routes = [
       </Suspense>
     ),
   },
-] satisfies WorkbenchExtraRoute[]
+} satisfies Record<string, WorkbenchExtraRoute>
+
+const workbenchRoutes = Object.values(routes)
+const shortcutRoutes = [
+  routes.review,
+  routes.graph,
+  routes.retrieve,
+  routes.eval,
+  routes.serviceKeys,
+  routes.crawl,
+]
 
 export function App() {
-  return <WorkbenchApp domain="kb" extraRoutes={routes} homeExtra={<OverviewExtra />} />
+  return (
+    <WorkbenchApp
+      domain="kb"
+      extraRoutes={workbenchRoutes}
+      homeExtra={<OverviewExtra routes={shortcutRoutes} />}
+    />
+  )
 }

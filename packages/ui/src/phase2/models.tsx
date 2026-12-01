@@ -485,7 +485,7 @@ function Slots({
   )
 }
 
-const tabs = ["ModelHub 槽位", "操作与计量审计", "异常堆栈 (PGroonga)"]
+const tabs = ["模型槽位", "审计日志", "异常日志"]
 
 export function ModelsPage() {
   const { store } = useDomain(),
@@ -499,7 +499,7 @@ export function ModelsPage() {
         actions={
           !writable ? (
             <Chip dot="muted" mono>
-              auditor 只读
+              只读
             </Chip>
           ) : (
             tab === tabs[0] && (

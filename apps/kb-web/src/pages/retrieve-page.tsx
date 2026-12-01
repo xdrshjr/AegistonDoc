@@ -7,7 +7,7 @@ import { RetrieveProvenance } from "./retrieve-evidence"
 import { RetrieveQa } from "./retrieve-qa"
 import { RetrieveSearch } from "./retrieve-search"
 
-const tabs = ["混合检索与冲突对比", "溯源问答 (RAG QA)", "学术断言核验"]
+const tabs = ["混合检索", "溯源问答", "断言核验"]
 
 export default function RetrievePage() {
   const [tab, setTab] = useState(tabs[0])

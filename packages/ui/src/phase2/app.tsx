@@ -128,7 +128,7 @@ function Shell({ extraRoutes }: { extraRoutes: readonly WorkbenchExtraRoute[] })
   const routes: WorkbenchNavItem[] = [
     {
       path: "/",
-      label: domain === "collab" ? "协同工作台" : "知识库工作台",
+      label: domain === "collab" ? "协同" : "知识库",
       icon: domain === "collab" ? Icons.Doc : Icons.Graph,
     },
     ...extraRoutes.filter(
@@ -138,21 +138,22 @@ function Shell({ extraRoutes }: { extraRoutes: readonly WorkbenchExtraRoute[] })
   if (admin)
     routes.push({
       path: "/admin/users",
-      label: "成员账号与受控邀请码",
+      label: "成员管理",
       icon: Icons.Users,
       group: "admin",
     })
   if (admin || user?.sys_role === "auditor")
     routes.push({
       path: "/admin/models",
-      label: "ModelHub 路由与合规审计",
+      label: "模型与审计",
       icon: Icons.Cpu,
       group: "admin",
     })
+  const adminLabel = "系统管理"
   const groups = extraRoutes.length
     ? [
         { label: "工作台", items: routes.filter((r) => r.group !== "admin") },
-        { label: "系统治理", items: routes.filter((r) => r.group === "admin") },
+        { label: adminLabel, items: routes.filter((r) => r.group === "admin") },
       ]
     : [{ label: "工作台", items: routes }]
   const NavGroup = extraRoutes.length ? SidebarGroup : Fragment
@@ -213,7 +214,7 @@ function Shell({ extraRoutes }: { extraRoutes: readonly WorkbenchExtraRoute[] })
                       create(true)
                     }}
                   >
-                    新建课题组空间
+                    新建空间
                   </DropdownMenuItem>
                 </PermissionGate>
               </DropdownMenuContent>
@@ -254,7 +255,7 @@ function Shell({ extraRoutes }: { extraRoutes: readonly WorkbenchExtraRoute[] })
           </IconSlot>
           {showLabels && (
             <>
-              <span className="truncate">快速跳转与命令…</span>
+              <span className="truncate">搜索或跳转…</span>
               <kbd className="ml-auto rounded-[4px] border border-[var(--line-control)] bg-[var(--bg-subtle)] px-1 font-mono text-[12px] leading-[18px]">
                 ⌘K
               </kbd>
@@ -351,10 +352,10 @@ function Shell({ extraRoutes }: { extraRoutes: readonly WorkbenchExtraRoute[] })
                   data-slot="topbar-breadcrumb"
                   className="inline-flex items-center gap-2 text-muted-foreground group-has-[[data-slot=topbar-content]]:hidden"
                 >
-                  {workspaceRoute ? "工作台" : "系统治理"}
+                  {workspaceRoute ? "工作台" : adminLabel}
                   <Icons.ChevronRight />
                 </span>
-                <h1 className="font-medium text-foreground">{current?.label ?? "权限检查"}</h1>
+                <h1 className="font-medium text-foreground">{current?.label ?? "加载中…"}</h1>
                 <div ref={setTopbarLeading} className="h-full empty:hidden" />
               </div>
               <div ref={setTopbarActions} className="ml-auto empty:hidden" />
@@ -371,7 +372,7 @@ function Shell({ extraRoutes }: { extraRoutes: readonly WorkbenchExtraRoute[] })
       {creating && <NewWorkspace close={() => create(false)} />}
       {commands && (
         <Modal
-          title="命令与快速跳转 (⌘K)"
+          title="快速跳转 (⌘K)"
           description="选择目标页面、切换工作空间或执行常用操作。"
           close={() => command(false)}
         >

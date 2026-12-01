@@ -38,7 +38,7 @@ import {
 } from "./common"
 
 type Receipt = collab.ReceiptCollabRole | kb.ReceiptKbRole
-type DialogKind = "新建成员" | "签发邀请码" | "CSV 批量导入"
+type DialogKind = "新建成员" | "签发邀请码" | "批量导入"
 const csvHeader = "username,display_name,department,sys_role"
 
 function download(name: string, content: string) {
@@ -131,7 +131,7 @@ function AccountDialog({
   const descriptions: Record<DialogKind, string> = {
     新建成员: "创建成员账号并签发一次性初始密码。",
     签发邀请码: "生成受控邀请码并指定预设角色与有效期。",
-    "CSV 批量导入": "按模板上传 CSV 文件批量创建成员账号。",
+    批量导入: "按模板上传 CSV 文件批量创建成员账号。",
   }
   return (
     <Modal
@@ -148,7 +148,7 @@ function AccountDialog({
           const form = new FormData(e.currentTarget),
             fields = Object.fromEntries(form)
           void action.run(async () => {
-            if (kind === "CSV 批量导入") {
+            if (kind === "批量导入") {
               if (!(file instanceof File) || !file.size) throw new Error("请选择 CSV 文件")
               success((await sdk.importUsersCsv({ ...options, body: { file } })).data)
               return
@@ -183,7 +183,7 @@ function AccountDialog({
           })
         }}
       >
-        {kind === "CSV 批量导入" ? (
+        {kind === "批量导入" ? (
           <>
             <p className="text-[13px] leading-[20px] text-muted-foreground">CSV 表头</p>
             <code className="block rounded-[6px] bg-secondary px-3 py-2 font-mono text-[13px] leading-[20px]">
@@ -278,7 +278,7 @@ function AccountDialog({
           </>
         )}
         <Feedback error={action.error} />
-        <Button type="submit" disabled={action.busy || (kind === "CSV 批量导入" && !file)}>
+        <Button type="submit" disabled={action.busy || (kind === "批量导入" && !file)}>
           {kind === "签发邀请码" ? "确认签发" : kind === "新建成员" ? "创建账号" : "导入成员"}
         </Button>
       </form>
@@ -346,11 +346,11 @@ export function UsersPage() {
               </IconSlot>
               签发邀请码
             </Action>
-            <Action size="sm" onClick={() => setDialog("CSV 批量导入")}>
+            <Action size="sm" onClick={() => setDialog("批量导入")}>
               <IconSlot>
                 <Icons.Upload />
               </IconSlot>
-              CSV 批量导入
+              批量导入
             </Action>
             <Button size="sm" onClick={() => setDialog("新建成员")}>
               <IconSlot>
@@ -362,7 +362,7 @@ export function UsersPage() {
         }
       />
       <Segments
-        items={["成员账号", "受控邀请码"]}
+        items={["成员账号", "邀请码"]}
         value={tab}
         change={(v) => {
           setTab(v)
@@ -467,7 +467,7 @@ export function UsersPage() {
                 <IconSlot>
                   <Icons.Key />
                 </IconSlot>
-                受控邀请码
+                邀请码
               </ListGroupHeader>
               {invites.data?.items.map((i) => {
                 const max = i.max_uses ?? 1,
@@ -536,10 +536,10 @@ export function UsersPage() {
           success={(rows) => {
             setDialog(null)
             if (rows) {
-              setReceipt({ rows, batch: dialog === "CSV 批量导入" })
+              setReceipt({ rows, batch: dialog === "批量导入" })
               void refreshUsers()
             } else {
-              setTab("受控邀请码")
+              setTab("邀请码")
               setPage(1)
               void cache.invalidateQueries({ queryKey: ["invites"] })
             }
