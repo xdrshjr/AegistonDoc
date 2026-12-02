@@ -159,6 +159,19 @@ it.each(["todo", "progress", "done", "warning", "blocked"] as const)(
   },
 )
 
+it.each(["ArrowLeft", "Grid", "List", "MoreHorizontal"] as const)(
+  "renders the %s geometric icon",
+  (name) => {
+    const Icon = Icons[name]
+    const { container } = render(<Icon />)
+    const svg = container.querySelector("svg")
+    expect(svg?.getAttribute("viewBox")).toBe("0 0 16 16")
+    expect(svg?.getAttribute("stroke-width")).toBe("1.35")
+    expect(svg?.getAttribute("aria-hidden")).toBe("true")
+    expect(svg?.querySelector("path, rect")).toBeTruthy()
+  },
+)
+
 it.each([
   [0, 0, 0],
   [1, 10, 1],

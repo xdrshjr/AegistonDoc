@@ -281,6 +281,17 @@ export const Icons = {
   ChevronRight: glyph(<path d="M6 3.8L10.2 8L6 12.2" strokeWidth="1.45" />, 12),
   ChevronDown: glyph(<path d="M4.2 6.2L8 10L11.8 6.2" strokeWidth="1.45" />, 12),
   ArrowUp: glyph(<path d="M8 12.8V3.5M8 3.5L4.2 7.3M8 3.5L11.8 7.3" strokeWidth="1.5" />, 14),
+  ArrowLeft: glyph(<path d="M13 8H3M3 8l4-4M3 8l4 4" />),
+  Grid: glyph(
+    <>
+      <rect x="2.5" y="2.5" width="4" height="4" rx="0.7" />
+      <rect x="9.5" y="2.5" width="4" height="4" rx="0.7" />
+      <rect x="2.5" y="9.5" width="4" height="4" rx="0.7" />
+      <rect x="9.5" y="9.5" width="4" height="4" rx="0.7" />
+    </>,
+  ),
+  List: glyph(<path d="M2.5 4h.01M2.5 8h.01M2.5 12h.01M5.5 4h8M5.5 8h8M5.5 12h8" />),
+  MoreHorizontal: glyph(<path d="M3.5 8h.01M8 8h.01M12.5 8h.01" />),
   Lock: glyph(
     <>
       <rect x="3.5" y="7" width="9" height="6.5" rx="1.6" />

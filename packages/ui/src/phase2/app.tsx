@@ -49,7 +49,7 @@ export type WorkbenchNavItem = {
   allowSysRoles?: readonly AuthUser["sys_role"][]
 }
 
-export type WorkbenchExtraRoute = WorkbenchNavItem & { element: ReactNode }
+export type WorkbenchExtraRoute = WorkbenchNavItem & { element: ReactNode; hidden?: boolean }
 
 function isNarrowViewport() {
   return typeof window !== "undefined" && window.matchMedia?.("(max-width: 767px)").matches === true
@@ -132,7 +132,7 @@ function Shell({ extraRoutes }: { extraRoutes: readonly WorkbenchExtraRoute[] })
       icon: domain === "collab" ? Icons.Doc : Icons.Graph,
     },
     ...extraRoutes.filter(
-      (r) => !r.allowSysRoles || (user && r.allowSysRoles.includes(user.sys_role)),
+      (r) => !r.hidden && (!r.allowSysRoles || (user && r.allowSysRoles.includes(user.sys_role))),
     ),
   ]
   if (admin)
@@ -157,7 +157,11 @@ function Shell({ extraRoutes }: { extraRoutes: readonly WorkbenchExtraRoute[] })
       ]
     : [{ label: "工作台", items: routes }]
   const NavGroup = extraRoutes.length ? SidebarGroup : Fragment
-  const current = routes.find((r) => r.path === location.pathname)
+  const current =
+    routes.find((r) => r.path === location.pathname) ??
+    routes
+      .filter((r) => r.path !== "/" && location.pathname.startsWith(`${r.path}/`))
+      .sort((a, b) => b.path.length - a.path.length)[0]
   const workspaceRoute = current && current.group !== "admin"
   const showLabels = !collapsed || mobileOpen
   const narrowViewport = isNarrowViewport()
@@ -270,7 +274,7 @@ function Shell({ extraRoutes }: { extraRoutes: readonly WorkbenchExtraRoute[] })
                 {showLabels && <SidebarGroupLabel>{g.label}</SidebarGroupLabel>}
                 {g.items.map((r) => (
                   <NavLink
-                    end
+                    end={r.path === "/"}
                     key={r.path}
                     to={r.path}
                     title={r.label}
