@@ -31,6 +31,21 @@ const team = {
 function app(path: string, handler: Handler, initial?: typeof admin) {
   return mount(<App />, "collab", path, handler, initial)
 }
+it("offers only the article library in the home shortcuts and sidebar", async () => {
+  app(
+    "/",
+    (c) => (c.path === "auth/me" ? { ...researcher.user, workspaces: [personal] } : empty),
+    researcher,
+  )
+  const shortcuts = within(await screen.findByRole("region", { name: "快捷入口" }))
+  expect(shortcuts.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
+    "/workbench",
+    "/datasets",
+  ])
+  expect(shortcuts.getByRole("link", { name: "文章编纂" })).toBeTruthy()
+  const sidebar = within(screen.getByRole("complementary"))
+  expect(sidebar.getByRole("link", { name: "文章编纂" }).getAttribute("href")).toBe("/workbench")
+})
 it("restores a cookie session when refreshing the login page", async () => {
   const { calls } = app("/login", (c) =>
     c.path === "auth/refresh" ? researcher : { ...researcher.user, workspaces: [personal] },

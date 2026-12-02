@@ -81,7 +81,7 @@ function GalleryWithDestination() {
       extraRoutes={[
         {
           path: "/workbench",
-          label: "协同编纂工作台",
+          label: "文章编纂",
           icon: Icons.Doc,
           element: <WorkbenchPage />,
         },

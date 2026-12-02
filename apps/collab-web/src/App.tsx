@@ -6,16 +6,28 @@ import { WorkbenchApp, type WorkbenchExtraRoute } from "@workspace/ui/phase2"
 import { QueryStatus } from "@workspace/ui/phase2/common"
 
 const WorkbenchPage = lazy(() => import("./pages/workbench-page"))
+const WorkbenchEditorPage = lazy(() => import("./pages/workbench-editor-page"))
 const DatasetsPage = lazy(() => import("./pages/datasets-page"))
 const KbConnectionPage = lazy(() => import("./pages/kb-connection-page"))
 const routes: WorkbenchExtraRoute[] = [
   {
     path: "/workbench",
-    label: "协同编纂工作台",
+    label: "文章编纂",
     icon: Icons.Doc,
     element: (
       <Suspense fallback={<QueryStatus pending error={null} />}>
         <WorkbenchPage />
+      </Suspense>
+    ),
+  },
+  {
+    path: "/workbench/documents/:docId",
+    label: "文章编纂",
+    icon: Icons.Doc,
+    hidden: true,
+    element: (
+      <Suspense fallback={<QueryStatus pending error={null} />}>
+        <WorkbenchEditorPage />
       </Suspense>
     ),
   },
@@ -52,7 +64,7 @@ export function App() {
         <section aria-label="快捷入口">
           <ListGroupHeader>快捷入口</ListGroupHeader>
           {routes
-            .filter((route) => route.group !== "admin")
+            .filter((route) => route.group !== "admin" && !route.hidden)
             .map((route) => (
               <ListRow key={route.path}>
                 <Link

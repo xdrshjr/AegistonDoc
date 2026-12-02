@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useEffectEvent, useRef, useState } from "react"
+import { lazy, Suspense, useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import type { DocxEditorInstance } from "@docx-editor.dev/core/editor"
 import {
@@ -12,9 +12,11 @@ import {
 import { useAuthClient } from "@workspace/ui/auth"
 import { Button } from "@workspace/ui/components/button"
 import { Icons } from "@workspace/ui/components/icons"
+import { TopbarContent } from "@workspace/ui/components/sidebar"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@workspace/ui/components/tabs"
 import { Action, Feedback, QueryStatus, Select, useAction } from "@workspace/ui/phase2/common"
 import {
+  documentDetailKey,
   documentListKey,
   documentOptions,
   downloadDocx,
@@ -40,12 +42,16 @@ const emptyState: CollabAgentState = {}
 export function DocumentWorkspace({
   document,
   threadId,
+  threadPicker,
+  topbarActions,
   options,
   writable,
   onDirty,
 }: {
   document: DocumentInfo
   threadId?: string
+  threadPicker?: ReactNode
+  topbarActions?: ReactNode
   options: WorkspaceOptions
   writable: boolean
   onDirty: (dirty: boolean) => void
@@ -99,6 +105,15 @@ export function DocumentWorkspace({
       : emptyState
   const sidecarBusy = running?.threadId === threadId && running?.sidecar === true
 
+  function updateDocumentCache(data: DocumentInfo) {
+    cache.setQueryData<DocumentInfo[]>(documentListKey(workspaceId), (items) =>
+      items?.map((item) => (item.id === docId ? data : item)),
+    )
+    cache.setQueryData<DocumentInfo>(documentDetailKey(workspaceId, docId), (cached) =>
+      cached ? data : undefined,
+    )
+  }
+
   async function refreshDocument() {
     const controller = new AbortController()
     const { data } = await getDocument(documentOptions(options, docId))
@@ -111,9 +126,7 @@ export function DocumentWorkspace({
     review.resetVersion(data.version)
     version.current = data.version
     cache.setQueryData(contentKey, { source, version: data.version })
-    cache.setQueryData<DocumentInfo[]>(documentListKey(workspaceId), (items) =>
-      items?.map((item) => (item.id === docId ? data : item)),
-    )
+    updateDocumentCache(data)
   }
 
   const lease = useDocumentLease(options, docId, writable)
@@ -172,9 +185,7 @@ export function DocumentWorkspace({
       const updated = await uploadDocx(options, docId, bytes, token)
       version.current = updated.version
       review.persistVersion(updated.version)
-      cache.setQueryData<DocumentInfo[]>(documentListKey(workspaceId), (items) =>
-        items?.map((item) => (item.id === docId ? updated : item)),
-      )
+      updateDocumentCache(updated)
       if (revision === mutationVersion.current) setDirty(false)
       setNotice("文档已保存")
     })
@@ -216,6 +227,30 @@ export function DocumentWorkspace({
 
   return (
     <>
+      <TopbarContent
+        actions={
+          <>
+            {topbarActions}
+            <Action
+              className="hidden xl:inline-flex"
+              aria-expanded={!collapsed}
+              aria-controls="collab-inspector"
+              onClick={() => setCollapsed(!collapsed)}
+            >
+              {collapsed ? "展开检查器" : "折叠检查器"}
+            </Action>
+            <Action
+              ref={toggleRef}
+              className="xl:hidden"
+              aria-expanded={mobileInspector}
+              aria-controls="collab-inspector"
+              onClick={() => setMobileInspector(!mobileInspector)}
+            >
+              检查器
+            </Action>
+          </>
+        }
+      />
       <section aria-label="文稿编辑器" className="flex min-h-0 min-w-0 flex-col overflow-hidden">
         <header className="flex min-h-11 flex-wrap items-center justify-between gap-2 border-b border-[var(--line-panel)] px-4 py-2">
           <div className="min-w-0">
@@ -291,23 +326,6 @@ export function DocumentWorkspace({
                 </Button>
               </>
             )}
-            <Action
-              className="hidden xl:inline-flex"
-              aria-expanded={!collapsed}
-              aria-controls="collab-inspector"
-              onClick={() => setCollapsed(!collapsed)}
-            >
-              {collapsed ? "展开检查器" : "折叠检查器"}
-            </Action>
-            <Action
-              ref={toggleRef}
-              className="xl:hidden"
-              aria-expanded={mobileInspector}
-              aria-controls="collab-inspector"
-              onClick={() => setMobileInspector(!mobileInspector)}
-            >
-              检查器
-            </Action>
           </div>
         </header>
         <Feedback error={lease.error} onRetry={() => void lease.retry()} />
@@ -388,6 +406,7 @@ export function DocumentWorkspace({
             keepMounted
             className="mt-0 min-h-0 flex-1 flex-col not-[hidden]:flex"
           >
+            {threadPicker}
             {threadId ? (
               <AgentInspector
                 key={threadId}

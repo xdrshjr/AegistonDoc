@@ -3,7 +3,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { createThread, listThreads, type ThreadInfo } from "@workspace/api-client/collab"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
-import { ListGroupHeader } from "@workspace/ui/components/table"
 import {
   Action,
   Feedback,
@@ -45,18 +44,15 @@ export function ThreadPicker({
   const action = useAction()
   const cache = useQueryClient()
   return (
-    <section aria-label="对话线程">
-      <ListGroupHeader>对话线程</ListGroupHeader>
-      <div className="space-y-2 p-2">
-        <QueryStatus
-          pending={threads.isPending}
-          error={threads.error}
-          onRetry={() => void threads.refetch()}
-        />
+    <section
+      aria-label="对话线程"
+      className="shrink-0 border-b border-[var(--line-subtle)] px-2.5 py-2"
+    >
+      <div className="flex items-center gap-2">
         {threads.data?.length ? (
           <Select
             aria-label="切换对话线程"
-            className="w-full"
+            className="h-7 min-w-0 flex-1 truncate"
             value={threadId ?? ""}
             onChange={(event) => select(event.target.value)}
           >
@@ -67,10 +63,20 @@ export function ThreadPicker({
             ))}
           </Select>
         ) : threads.isSuccess ? (
-          <p className="text-xs text-muted-foreground">此文档暂无对话线程</p>
-        ) : null}
+          <p className="flex-1 text-xs text-muted-foreground">此文档暂无对话线程</p>
+        ) : (
+          <div className="min-w-0 flex-1 [&>[role=status]]:p-0">
+            <QueryStatus
+              pending={threads.isPending}
+              error={threads.error}
+              onRetry={() => void threads.refetch()}
+            />
+          </div>
+        )}
         {writable && (
           <Action
+            aria-label="新建线程"
+            className="shrink-0"
             onClick={() => {
               setTitle("")
               action.reset()

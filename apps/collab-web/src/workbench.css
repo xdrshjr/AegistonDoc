@@ -22,22 +22,17 @@
   background-color: var(--shiki-dark-bg);
 }
 
-.collab-workbench {
-  grid-template-columns: minmax(160px, 216px) minmax(0, 1fr);
+.collab-editor-shell {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .collab-inspector {
   display: none;
 }
 
-.collab-workbench [data-selected="true"] {
-  background: var(--sidebar-accent);
-  color: var(--sidebar-accent-foreground);
-}
-
 @media (min-width: 1280px) {
-  .collab-workbench:has(.collab-inspector:not(.collab-inspector-collapsed)) {
-    grid-template-columns: minmax(160px, 216px) minmax(0, 1fr) 332px;
+  .collab-editor-shell:has(.collab-inspector:not(.collab-inspector-collapsed)) {
+    grid-template-columns: minmax(0, 1fr) 332px;
   }
 
   .collab-inspector:not(.collab-inspector-collapsed) {
@@ -53,19 +48,6 @@
     width: min(348px, 100%);
     display: flex;
     box-shadow: -12px 0 30px rgb(0 0 0 / 16%);
-  }
-}
-
-@media (max-width: 640px) {
-  .collab-workbench {
-    height: auto;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(9rem, 15rem) minmax(32rem, 1fr);
-  }
-
-  .collab-workbench > :first-child {
-    border-right: 0;
-    border-bottom: 1px solid var(--line-panel);
   }
 }
 

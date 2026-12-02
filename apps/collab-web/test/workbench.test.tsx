@@ -11,6 +11,7 @@ import type {
 import { App } from "../src/App"
 import {
   click,
+  failure,
   fill,
   mount,
   session,
@@ -63,12 +64,19 @@ const engine = vi.hoisted(() => {
 })
 
 vi.mock("../src/components/online-docx", () => ({
-  default: function EditorMock({ connect, readOnly }: ComponentProps<typeof OnlineDocx>) {
+  default: function EditorMock({ connect, readOnly, onChange }: ComponentProps<typeof OnlineDocx>) {
     useEffect(() => {
       connect(engine.editor as unknown as NonNullable<Parameters<typeof connect>[0]>)
       return () => connect(null)
     }, [connect])
-    return <div aria-label="DOCX 编辑器" data-readonly={String(readOnly)} />
+    return (
+      <div
+        aria-label="DOCX 编辑器"
+        data-readonly={String(readOnly)}
+        contentEditable={!readOnly}
+        onInput={readOnly ? undefined : onChange}
+      />
+    )
   },
 }))
 
@@ -95,6 +103,7 @@ const space = {
   name: "科研工作空间",
   owner_id: user.user.id,
 }
+const team = { ...space, id: "team", name: "合作工作空间", ws_type: "team" }
 const now = "2026-11-28T00:00:00"
 const paper: DocumentInfo = {
   id: "paper",
@@ -113,6 +122,7 @@ const paper: DocumentInfo = {
   updated_by_id: user.user.id,
 }
 const template: DocumentInfo = { ...paper, id: "template", title: "报告模板", doc_kind: "template" }
+const archived: DocumentInfo = { ...paper, id: "archived", title: "归档报告", status: "archived" }
 const thread: ThreadInfo = {
   id: "thread",
   workspace_id: space.id,
@@ -148,19 +158,22 @@ const objectFetch = vi.fn<(resource: RequestInfo | URL, init?: RequestInit) => P
 const makeObjectResponse = () => Promise.resolve(new Response(new Uint8Array([1, 2, 3])))
 
 function workbench({
+  path: initialPath = "/workbench",
   viewer = false,
   state = {},
   latest = null,
   initial = user,
   handler,
 }: {
+  path?: string
   viewer?: boolean
   state?: CollabAgentState
   latest?: string | null
   initial?: typeof user
   handler?: Handler
 } = {}) {
-  let documents = [paper, template]
+  let documents = [paper, template, archived]
+  let threads = [thread]
   let locked = false
   let version = 1
   const lease = {
@@ -173,18 +186,18 @@ function workbench({
   return mount(
     <App />,
     "collab",
-    "/workbench",
+    initialPath,
     (call) => {
       const override = handler?.(call)
       if (override !== undefined) return override
-      const { path, method, body } = call
+      const { path, method, body, workspace } = call
       if (path === "auth/me")
         return {
           ...user.user,
-          workspaces: [{ ...space, ws_role: viewer ? "ws_viewer" : space.ws_role }],
+          workspaces: [{ ...space, ws_role: viewer ? "ws_viewer" : space.ws_role }, team],
         }
       if (path === "auth/refresh") return { ...user, access_token: "refreshed" }
-      if (path === "documents" && method === "get") return documents
+      if (path === "documents" && method === "get") return workspace === team.id ? [] : documents
       if (path === "documents" && method === "post") {
         const input = body as { title: string; defer_upload: boolean }
         const record = {
@@ -227,13 +240,20 @@ function workbench({
         return null
       }
       if (path.startsWith("documents/"))
-        return documents.find((item) => item.id === path.split("/")[1])
-      if (path === "threads" && method === "post")
-        return { ...thread, id: "new-thread", title: (body as { title: string }).title }
-      if (path === "threads") return [thread]
+        return (
+          documents.find((item) => item.id === path.split("/")[1]) ??
+          failure(404, "DOCUMENT_NOT_FOUND")
+        )
+      if (path === "threads" && method === "post") {
+        const added = { ...thread, id: "new-thread", title: (body as { title: string }).title }
+        threads = [added, ...threads]
+        return added
+      }
+      if (path === "threads") return threads
       if (path.endsWith("/state")) return { active_doc_id: paper.id, ...state }
       if (path.startsWith("threads/")) return { ...thread, last_stream_id: latest }
       if (path === "memories/files/content") return { content_markdown: "# 记忆" }
+      if (path === "memories/files" && method === "get") return [{ path: "/notes.md" }]
       return []
     },
     initial,
@@ -241,6 +261,7 @@ function workbench({
 }
 
 beforeEach(() => {
+  localStorage.clear()
   sessionStorage.clear()
   engine.editor.getReviewItems.mockReturnValue([])
   vi.clearAllMocks()
@@ -248,37 +269,173 @@ beforeEach(() => {
   vi.stubGlobal("fetch", objectFetch)
 })
 
+async function editorAt(doc: Pick<DocumentInfo, "id" | "title"> = paper) {
+  await screen.findByRole("heading", { name: doc.title, level: 2 }, { timeout: 6000 })
+  expect(screen.getByTestId("location").textContent).toBe(`/workbench/documents/${doc.id}`)
+  return screen.findByLabelText("DOCX 编辑器", undefined, { timeout: 6000 })
+}
+
+async function openFromLibrary(doc = paper) {
+  fireEvent.click(await screen.findByRole("button", { name: doc.title }, { timeout: 6000 }))
+  return editorAt(doc)
+}
+
+async function chooseMenu(trigger: string, item: string | RegExp) {
+  click(trigger)
+  fireEvent.click(await screen.findByRole("menuitem", { name: item }))
+}
+
+async function makeDirty() {
+  const editor = await openFromLibrary()
+  click("获取编辑锁")
+  await screen.findByText(/编辑锁已获取/)
+  fireEvent.input(editor)
+  await screen.findByText(/未保存/)
+}
+
 afterEach(() => {
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })
 
-it("loads the document and template tree, filters it, creates from a template and completes a signed upload", async () => {
+it("opens a gallery document in the editor using the workspace list and returns to the library", async () => {
   const { calls } = workbench()
-  await screen.findByLabelText("DOCX 编辑器", undefined, { timeout: 6000 })
+  await screen.findByRole("button", { name: paper.title }, { timeout: 6000 })
+  expect(screen.queryByLabelText("DOCX 编辑器")).toBeNull()
+  expect(calls.some(({ path }) => /download-url|lease|threads/.test(path))).toBe(false)
+  await openFromLibrary()
   expect(screen.getByRole("region", { name: "文稿编辑器" })).toBeTruthy()
   expect(screen.getByRole("region", { name: "检查器" })).toBeTruthy()
-  expect(
-    within(screen.getByRole("region", { name: "模板列表" })).getByText("报告模板"),
-  ).toBeTruthy()
-  fill("搜索文档和模板", "模板")
-  expect(screen.queryByRole("button", { name: "毫米波报告" })).toBeNull()
-  fill("搜索文档和模板", "")
+  expect(screen.getByRole("link", { name: "文章编纂" }).getAttribute("aria-current")).toBe("page")
+  expect(calls.some(({ path }) => path === "documents/paper")).toBe(false)
+  const inspector = screen.getByRole("region", { name: "检查器" })
+  click("折叠检查器")
+  expect(inspector.classList.contains("collab-inspector-collapsed")).toBe(true)
+  click("展开检查器")
+  expect(inspector.classList.contains("collab-inspector-collapsed")).toBe(false)
+  click("检查器")
+  expect(inspector.classList.contains("collab-inspector-open")).toBe(true)
+  fireEvent.keyDown(inspector, { key: "Escape" })
+  expect(inspector.classList.contains("collab-inspector-open")).toBe(false)
+  click("返回文档库")
+  await screen.findByRole("button", { name: paper.title })
+  expect(screen.getByTestId("location").textContent).toBe("/workbench")
+  expect(screen.queryByLabelText("DOCX 编辑器")).toBeNull()
+})
 
+it("quickly switches to an active template and excludes archived documents", async () => {
+  workbench()
+  await openFromLibrary()
+  const switcher = screen.getByRole("button", { name: "切换文档" })
+  expect(switcher.textContent).toBe(paper.title)
+  fireEvent.click(switcher)
+  const item = await screen.findByRole("menuitem", { name: template.title })
+  expect(screen.queryByRole("menuitem", { name: archived.title })).toBeNull()
+  fireEvent.click(item)
+  await editorAt(template)
+  expect(screen.queryByRole("dialog", { name: "离开当前文档" })).toBeNull()
+  expect(screen.getByRole("button", { name: "切换文档" }).textContent).toBe(template.title)
+})
+
+it("guards both editor navigation controls while a document has unsaved changes", async () => {
+  const { calls } = workbench()
+  await makeDirty()
+  const beforeUnload = new Event("beforeunload", { cancelable: true })
+  window.dispatchEvent(beforeUnload)
+  expect(beforeUnload.defaultPrevented).toBe(true)
+
+  click("返回文档库")
+  await screen.findByRole("dialog", { name: "离开当前文档" })
+  click("继续编辑")
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+  expect(screen.getByTestId("location").textContent).toBe("/workbench/documents/paper")
+  expect(screen.getByText(/未保存/)).toBeTruthy()
+
+  await chooseMenu("切换文档", template.title)
+  await screen.findByRole("dialog", { name: "离开当前文档" })
+  expect(screen.getByTestId("location").textContent).toBe("/workbench/documents/paper")
+  click("确认离开")
+  const editor = await editorAt(template)
+  expect(editor.dataset.readonly).toBe("true")
+  expect(screen.queryByText(/未保存/)).toBeNull()
+  expect(
+    calls.some(({ path, method }) => path === "documents/paper/lease" && method === "delete"),
+  ).toBe(true)
+  const afterLeaving = new Event("beforeunload", { cancelable: true })
+  window.dispatchEvent(afterLeaving)
+  expect(afterLeaving.defaultPrevented).toBe(false)
+})
+
+it("returns to the new workspace library when switching workspaces from the editor", async () => {
+  const { calls, store } = workbench()
+  await makeDirty()
+  await chooseMenu("切换工作空间", /合作工作空间/)
+  await screen.findByRole("heading", { name: team.name })
+  expect(screen.getByTestId("location").textContent).toBe("/workbench")
+  expect(store.getState().currentWorkspaceId).toBe(team.id)
+  expect(screen.queryByRole("dialog", { name: "离开当前文档" })).toBeNull()
+  await waitFor(() =>
+    expect(calls.some(({ path, workspace }) => path === "documents" && workspace === team.id)).toBe(
+      true,
+    ),
+  )
+  expect(
+    calls.some(
+      ({ path, workspace }) => path.startsWith("documents/paper") && workspace === team.id,
+    ),
+  ).toBe(false)
+})
+
+it("resolves a direct link with a document absent from the workspace list", async () => {
+  const { calls } = workbench({
+    path: "/workbench/documents/paper",
+    handler: ({ path }) => (path === "documents" ? [template] : undefined),
+  })
+  await editorAt()
+  const requestedPaths = calls.map(({ path }) => path)
+  expect(requestedPaths.indexOf("documents/paper")).toBeGreaterThan(
+    requestedPaths.indexOf("documents"),
+  )
+  expect(calls.find(({ path }) => path === "documents/paper")?.workspace).toBe(space.id)
+})
+
+it.each(["detail", "list"] as const)(
+  "returns to the library after a %s load failure",
+  async (source) => {
+    const { calls } = workbench({
+      path: "/workbench/documents/missing",
+      handler: ({ path }) => {
+        if (source === "list" && path === "documents") failure(503, "DOCUMENTS_UNAVAILABLE")
+      },
+    })
+    await screen.findByText(/无法打开文档/)
+    expect(screen.queryByLabelText("DOCX 编辑器")).toBeNull()
+    expect(calls.filter(({ path }) => path === "documents/missing")).toHaveLength(
+      source === "detail" ? 1 : 0,
+    )
+    click("返回文档库")
+    await waitFor(() => expect(screen.getByTestId("location").textContent).toBe("/workbench"))
+  },
+)
+
+it("creates from a template and completes a signed upload before opening each editor", async () => {
+  const { calls } = workbench()
+  await screen.findByRole("button", { name: template.title })
   click("新建文档")
   fill("文档名称", "基于模板的报告")
   fill("起始模板", "template")
   click("创建文档")
-  await screen.findByRole("heading", { name: "基于模板的报告" })
+  await editorAt({ id: "created", title: "基于模板的报告" })
   expect(
     calls.find((call) => call.path === "documents" && call.method === "post")?.body,
   ).toMatchObject({ template_id: "template", title: "基于模板的报告" })
 
-  click("上传 DOCX")
+  click("返回文档库")
+  fireEvent.click(await screen.findByRole("button", { name: "上传 DOCX" }))
   const file = new File(["docx"], "本地报告.docx")
   fireEvent.change(screen.getByLabelText("DOCX 文件"), { target: { files: [file] } })
   click("确认上传")
-  await screen.findByRole("heading", { name: "本地报告" })
+  await editorAt({ id: "uploaded", title: "本地报告" })
   expect(objectFetch).toHaveBeenCalledWith("/objects/upload", {
     method: "PUT",
     headers: { "Content-Type": "application/octet-stream" },
@@ -293,7 +450,9 @@ it("loads the document and template tree, filters it, creates from a template an
       .every((call) => call.workspace === space.id),
   ).toBe(true)
 
-  click("删除所选文档")
+  click("返回文档库")
+  await screen.findByRole("button", { name: "本地报告" })
+  await chooseMenu("更多操作：本地报告", "删除文档")
   await screen.findByRole("dialog", { name: "删除文档" })
   click("确认删除")
   await waitFor(() => expect(screen.queryByRole("button", { name: "本地报告" })).toBeNull())
@@ -305,13 +464,16 @@ it("loads the document and template tree, filters it, creates from a template an
 it("exports a document, acquires and releases a lease, and saves editor bytes", async () => {
   const download = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {})
   const { calls } = workbench()
-  const editor = await screen.findByLabelText("DOCX 编辑器", undefined, { timeout: 6000 })
+  const editor = await openFromLibrary()
   expect(editor.dataset.readonly).toBe("true")
   click("获取编辑锁")
   await screen.findByText(/编辑锁已获取.*chen/)
   expect(editor.dataset.readonly).toBe("false")
+  fireEvent.input(editor)
+  await screen.findByText(/未保存/)
   click("保存文档")
   await screen.findByText("文档已保存")
+  expect(screen.queryByText(/未保存/)).toBeNull()
   expect(engine.editor.save).toHaveBeenCalled()
   const put = objectFetch.mock.calls.find(([url]) => url === "/objects/upload")
   expect(put?.[1]?.body).toEqual(new ArrayBuffer(3))
@@ -330,9 +492,12 @@ it("exports a document, acquires and releases a lease, and saves editor bytes", 
 
 it("opens and edits a workspace memory file and creates an associated thread", async () => {
   const { calls } = workbench()
-  await screen.findByLabelText("DOCX 编辑器", undefined, { timeout: 6000 })
-  click("/outline.md")
-  await screen.findByLabelText("记忆内容")
+  await openFromLibrary()
+  click("空间记忆")
+  await screen.findByRole("menuitem", { name: "/notes.md" })
+  expect(screen.getByRole("menuitem", { name: "/glossary.md" })).toBeTruthy()
+  fireEvent.click(screen.getByRole("menuitem", { name: "/outline.md" }))
+  expect((await screen.findByLabelText<HTMLTextAreaElement>("记忆内容")).value).toBe("# 记忆")
   fill("记忆内容", "# 更新")
   click("保存记忆")
   await waitFor(() => expect(calls.some(({ method }) => method === "put")).toBe(true))
@@ -340,13 +505,25 @@ it("opens and edits a workspace memory file and creates an associated thread", a
     path: "/outline.md",
     content_markdown: "# 更新",
   })
-  click("新建线程")
+  const inspector = within(screen.getByRole("region", { name: "检查器" }))
+  const picker = within(inspector.getByRole("region", { name: "对话线程" }))
+  fireEvent.click(picker.getByRole("button", { name: "新建线程" }))
+  await screen.findByRole("dialog", { name: "新建对话线程" })
   fill("线程名称", "章节讨论")
   click("创建线程")
   await screen.findByRole("option", { name: "章节讨论" })
   expect(
     calls.find(({ method, path }) => path === "threads" && method === "post")?.body,
   ).toMatchObject({ document_id: "paper", title: "章节讨论" })
+  const threadKey = `collab-workbench:${user.user.id}:${space.id}:thread:${paper.id}`
+  expect(sessionStorage.getItem(threadKey)).toBe("new-thread")
+  fill("切换对话线程", thread.id)
+  click("返回文档库")
+  await openFromLibrary()
+  await waitFor(() =>
+    expect(screen.getByLabelText<HTMLSelectElement>("切换对话线程").value).toBe(thread.id),
+  )
+  expect(sessionStorage.getItem(threadKey)).toBe(thread.id)
 })
 
 it("streams KaTeX, Shiki, todos and citations, then resumes with an edited outline", async () => {
@@ -388,7 +565,7 @@ it("streams KaTeX, Shiki, todos and citations, then resumes with an edited outli
     )
   })
   workbench()
-  await screen.findByLabelText("DOCX 编辑器", undefined, { timeout: 6000 })
+  await openFromLibrary()
   await waitFor(() =>
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "发送" }).disabled).toBe(true),
   )
@@ -443,7 +620,7 @@ it.each(["采纳", "忽略"] as const)(
         ],
       },
     })
-    await screen.findByLabelText("DOCX 编辑器", undefined, { timeout: 6000 })
+    await openFromLibrary()
     click("获取编辑锁")
     await waitFor(() => expect(engine.apply).toHaveBeenCalledTimes(1))
     expect(engine.apply).toHaveBeenCalledWith(
@@ -479,7 +656,7 @@ it.each(["采纳", "忽略"] as const)(
   },
 )
 
-it("keeps viewers read-only in the editor, memory and review panes", async () => {
+it("keeps viewers read-only in the gallery, editor, memory and review panes", async () => {
   const { calls } = workbench({
     viewer: true,
     state: {
@@ -495,23 +672,23 @@ it("keeps viewers read-only in the editor, memory and review panes", async () =>
       },
     },
   })
-  const editor = await screen.findByLabelText("DOCX 编辑器", undefined, { timeout: 6000 })
+  await screen.findByRole("button", { name: paper.title })
+  expect(screen.getByText("只读访问")).toBeTruthy()
+  expect(screen.queryByRole("button", { name: "新建文档" })).toBeNull()
+  expect(screen.queryByRole("button", { name: "上传 DOCX" })).toBeNull()
+  click(`更多操作：${template.title}`)
+  await screen.findByRole("menuitem", { name: "打开文档" })
+  expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual(["打开文档"])
+  fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" })
+  await waitFor(() => expect(screen.queryByRole("menu")).toBeNull())
+  const editor = await openFromLibrary()
   expect(editor.dataset.readonly).toBe("true")
   expect(screen.getAllByText(/只读访问/).length).toBeGreaterThan(0)
   await screen.findByRole("heading", { name: "确认大纲" })
   expect(screen.queryByLabelText("文稿提交方式")).toBeNull()
-  for (const name of [
-    "新建文档",
-    "上传 DOCX",
-    "删除所选文档",
-    "新建线程",
-    "获取编辑锁",
-    "保存文档",
-    "确认并继续",
-    "发送",
-  ])
+  for (const name of ["新建线程", "获取编辑锁", "保存文档", "确认并继续", "发送"])
     expect(screen.queryByRole("button", { name })).toBeNull()
-  click("/glossary.md")
+  await chooseMenu("空间记忆", "/glossary.md")
   const memory = await screen.findByLabelText<HTMLTextAreaElement>("记忆内容")
   expect(memory.readOnly).toBe(true)
   expect(screen.queryByRole("button", { name: "保存记忆" })).toBeNull()
@@ -535,7 +712,7 @@ const researchCitation = {
 
 it("formats research evidence and inserts numbered references as tracked DOCX changes", async () => {
   workbench({ state: { citations: [researchCitation] } })
-  await screen.findByLabelText("DOCX 编辑器", undefined, { timeout: 6000 })
+  await openFromLibrary()
   await screen.findByRole("button", { name: "格式化引用" })
   click("格式化引用")
   const citations = await screen.findByRole("region", { name: "引文管理" })
@@ -573,6 +750,7 @@ it("lets viewers format and copy citations without offering document writes", as
   const writeText = vi.fn(async () => {})
   vi.stubGlobal("navigator", Object.assign(Object.create(navigator), { clipboard: { writeText } }))
   workbench({ viewer: true, state: { citations: [researchCitation] } })
+  await openFromLibrary()
   await screen.findByRole("button", { name: "格式化引用" })
   click("格式化引用")
   const citations = await screen.findByRole("region", { name: "引文管理" })

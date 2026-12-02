@@ -35,6 +35,10 @@ export function documentOptions(options: WorkspaceOptions, docId: string, leaseT
 
 export const workspaceKeys = (workspaceId: string) => ["collab-workbench", workspaceId]
 export const documentListKey = (workspaceId: string) => [...workspaceKeys(workspaceId), "documents"]
+export const documentDetailKey = (workspaceId: string, docId: string) => [
+  ...documentListKey(workspaceId),
+  docId,
+]
 
 export function useWorkspaceDocuments(options: WorkspaceOptions) {
   return useQuery({
