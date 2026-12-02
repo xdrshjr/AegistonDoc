@@ -1,5 +1,8 @@
+import { useQuery } from "@tanstack/react-query"
 import {
   completeDocumentUpload,
+  listDocuments,
+  listMemoryFiles,
   presignDocumentDownload,
   presignDocumentUpload,
   type DocumentFormat,
@@ -32,6 +35,20 @@ export function documentOptions(options: WorkspaceOptions, docId: string, leaseT
 
 export const workspaceKeys = (workspaceId: string) => ["collab-workbench", workspaceId]
 export const documentListKey = (workspaceId: string) => [...workspaceKeys(workspaceId), "documents"]
+
+export function useWorkspaceDocuments(options: WorkspaceOptions) {
+  return useQuery({
+    queryKey: documentListKey(options.headers["X-Workspace-ID"]),
+    queryFn: async ({ signal }) => (await listDocuments({ ...options, signal })).data,
+  })
+}
+
+export function useWorkspaceMemories(options: WorkspaceOptions) {
+  return useQuery({
+    queryKey: [...workspaceKeys(options.headers["X-Workspace-ID"]), "memories"],
+    queryFn: async ({ signal }) => (await listMemoryFiles({ ...options, signal })).data,
+  })
+}
 
 export async function downloadDocx(options: WorkspaceOptions, docId: string, signal: AbortSignal) {
   const { data } = await presignDocumentDownload({ ...documentOptions(options, docId), signal })
