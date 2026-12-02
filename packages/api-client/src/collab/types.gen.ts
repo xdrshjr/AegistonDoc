@@ -42,6 +42,27 @@ export type AddCommentOp = {
 export type AgentMode = 'planner' | 'research' | 'drafting' | 'review' | 'chat';
 
 /**
+ * AggregateDataset
+ */
+export type AggregateDataset = {
+    aggregation?: Aggregation | null;
+    /**
+     * Bins
+     */
+    bins?: number;
+    chart_type: ChartType;
+    group_by?: ColumnName | null;
+    /**
+     * Limit
+     */
+    limit?: number;
+    x_column: ColumnName;
+    y_column?: ColumnName | null;
+};
+
+export type Aggregation = 'sum' | 'mean' | 'median' | 'count' | 'min' | 'max';
+
+/**
  * AuditInfo
  */
 export type AuditInfo = {
@@ -87,6 +108,24 @@ export type AuditInfo = {
      * Workspace Id
      */
     workspace_id: string | null;
+};
+
+/**
+ * Body_createDataset
+ */
+export type BodyCreateDataset = {
+    /**
+     * Description
+     */
+    description?: string | null;
+    /**
+     * File
+     */
+    file: Blob | File;
+    /**
+     * Name
+     */
+    name?: string | null;
 };
 
 /**
@@ -286,6 +325,66 @@ export type ChangePasswordRequest = {
 };
 
 /**
+ * ChartData
+ */
+export type ChartData = {
+    /**
+     * Categories
+     */
+    categories?: Array<string>;
+    /**
+     * Series
+     */
+    series: Array<ChartSeries>;
+    stats: ChartStats;
+};
+
+/**
+ * ChartSeries
+ */
+export type ChartSeries = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Points
+     */
+    points?: Array<[
+        number,
+        number
+    ]>;
+    /**
+     * Values
+     */
+    values?: Array<number | null>;
+};
+
+/**
+ * ChartStats
+ */
+export type ChartStats = {
+    /**
+     * Displayed Items
+     */
+    displayed_items: number;
+    /**
+     * Matched Rows
+     */
+    matched_rows: number;
+    /**
+     * Row Count
+     */
+    row_count: number;
+    /**
+     * Truncated
+     */
+    truncated: boolean;
+};
+
+export type ChartType = 'bar' | 'line' | 'scatter' | 'pie' | 'histogram';
+
+/**
  * CitationItem
  */
 export type CitationItem = {
@@ -328,6 +427,84 @@ export type CitationItem = {
 };
 
 export type ClaimVerdict = 'supported' | 'contradicted' | 'conflicting_sources' | 'insufficient_evidence';
+
+/**
+ * CleanCounts
+ */
+export type CleanCounts = {
+    /**
+     * Null Count
+     */
+    null_count: number;
+    /**
+     * Row Count
+     */
+    row_count: number;
+};
+
+/**
+ * CleanDataset
+ */
+export type CleanDataset = {
+    /**
+     * Operations
+     */
+    operations: Array<CleanRule>;
+    /**
+     * Preview Only
+     */
+    preview_only?: boolean;
+    /**
+     * Save As New
+     */
+    save_as_new?: boolean;
+};
+
+/**
+ * CleanResult
+ */
+export type CleanResult = {
+    after: CleanCounts;
+    before: CleanCounts;
+    /**
+     * Columns
+     */
+    columns: Array<DatasetColumn>;
+    dataset?: DatasetInfo | null;
+    /**
+     * Preview Rows
+     */
+    preview_rows: Array<PreviewRow>;
+    summary: DatasetSummary;
+};
+
+/**
+ * CleanRule
+ */
+export type CleanRule = {
+    column?: ColumnName | null;
+    /**
+     * Columns
+     */
+    columns?: Array<ColumnName>;
+    /**
+     * Max
+     */
+    max?: number | null;
+    /**
+     * Min
+     */
+    min?: number | null;
+    new_name?: ColumnName | null;
+    /**
+     * Op
+     */
+    op: 'drop_nulls' | 'fill_nulls' | 'deduplicate' | 'trim_whitespace' | 'filter_range' | 'rename_column' | 'cast_numeric';
+    /**
+     * Value
+     */
+    value?: string | boolean | number | number | null;
+};
 
 /**
  * CollabAgentState
@@ -473,6 +650,8 @@ export type CollabRole = 'sys_admin' | 'researcher' | 'auditor';
 
 export type CollabSlotType = 'chat';
 
+export type ColumnName = string;
+
 export type CommitMode = 'live_preview' | 'sidecar_commit';
 
 /**
@@ -577,6 +756,144 @@ export type CreateWorkspace = {
      * Name
      */
     name: string;
+};
+
+/**
+ * DatasetColumn
+ */
+export type DatasetColumn = {
+    /**
+     * Dtype
+     */
+    dtype: string;
+    /**
+     * Missing Rate
+     */
+    missing_rate: number;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Null Count
+     */
+    null_count: number;
+    /**
+     * Numeric
+     */
+    numeric: boolean;
+    /**
+     * Unique Count
+     */
+    unique_count: number;
+};
+
+/**
+ * DatasetDetail
+ */
+export type DatasetDetail = {
+    /**
+     * Columns Json
+     */
+    columns_json: Array<DatasetColumn>;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Created By Id
+     */
+    created_by_id: string;
+    /**
+     * Description
+     */
+    description: string | null;
+    file_format: FileFormat;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Preview Rows
+     */
+    preview_rows: Array<PreviewRow>;
+    /**
+     * Row Count
+     */
+    row_count: number | null;
+    summary_json: DatasetSummary;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+    /**
+     * Workspace Id
+     */
+    workspace_id: string;
+};
+
+/**
+ * DatasetInfo
+ */
+export type DatasetInfo = {
+    /**
+     * Columns Json
+     */
+    columns_json: Array<DatasetColumn>;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Created By Id
+     */
+    created_by_id: string;
+    /**
+     * Description
+     */
+    description: string | null;
+    file_format: FileFormat;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Row Count
+     */
+    row_count: number | null;
+    summary_json: DatasetSummary;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+    /**
+     * Workspace Id
+     */
+    workspace_id: string;
+};
+
+/**
+ * DatasetSummary
+ */
+export type DatasetSummary = {
+    /**
+     * Null Count
+     */
+    null_count?: number;
+    /**
+     * Numeric
+     */
+    numeric?: {
+        [key: string]: NumericStats;
+    };
 };
 
 /**
@@ -1120,6 +1437,8 @@ export type ExportDocument = {
     target_format?: DocumentFormat;
 };
 
+export type FileFormat = 'csv' | 'json' | 'parquet' | 'xlsx';
+
 /**
  * GrantedDocumentLease
  */
@@ -1310,6 +1629,32 @@ export type NewDocument = {
 };
 
 /**
+ * NumericStats
+ */
+export type NumericStats = {
+    /**
+     * Max
+     */
+    max: number | null;
+    /**
+     * Mean
+     */
+    mean: number | null;
+    /**
+     * Median
+     */
+    median: number | null;
+    /**
+     * Min
+     */
+    min: number | null;
+    /**
+     * Std
+     */
+    std: number | null;
+};
+
+/**
  * OutlineDecision
  */
 export type OutlineDecision = {
@@ -1457,6 +1802,10 @@ export type PresignedUrl = {
      * Url
      */
     url: string;
+};
+
+export type PreviewRow = {
+    [key: string]: Scalar;
 };
 
 /**
@@ -1695,6 +2044,8 @@ export type RunMessage = {
      */
     type: 'user' | 'human';
 };
+
+export type Scalar = string | number | number | boolean | null;
 
 /**
  * SlotView[CollabSlotType]
@@ -2075,6 +2426,10 @@ export type WorkspaceInfo = {
 };
 
 export type WorkspaceRole = 'ws_owner' | 'ws_editor' | 'ws_viewer';
+
+export type PreviewRowWritable = {
+    [key: string]: Scalar;
+};
 
 /**
  * SlotWrite[CollabSlotType]
@@ -2704,6 +3059,219 @@ export type RegisterByInviteResponses = {
 };
 
 export type RegisterByInviteResponse = RegisterByInviteResponses[keyof RegisterByInviteResponses];
+
+export type ListDatasetsData = {
+    body?: never;
+    headers: {
+        /**
+         * X-Workspace-Id
+         */
+        'X-Workspace-ID': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/datasets';
+};
+
+export type ListDatasetsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListDatasetsError = ListDatasetsErrors[keyof ListDatasetsErrors];
+
+export type ListDatasetsResponses = {
+    /**
+     * Response Listdatasets
+     *
+     * Successful Response
+     */
+    200: Array<DatasetInfo>;
+};
+
+export type ListDatasetsResponse = ListDatasetsResponses[keyof ListDatasetsResponses];
+
+export type CreateDatasetData = {
+    body: BodyCreateDataset;
+    headers: {
+        /**
+         * X-Workspace-Id
+         */
+        'X-Workspace-ID': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/datasets';
+};
+
+export type CreateDatasetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateDatasetError = CreateDatasetErrors[keyof CreateDatasetErrors];
+
+export type CreateDatasetResponses = {
+    /**
+     * Successful Response
+     */
+    201: DatasetInfo;
+};
+
+export type CreateDatasetResponse = CreateDatasetResponses[keyof CreateDatasetResponses];
+
+export type DeleteDatasetData = {
+    body?: never;
+    headers: {
+        /**
+         * X-Workspace-Id
+         */
+        'X-Workspace-ID': string;
+    };
+    path: {
+        /**
+         * Dataset Id
+         */
+        dataset_id: string;
+    };
+    query?: never;
+    url: '/api/v1/datasets/{dataset_id}';
+};
+
+export type DeleteDatasetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteDatasetError = DeleteDatasetErrors[keyof DeleteDatasetErrors];
+
+export type DeleteDatasetResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteDatasetResponse = DeleteDatasetResponses[keyof DeleteDatasetResponses];
+
+export type GetDatasetData = {
+    body?: never;
+    headers: {
+        /**
+         * X-Workspace-Id
+         */
+        'X-Workspace-ID': string;
+    };
+    path: {
+        /**
+         * Dataset Id
+         */
+        dataset_id: string;
+    };
+    query?: {
+        /**
+         * Preview Limit
+         */
+        preview_limit?: number;
+    };
+    url: '/api/v1/datasets/{dataset_id}';
+};
+
+export type GetDatasetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetDatasetError = GetDatasetErrors[keyof GetDatasetErrors];
+
+export type GetDatasetResponses = {
+    /**
+     * Successful Response
+     */
+    200: DatasetDetail;
+};
+
+export type GetDatasetResponse = GetDatasetResponses[keyof GetDatasetResponses];
+
+export type AggregateDatasetData = {
+    body: AggregateDataset;
+    headers: {
+        /**
+         * X-Workspace-Id
+         */
+        'X-Workspace-ID': string;
+    };
+    path: {
+        /**
+         * Dataset Id
+         */
+        dataset_id: string;
+    };
+    query?: never;
+    url: '/api/v1/datasets/{dataset_id}/aggregate';
+};
+
+export type AggregateDatasetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AggregateDatasetError = AggregateDatasetErrors[keyof AggregateDatasetErrors];
+
+export type AggregateDatasetResponses = {
+    /**
+     * Successful Response
+     */
+    200: ChartData;
+};
+
+export type AggregateDatasetResponse = AggregateDatasetResponses[keyof AggregateDatasetResponses];
+
+export type CleanDatasetData = {
+    body: CleanDataset;
+    headers: {
+        /**
+         * X-Workspace-Id
+         */
+        'X-Workspace-ID': string;
+    };
+    path: {
+        /**
+         * Dataset Id
+         */
+        dataset_id: string;
+    };
+    query?: never;
+    url: '/api/v1/datasets/{dataset_id}/clean';
+};
+
+export type CleanDatasetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CleanDatasetError = CleanDatasetErrors[keyof CleanDatasetErrors];
+
+export type CleanDatasetResponses = {
+    /**
+     * Successful Response
+     */
+    200: CleanResult;
+};
+
+export type CleanDatasetResponse = CleanDatasetResponses[keyof CleanDatasetResponses];
 
 export type ListDocumentsData = {
     body?: never;

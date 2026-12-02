@@ -12,6 +12,9 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@citation-js/core": "^0.9.0",
+    "@citation-js/plugin-bibtex": "^0.9.0",
+    "@citation-js/plugin-csl": "^0.9.0",
     "@docx-editor.dev/core": "workspace:*",
     "@docx-editor.dev/react": "workspace:*",
     "@hookform/resolvers": "^5",
@@ -20,6 +23,7 @@
     "@workspace/api-client": "workspace:*",
     "@workspace/docx-agent-bridge": "workspace:*",
     "@workspace/ui": "workspace:*",
+    "echarts": "6.1.0",
     "katex": "0.19.1",
     "lucide-react": "^1.79.0",
     "react": "^19.3.1",

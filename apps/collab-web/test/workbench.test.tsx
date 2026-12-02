@@ -523,3 +523,62 @@ it("keeps viewers read-only in the editor, memory and review panes", async () =>
   expect(engine.apply).not.toHaveBeenCalled()
   expect(calls.every(({ method }) => method === "get")).toBe(true)
 })
+
+const researchCitation = {
+  document_id: "survey-paper",
+  document_title: "毫米波实验综述",
+  chunk_id: "evidence",
+  index: 7,
+  page_no: 12,
+  quote: "实验条件和测量结果",
+}
+
+it("formats research evidence and inserts numbered references as tracked DOCX changes", async () => {
+  workbench({ state: { citations: [researchCitation] } })
+  await screen.findByLabelText("DOCX 编辑器", undefined, { timeout: 6000 })
+  await screen.findByRole("button", { name: "格式化引用" })
+  click("格式化引用")
+  const citations = await screen.findByRole("region", { name: "引文管理" })
+  expect(within(citations).getByText(/^\[1\].*毫米波实验综述/)).toBeTruthy()
+  expect(
+    within(citations).getByRole<HTMLButtonElement>("button", { name: "插入 [1]" }).disabled,
+  ).toBe(true)
+  fill("引文样式", "ieee")
+  click("获取编辑锁")
+  await screen.findByText(/编辑锁已获取/)
+  click("插入 [1]")
+  await screen.findByText("已插入文中编号修订")
+  expect(engine.apply).toHaveBeenCalledWith(
+    engine.editor,
+    [
+      expect.objectContaining({
+        op: "insert_paragraph",
+        para_id: "10000001",
+        text: "[1]",
+        position: "after",
+      }),
+    ],
+    expect.objectContaining({ track_changes: true }),
+  )
+  click("插入参考文献")
+  await screen.findByText("已插入参考文献修订")
+  expect(engine.apply).toHaveBeenLastCalledWith(
+    engine.editor,
+    [expect.objectContaining({ text: expect.stringMatching(/^\[1\].*毫米波实验综述/) })],
+    expect.objectContaining({ track_changes: true }),
+  )
+})
+
+it("lets viewers format and copy citations without offering document writes", async () => {
+  const writeText = vi.fn(async () => {})
+  vi.stubGlobal("navigator", Object.assign(Object.create(navigator), { clipboard: { writeText } }))
+  workbench({ viewer: true, state: { citations: [researchCitation] } })
+  await screen.findByRole("button", { name: "格式化引用" })
+  click("格式化引用")
+  const citations = await screen.findByRole("region", { name: "引文管理" })
+  expect(within(citations).queryByRole("button", { name: /插入/ })).toBeNull()
+  click("复制参考文献")
+  await screen.findByText("已复制参考文献")
+  expect(writeText).toHaveBeenCalledWith(expect.stringMatching(/^\[1\].*毫米波实验综述/))
+  expect(engine.apply).not.toHaveBeenCalled()
+})

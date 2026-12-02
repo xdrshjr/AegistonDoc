@@ -6,37 +6,52 @@ import { WorkbenchApp, type WorkbenchExtraRoute } from "@workspace/ui/phase2"
 import { QueryStatus } from "@workspace/ui/phase2/common"
 
 const WorkbenchPage = lazy(() => import("./pages/workbench-page"))
-const route: WorkbenchExtraRoute = {
-  path: "/workbench",
-  label: "协同编纂工作台",
-  icon: Icons.Doc,
-  element: (
-    <Suspense fallback={<QueryStatus pending error={null} />}>
-      <WorkbenchPage />
-    </Suspense>
-  ),
-}
+const DatasetsPage = lazy(() => import("./pages/datasets-page"))
+const routes: WorkbenchExtraRoute[] = [
+  {
+    path: "/workbench",
+    label: "协同编纂工作台",
+    icon: Icons.Doc,
+    element: (
+      <Suspense fallback={<QueryStatus pending error={null} />}>
+        <WorkbenchPage />
+      </Suspense>
+    ),
+  },
+  {
+    path: "/datasets",
+    label: "数据分析",
+    icon: Icons.Chart,
+    element: (
+      <Suspense fallback={<QueryStatus pending error={null} />}>
+        <DatasetsPage />
+      </Suspense>
+    ),
+  },
+]
 
 export function App() {
   return (
     <WorkbenchApp
       domain="collab"
-      extraRoutes={[route]}
+      extraRoutes={routes}
       homeExtra={
         <section aria-label="快捷入口">
           <ListGroupHeader>快捷入口</ListGroupHeader>
-          <ListRow>
-            <Link
-              to={route.path}
-              className="inline-flex items-center gap-2 text-[13px] font-medium hover:text-primary"
-            >
-              <IconSlot>
-                <Icons.Doc />
-              </IconSlot>
-              {route.label}
-              <Icons.ChevronRight />
-            </Link>
-          </ListRow>
+          {routes.map((route) => (
+            <ListRow key={route.path}>
+              <Link
+                to={route.path}
+                className="inline-flex items-center gap-2 text-[13px] font-medium hover:text-primary"
+              >
+                <IconSlot>
+                  <route.icon />
+                </IconSlot>
+                {route.label}
+                <Icons.ChevronRight />
+              </Link>
+            </ListRow>
+          ))}
         </section>
       }
     />

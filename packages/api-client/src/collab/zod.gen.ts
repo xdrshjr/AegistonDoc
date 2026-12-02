@@ -22,6 +22,15 @@ export const zAgentMode = z.enum([
     'chat'
 ]);
 
+export const zAggregation = z.enum([
+    'sum',
+    'mean',
+    'median',
+    'count',
+    'min',
+    'max'
+]);
+
 /**
  * AuditInfo
  */
@@ -36,6 +45,15 @@ export const zAuditInfo = z.object({
     resource_type: z.string(),
     trace_id: z.string().nullable(),
     workspace_id: z.uuid().nullable()
+});
+
+/**
+ * Body_createDataset
+ */
+export const zBodyCreateDataset = z.object({
+    description: z.string().max(4000).nullish(),
+    file: z.string(),
+    name: z.string().min(1).max(255).regex(/^[^\x00-\x1f\x7f]+$/).nullish()
 });
 
 /**
@@ -135,6 +153,42 @@ export const zChangePasswordRequest = z.object({
 });
 
 /**
+ * ChartSeries
+ */
+export const zChartSeries = z.object({
+    name: z.string(),
+    points: z.array(z.tuple([z.number(), z.number()])).optional(),
+    values: z.array(z.union([z.number(), z.null()])).optional()
+});
+
+/**
+ * ChartStats
+ */
+export const zChartStats = z.object({
+    displayed_items: z.int(),
+    matched_rows: z.int(),
+    row_count: z.int(),
+    truncated: z.boolean()
+});
+
+/**
+ * ChartData
+ */
+export const zChartData = z.object({
+    categories: z.array(z.string()).optional(),
+    series: z.array(zChartSeries),
+    stats: zChartStats
+});
+
+export const zChartType = z.enum([
+    'bar',
+    'line',
+    'scatter',
+    'pie',
+    'histogram'
+]);
+
+/**
  * CitationItem
  */
 export const zCitationItem = z.object({
@@ -156,6 +210,14 @@ export const zClaimVerdict = z.enum([
     'insufficient_evidence'
 ]);
 
+/**
+ * CleanCounts
+ */
+export const zCleanCounts = z.object({
+    null_count: z.int(),
+    row_count: z.int()
+});
+
 export const zCollabRole = z.enum([
     'sys_admin',
     'researcher',
@@ -163,6 +225,56 @@ export const zCollabRole = z.enum([
 ]);
 
 export const zCollabSlotType = z.literal('chat');
+
+export const zColumnName = z.string().min(1).max(255).regex(/^[^\x00-\x1f\x7f]+$/);
+
+/**
+ * AggregateDataset
+ */
+export const zAggregateDataset = z.object({
+    aggregation: zAggregation.nullish(),
+    bins: z.int().gte(2).lte(100).optional().default(10),
+    chart_type: zChartType,
+    group_by: zColumnName.nullish(),
+    limit: z.int().gte(1).lte(500).optional().default(50),
+    x_column: zColumnName,
+    y_column: zColumnName.nullish()
+});
+
+/**
+ * CleanRule
+ */
+export const zCleanRule = z.object({
+    column: zColumnName.nullish(),
+    columns: z.array(zColumnName).max(128).optional(),
+    max: z.number().nullish(),
+    min: z.number().nullish(),
+    new_name: zColumnName.nullish(),
+    op: z.enum([
+        'drop_nulls',
+        'fill_nulls',
+        'deduplicate',
+        'trim_whitespace',
+        'filter_range',
+        'rename_column',
+        'cast_numeric'
+    ]),
+    value: z.union([
+        z.string(),
+        z.boolean(),
+        z.int(),
+        z.number()
+    ]).nullish()
+});
+
+/**
+ * CleanDataset
+ */
+export const zCleanDataset = z.object({
+    operations: z.array(zCleanRule).min(1).max(20),
+    preview_only: z.boolean().optional().default(true),
+    save_as_new: z.boolean().optional().default(false)
+});
 
 export const zCommitMode = z.enum(['live_preview', 'sidecar_commit']);
 
@@ -197,6 +309,18 @@ export const zCreateUserCollabRole = z.object({
  */
 export const zCreateWorkspace = z.object({
     name: z.string().min(1).max(128)
+});
+
+/**
+ * DatasetColumn
+ */
+export const zDatasetColumn = z.object({
+    dtype: z.string(),
+    missing_rate: z.number(),
+    name: z.string(),
+    null_count: z.int(),
+    numeric: z.boolean(),
+    unique_count: z.int()
 });
 
 /**
@@ -412,6 +536,13 @@ export const zExportDocument = z.object({
     target_format: zDocumentFormat.optional().default('docx')
 });
 
+export const zFileFormat = z.enum([
+    'csv',
+    'json',
+    'parquet',
+    'xlsx'
+]);
+
 /**
  * HealthResponse
  */
@@ -540,6 +671,42 @@ export const zMemoryFile = z.object({
 export const zMemoryFileWrite = z.object({
     content_markdown: z.string().max(1000000).regex(/^[^\x00]*$/),
     path: z.string().min(1).max(255)
+});
+
+/**
+ * NumericStats
+ */
+export const zNumericStats = z.object({
+    max: z.number().nullable(),
+    mean: z.number().nullable(),
+    median: z.number().nullable(),
+    min: z.number().nullable(),
+    std: z.number().nullable()
+});
+
+/**
+ * DatasetSummary
+ */
+export const zDatasetSummary = z.object({
+    null_count: z.int().optional().default(0),
+    numeric: z.record(z.string(), zNumericStats).optional()
+});
+
+/**
+ * DatasetInfo
+ */
+export const zDatasetInfo = z.object({
+    columns_json: z.array(zDatasetColumn),
+    created_at: z.iso.datetime(),
+    created_by_id: z.uuid(),
+    description: z.string().nullable(),
+    file_format: zFileFormat,
+    id: z.uuid(),
+    name: z.string(),
+    row_count: z.int().nullable(),
+    summary_json: zDatasetSummary,
+    updated_at: z.iso.datetime(),
+    workspace_id: z.uuid()
 });
 
 /**
@@ -770,6 +937,45 @@ export const zRunInput = z.object({
     messages: z.array(zRunMessage).max(30).optional(),
     prompt: z.string().min(1).max(50000).regex(/\S/).nullish(),
     thinking: z.boolean().nullish()
+});
+
+export const zScalar = z.union([
+    z.string(),
+    z.int(),
+    z.number(),
+    z.boolean()
+]).nullable();
+
+export const zPreviewRow = z.record(z.string(), zScalar);
+
+/**
+ * CleanResult
+ */
+export const zCleanResult = z.object({
+    after: zCleanCounts,
+    before: zCleanCounts,
+    columns: z.array(zDatasetColumn),
+    dataset: zDatasetInfo.nullish(),
+    preview_rows: z.array(zPreviewRow),
+    summary: zDatasetSummary
+});
+
+/**
+ * DatasetDetail
+ */
+export const zDatasetDetail = z.object({
+    columns_json: z.array(zDatasetColumn),
+    created_at: z.iso.datetime(),
+    created_by_id: z.uuid(),
+    description: z.string().nullable(),
+    file_format: zFileFormat,
+    id: z.uuid(),
+    name: z.string(),
+    preview_rows: z.array(zPreviewRow),
+    row_count: z.int().nullable(),
+    summary_json: zDatasetSummary,
+    updated_at: z.iso.datetime(),
+    workspace_id: z.uuid()
 });
 
 /**
@@ -1117,6 +1323,8 @@ export const zCollabMe = z.object({
     workspaces: z.array(zWorkspaceInfo)
 });
 
+export const zPreviewRowWritable = z.record(z.string(), zScalar);
+
 /**
  * SlotWrite[CollabSlotType]
  */
@@ -1304,6 +1512,88 @@ export const zRegisterByInviteBody = zRegisterRequest;
  * Successful Response
  */
 export const zRegisterByInviteResponse = zTokenResponseCollabRole;
+
+export const zListDatasetsHeaders = z.object({
+    'X-Workspace-ID': z.uuid()
+});
+
+/**
+ * Response Listdatasets
+ *
+ * Successful Response
+ */
+export const zListDatasetsResponse = z.array(zDatasetInfo);
+
+export const zCreateDatasetBody = zBodyCreateDataset;
+
+export const zCreateDatasetHeaders = z.object({
+    'X-Workspace-ID': z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zCreateDatasetResponse = zDatasetInfo;
+
+export const zDeleteDatasetHeaders = z.object({
+    'X-Workspace-ID': z.uuid()
+});
+
+export const zDeleteDatasetPath = z.object({
+    dataset_id: z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zDeleteDatasetResponse = z.void();
+
+export const zGetDatasetHeaders = z.object({
+    'X-Workspace-ID': z.uuid()
+});
+
+export const zGetDatasetPath = z.object({
+    dataset_id: z.uuid()
+});
+
+export const zGetDatasetQuery = z.object({
+    preview_limit: z.int().gte(1).lte(100).optional().default(50)
+});
+
+/**
+ * Successful Response
+ */
+export const zGetDatasetResponse = zDatasetDetail;
+
+export const zAggregateDatasetBody = zAggregateDataset;
+
+export const zAggregateDatasetHeaders = z.object({
+    'X-Workspace-ID': z.uuid()
+});
+
+export const zAggregateDatasetPath = z.object({
+    dataset_id: z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zAggregateDatasetResponse = zChartData;
+
+export const zCleanDatasetBody = zCleanDataset;
+
+export const zCleanDatasetHeaders = z.object({
+    'X-Workspace-ID': z.uuid()
+});
+
+export const zCleanDatasetPath = z.object({
+    dataset_id: z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zCleanDatasetResponse = zCleanResult;
 
 export const zListDocumentsHeaders = z.object({
     'X-Workspace-ID': z.uuid()

@@ -30,7 +30,7 @@ from shared_py.observability.middleware import traced_server_error
 from shared_py.storage import StorageError
 from shared_py.storage_routes import local_storage_router
 
-from . import documents, memory, runs, threads, workspaces
+from . import datasets, documents, memory, runs, threads, workspaces
 from .agents.runtime import AgentRuntime, ModelResolver
 from .kb_client import KBClient
 from .sandbox import SandboxExecutor
@@ -122,6 +122,7 @@ def create_app(
     app.include_router(admin_router(CollabRole, app.state.admin_role, True))
     app.include_router(workspaces.router)
     app.include_router(documents.router)
+    app.include_router(datasets.router)
     app.include_router(threads.router)
     app.include_router(runs.router)
     app.include_router(memory.router)

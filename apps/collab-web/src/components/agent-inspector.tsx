@@ -55,7 +55,13 @@ function TodoList({ todos }: { todos: TodoItem[] }) {
   )
 }
 
-export function CitationCards({ items }: { items: CitationItem[] }) {
+export function CitationCards({
+  items,
+  onFormat,
+}: {
+  items: CitationItem[]
+  onFormat?: (item: CitationItem) => void
+}) {
   if (!items.length) return null
   return (
     <ul aria-label="引文证据" className="space-y-2">
@@ -73,6 +79,7 @@ export function CitationCards({ items }: { items: CitationItem[] }) {
           <blockquote>
             <RichMessage text={item.quote} />
           </blockquote>
+          {onFormat && <Action onClick={() => onFormat(item)}>格式化引用</Action>}
           {item.latex_content && (
             <RichMessage
               text={
@@ -192,6 +199,7 @@ export function AgentInspector({
   onState,
   onBusy,
   onCommitted,
+  onFormatCitation,
 }: {
   workspaceId: string
   threadId: string
@@ -202,6 +210,7 @@ export function AgentInspector({
   onState: (state: CollabAgentState) => void
   onBusy: (busy: boolean, sidecar: boolean) => void
   onCommitted: () => void
+  onFormatCitation?: (item: CitationItem) => void
 }) {
   const auth = useAuthClient()
   const transport = useMemo(
@@ -384,7 +393,7 @@ export function AgentInspector({
             </li>
           ))}
         </ol>
-        <CitationCards items={values.citations ?? []} />
+        <CitationCards items={values.citations ?? []} onFormat={onFormatCitation} />
         {interrupt && (
           <OutlineCard
             key={JSON.stringify(interrupt)}

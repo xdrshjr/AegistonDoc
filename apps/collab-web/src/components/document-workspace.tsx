@@ -4,6 +4,7 @@ import type { DocxEditorInstance } from "@docx-editor.dev/core/editor"
 import {
   exportDocument,
   getDocument,
+  type CitationItem,
   type CollabAgentState,
   type DocumentFormat,
   type DocumentInfo,
@@ -23,12 +24,16 @@ import {
   workspaceKeys,
   type WorkspaceOptions,
 } from "../lib/collab-api"
+import { inspectDocument } from "@workspace/docx-agent-bridge"
+import type { CitationRecord } from "../lib/citations"
+import { applyTrackedOp } from "../lib/document-review"
 import { useDocumentReview } from "../lib/use-document-review"
 import { useDocumentLease } from "../lib/use-document-lease"
 import { AgentInspector } from "./agent-inspector"
 import { ReviewInspector } from "./review-inspector"
 
 const OnlineDocx = lazy(() => import("./online-docx"))
+const CitationPanel = lazy(() => import("./citation-panel"))
 const formats = ["docx", "markdown", "latex"] as const
 const emptyState: CollabAgentState = {}
 
@@ -58,6 +63,17 @@ export function DocumentWorkspace({
   const [agent, setAgent] = useState<{ threadId: string; state: CollabAgentState }>()
   const [running, setRunning] = useState<{ threadId: string; sidecar: boolean }>()
   const [tab, setTab] = useState("assistant")
+  const [citations, setCitations] = useState<CitationRecord[]>([])
+  const [citationOpened, setCitationOpened] = useState(false)
+  function selectTab(next: string) {
+    if (next === "citations") setCitationOpened(true)
+    setTab(next)
+  }
+  function addCitations(entries: CitationRecord[]) {
+    setCitations((previous) => [
+      ...new Map([...previous, ...entries].map((entry) => [String(entry.id), entry])).values(),
+    ])
+  }
   const [collapsed, setCollapsed] = useState(false)
   const [mobileInspector, setMobileInspector] = useState(false)
   const toggleRef = useRef<HTMLButtonElement>(null)
@@ -162,6 +178,38 @@ export function DocumentWorkspace({
       if (revision === mutationVersion.current) setDirty(false)
       setNotice("文档已保存")
     })
+  }
+
+  const canInsertCitation = writable && canEdit && !task.busy && !review.busy
+  function insertCitation(lines: string[], bibliography: boolean) {
+    if (!editor || !canInsertCitation || !lease.currentToken())
+      throw new Error("请先取得 DOCX 编辑锁")
+    const paragraphs = inspectDocument(editor).paragraphs
+    const caret = editor.getSelectionRange?.()?.head
+    const selected = paragraphs.find((item) => item.para_id === caret?.blockId)
+    const last = paragraphs.findLast((item) => !item.table_id)
+    const anchor = (bibliography ? last : (selected ?? last))?.para_id
+    if (!anchor) throw new Error("未找到可插入的文档段落")
+    for (const text of [...lines].reverse()) {
+      applyTrackedOp(editor, {
+        op: "insert_paragraph",
+        op_id: crypto.randomUUID(),
+        para_id: anchor,
+        position: "after",
+        text,
+      })
+      markDirty()
+    }
+  }
+
+  async function formatResearchCitation(item: CitationItem) {
+    try {
+      const { citationFromItem } = await import("../lib/citations")
+      addCitations([citationFromItem(item)])
+      selectTab("citations")
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "当前无法加载引文管理")
+    }
   }
 
   const publicLease = lease.status
@@ -309,7 +357,7 @@ export function DocumentWorkspace({
       >
         <Tabs
           value={tab}
-          onValueChange={(value) => setTab(String(value))}
+          onValueChange={(value) => selectTab(String(value))}
           className="min-h-0 flex-1"
         >
           <div className="flex min-h-11 items-center justify-between gap-1 border-b border-[var(--line-panel)] px-2.5">
@@ -319,6 +367,9 @@ export function DocumentWorkspace({
               </TabsTrigger>
               <TabsTrigger variant="topbar" value="review">
                 审阅修订
+              </TabsTrigger>
+              <TabsTrigger variant="topbar" value="citations">
+                引文
               </TabsTrigger>
             </TabsList>
             <Action
@@ -349,6 +400,7 @@ export function DocumentWorkspace({
                 onState={(next) => setAgent({ threadId, state: next })}
                 onBusy={(busy, sidecar) => setRunning(busy ? { threadId, sidecar } : undefined)}
                 onCommitted={() => void task.run(refreshDocument)}
+                onFormatCitation={(item) => void formatResearchCitation(item)}
               />
             ) : (
               <p className="p-3 text-sm text-muted-foreground">
@@ -375,6 +427,26 @@ export function DocumentWorkspace({
               locate={locate}
               decide={review.decide}
             />
+          </TabsContent>
+          <TabsContent
+            value="citations"
+            keepMounted
+            className="mt-0 min-h-0 flex-1 flex-col not-[hidden]:flex"
+          >
+            {citationOpened && (
+              <Suspense fallback={<QueryStatus pending error={null} />}>
+                <CitationPanel
+                  entries={citations}
+                  add={addCitations}
+                  remove={(id) =>
+                    setCitations((previous) => previous.filter((item) => String(item.id) !== id))
+                  }
+                  insert={insertCitation}
+                  writable={writable}
+                  canInsert={canInsertCitation}
+                />
+              </Suspense>
+            )}
           </TabsContent>
         </Tabs>
       </section>
