@@ -44,7 +44,8 @@ SYSTEM_PROMPTS: dict[AgentMode, str] = {
     "research": "Write research notes based on the supplied KB evidence. Cite the supplied sources by index. Explain any coverage gaps.",
     "drafting": (
         "Produce DOCX operations anchored to existing para_id values. Follow the outline, glossary, "
-        "and explicit user preferences. Preserve unrelated text. Include placeholder op_id values."
+        "and explicit user preferences. Ground signal-processing metrics in the supplied KB evidence. "
+        "Preserve unrelated text. Include placeholder op_id values."
     ),
     "review": (
         "Review the document for language and logical consistency. Give specific findings, with optional "
@@ -206,6 +207,7 @@ async def run_mode(
                 for index, todo in enumerate(plan.todos)
             ]
         case "drafting":
+            await _drafting_evidence(state, config, reference)
             draft, _ = await _model_result(
                 model, state, config, reference, DraftOperations
             )
@@ -225,9 +227,7 @@ async def run_mode(
     return state
 
 
-async def _research(
-    model: BaseChatModel, state: CollabAgentState, config: RunnableConfig
-) -> None:
+def _user_query(state: CollabAgentState) -> str:
     query = next(
         (msg.content for msg in reversed(state.messages) if msg.type == "human"), ""
     )
@@ -236,7 +236,48 @@ async def _research(
             block if isinstance(block, str) else str(block.get("text", ""))
             for block in query
         )
-    query = query.strip()[:2000]
+    return query.strip()
+
+
+async def _drafting_evidence(
+    state: CollabAgentState, config: RunnableConfig, reference: dict[str, Any]
+) -> None:
+    paragraphs = reference.get("document", {}).get("paragraphs", [])
+    headings = [
+        p["text"] for p in paragraphs if p.get("heading_level") and p.get("text")
+    ]
+    introduction = next(
+        (p["text"] for p in paragraphs if p.get("text", "").strip()), ""
+    )
+    outline = state.outline_markdown or reference.get("/outline.md") or ""
+    topic = " ".join(headings) if headings else introduction
+    query = "\n".join(
+        part.strip()
+        for part in (_user_query(state)[:800], outline[:500], topic[:500])
+        if part.strip()
+    )
+    if not query:
+        return
+    hits = RetrieveResult.model_validate(
+        await search_kb.ainvoke(
+            {"query": f"{query}\n信号处理指标、测量条件与证据"}, config=config
+        )
+    )
+    state.kb_degraded_reason = hits.reason
+    state.citations = _unique_citations([*state.citations, *hits.items])
+    citation_indices = {item.chunk_id: item.index for item in state.citations}
+    reference["kb_evidence"] = [
+        item.model_dump(mode="json") | {"index": citation_indices[item.chunk_id]}
+        for item in _unique_citations(hits.items)
+    ]
+    if hits.reason:
+        reference["kb_degraded_reason"] = hits.reason
+
+
+async def _research(
+    model: BaseChatModel, state: CollabAgentState, config: RunnableConfig
+) -> None:
+    query = _user_query(state)[:2000]
     if not query:
         raise ValueError("Research needs a text query")
     hits = RetrieveResult.model_validate(
@@ -301,6 +342,7 @@ async def _review(
             )
         )
     claims = {c.claim_id: c for c in review.claims if c.para_id in paragraphs}
+    state.kb_degraded_reason = None
     if claims:
         result = VerifyResult.model_validate(
             await verify_claims_kb.ainvoke(

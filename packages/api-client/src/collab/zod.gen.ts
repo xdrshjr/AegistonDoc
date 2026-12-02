@@ -633,6 +633,74 @@ export const zInterruptPayload = z.object({
     title: z.string()
 });
 
+/**
+ * KBConnectionOverrides
+ */
+export const zKbConnectionOverrides = z.object({
+    api_key: z.null().optional(),
+    base_url: z.string().max(2048).nullish()
+});
+
+/**
+ * KBConnectionWrite
+ */
+export const zKbConnectionWrite = z.object({
+    api_key: z.null().optional(),
+    base_url: z.string().max(2048),
+    enabled: z.boolean().optional().default(true),
+    timeout_seconds: z.int().gte(1).lte(120).optional().default(20)
+});
+
+/**
+ * KBProbeRecord
+ */
+export const zKbProbeRecord = z.object({
+    caller_trace: z.string(),
+    channel_status: z.record(z.string(), z.string()),
+    detail: z.string(),
+    id: z.uuid(),
+    latency_ms: z.int(),
+    ok: z.boolean(),
+    status_code: z.int().nullable(),
+    temporary: z.boolean(),
+    tested_at: z.iso.datetime(),
+    trace_id: z.string()
+});
+
+/**
+ * KBConnectionView
+ */
+export const zKbConnectionView = z.object({
+    base_url: z.string().nullable(),
+    enabled: z.boolean(),
+    has_api_key: z.boolean(),
+    key_prefix: z.string().nullable(),
+    last_test_detail: z.string().nullable(),
+    last_test_latency_ms: z.int().nullable(),
+    last_test_ok: z.boolean().nullable(),
+    last_tested_at: z.iso.datetime().nullable(),
+    probe_history: z.array(zKbProbeRecord),
+    source: z.enum([
+        'database',
+        'env',
+        'unconfigured'
+    ]),
+    timeout_seconds: z.int()
+});
+
+/**
+ * KBProbeResult
+ */
+export const zKbProbeResult = z.object({
+    caller_trace: z.string(),
+    channel_status: z.record(z.string(), z.string()),
+    detail: z.string(),
+    latency_ms: z.int(),
+    ok: z.boolean(),
+    status_code: z.int().nullable(),
+    trace_id: z.string()
+});
+
 export const zLeaseTtl = z.int().gte(15).lte(600);
 
 /**
@@ -1323,6 +1391,24 @@ export const zCollabMe = z.object({
     workspaces: z.array(zWorkspaceInfo)
 });
 
+/**
+ * KBConnectionOverrides
+ */
+export const zKbConnectionOverridesWritable = z.object({
+    api_key: z.string().nullish(),
+    base_url: z.string().max(2048).nullish()
+});
+
+/**
+ * KBConnectionWrite
+ */
+export const zKbConnectionWriteWritable = z.object({
+    api_key: z.string().nullish(),
+    base_url: z.string().max(2048),
+    enabled: z.boolean().optional().default(true),
+    timeout_seconds: z.int().gte(1).lte(120).optional().default(20)
+});
+
 export const zPreviewRowWritable = z.record(z.string(), zScalar);
 
 /**
@@ -1395,6 +1481,33 @@ export const zRevokeInviteCodePath = z.object({
  * Successful Response
  */
 export const zRevokeInviteCodeResponse = z.void();
+
+/**
+ * Successful Response
+ */
+export const zDeleteKbConnectionResponse = z.void();
+
+/**
+ * Successful Response
+ */
+export const zGetKbConnectionResponse = zKbConnectionView;
+
+export const zSaveKbConnectionBody = zKbConnectionWriteWritable;
+
+/**
+ * Successful Response
+ */
+export const zSaveKbConnectionResponse = zKbConnectionView;
+
+/**
+ * Data
+ */
+export const zTestKbConnectionBody = zKbConnectionOverridesWritable.nullable();
+
+/**
+ * Successful Response
+ */
+export const zTestKbConnectionResponse = zKbProbeResult;
 
 /**
  * Response Listmodelslots

@@ -27,6 +27,32 @@ class CollabBase(DeclarativeBase):
     )
 
 
+class KBConnection(CollabBase):
+    __tablename__ = "kb_connections"
+
+    connection_key: Mapped[str] = mapped_column(
+        String(32), primary_key=True, server_default="default"
+    )
+    base_url: Mapped[str] = mapped_column(String(2048))
+    api_key_encrypted: Mapped[str | None] = mapped_column(Text)
+    key_prefix: Mapped[str | None] = mapped_column(String(32))
+    enabled: Mapped[bool] = mapped_column(server_default=text("true"))
+    timeout_seconds: Mapped[int] = mapped_column(server_default="20")
+    last_tested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_test_ok: Mapped[bool | None]
+    last_test_detail: Mapped[str | None] = mapped_column(Text)
+    last_test_latency_ms: Mapped[int | None]
+    updated_by_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey(User.id, ondelete="SET NULL")
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
 class Workspace(CollabBase):
     __tablename__ = "workspaces"
     # SELECT (including INSERT RETURNING) requires the first membership to exist.

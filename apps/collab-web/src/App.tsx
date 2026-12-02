@@ -7,6 +7,7 @@ import { QueryStatus } from "@workspace/ui/phase2/common"
 
 const WorkbenchPage = lazy(() => import("./pages/workbench-page"))
 const DatasetsPage = lazy(() => import("./pages/datasets-page"))
+const KbConnectionPage = lazy(() => import("./pages/kb-connection-page"))
 const routes: WorkbenchExtraRoute[] = [
   {
     path: "/workbench",
@@ -28,6 +29,18 @@ const routes: WorkbenchExtraRoute[] = [
       </Suspense>
     ),
   },
+  {
+    path: "/admin/kb-connection",
+    group: "admin",
+    label: "知识库连接",
+    icon: Icons.Key,
+    allowSysRoles: ["sys_admin", "auditor"],
+    element: (
+      <Suspense fallback={<QueryStatus pending error={null} />}>
+        <KbConnectionPage />
+      </Suspense>
+    ),
+  },
 ]
 
 export function App() {
@@ -38,20 +51,22 @@ export function App() {
       homeExtra={
         <section aria-label="快捷入口">
           <ListGroupHeader>快捷入口</ListGroupHeader>
-          {routes.map((route) => (
-            <ListRow key={route.path}>
-              <Link
-                to={route.path}
-                className="inline-flex items-center gap-2 text-[13px] font-medium hover:text-primary"
-              >
-                <IconSlot>
-                  <route.icon />
-                </IconSlot>
-                {route.label}
-                <Icons.ChevronRight />
-              </Link>
-            </ListRow>
-          ))}
+          {routes
+            .filter((route) => route.group !== "admin")
+            .map((route) => (
+              <ListRow key={route.path}>
+                <Link
+                  to={route.path}
+                  className="inline-flex items-center gap-2 text-[13px] font-medium hover:text-primary"
+                >
+                  <IconSlot>
+                    <route.icon />
+                  </IconSlot>
+                  {route.label}
+                  <Icons.ChevronRight />
+                </Link>
+              </ListRow>
+            ))}
         </section>
       }
     />

@@ -248,7 +248,7 @@ async def test_kb_client_transmits_trace_and_degrades():
             assert json.loads(request.content) == {
                 "claims": [{"claim_id": "1", "text": "A claim"}]
             }
-            return httpx.Response(200, json={"results": []})
+            return httpx.Response(200, json={"results": [], "latency_ms": 1.0})
         if request.url.path.endswith("/retrieve"):
             return httpx.Response(
                 200, json={"items": [], "channel_status": {"keyword": "ok"}}
@@ -256,19 +256,27 @@ async def test_kb_client_transmits_trace_and_degrades():
         raise httpx.ConnectError("Offline", request=request)
 
     async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as http:
-        ctx = {"request_id": "request-1", "traceparent": trace}
         client = KBClient(http, "http://kb/", "key")
-        assert (await client.retrieve("query", 8, **ctx)).channel_status == {
-            "keyword": "ok"
-        }
-        assert (await client.qa("query", 8, **ctx)).degraded
+        assert (
+            await client.retrieve("query", 8, request_id="request-1", traceparent=trace)
+        ).channel_status == {"keyword": "ok"}
+        assert (
+            await client.qa("query", 8, request_id="request-1", traceparent=trace)
+        ).degraded
         assert not (
             await client.verify_claims(
-                [ClaimInput(claim_id="1", text="A claim")], **ctx
+                [ClaimInput(claim_id="1", text="A claim")],
+                request_id="request-1",
+                traceparent=trace,
             )
         ).degraded
         missing = KBClient(http, "http://kb", "")
-        assert "not configured" in ((await missing.qa("query", 8, **ctx)).reason or "")
+        assert "not configured" in (
+            (
+                await missing.qa("query", 8, request_id="request-1", traceparent=trace)
+            ).reason
+            or ""
+        )
     assert called == [
         "/open/v1/kb/retrieve",
         "/open/v1/kb/qa",

@@ -155,16 +155,19 @@ async def run_api(infrastructure_api) -> AsyncIterator[RunAPI]:
         return httpx.Response(
             200,
             json={
+                "latency_ms": 1.0,
                 "results": [
                     {
                         "claim_id": "claim-1",
                         "text": "The threshold is 45 dB",
                         "verdict": "contradicted",
+                        "confidence": 1.0,
+                        "conflicts": [],
                         "explanation": "The source reports 40 dB.",
                         "supporting_citations": [],
                         "contradicting_citations": [citation],
                     }
-                ]
+                ],
             },
         )
 
@@ -295,7 +298,8 @@ async def test_drafting_preview_lease_conflict_and_sidecar_commit(run_api: RunAP
     owner, editor = api.headers(api.workspace.owner), api.headers(api.workspace.editor)
     preview = final_value(await run_api.stream(path, prompt="Draft a revision"))
     assert preview["pending_doc_ops"][0]["para_id"] == PARA
-    assert run_api.calls == ["inspect"]
+    assert [item["index"] for item in preview["citations"]] == [1]
+    assert run_api.calls == ["inspect", "retrieve"]
 
     lease = await api.client.post(doc_url + "/lease", headers=editor, json={})
     assert lease.status_code == 200, lease.text

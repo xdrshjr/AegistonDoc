@@ -173,7 +173,7 @@ async def stream_thread_run(
     traceparent = inject_trace_headers().get("traceparent") or request.headers.get(
         "traceparent"
     )
-    request_id = request.headers.get("X-Request-ID", "")[:128]
+    request_id = request.headers.get("X-Request-ID", "").strip()[:128]
     if not request_id.isascii() or not request_id.isprintable():
         request_id = str(run_id)
     viewer = actor.ws_role == "ws_viewer"

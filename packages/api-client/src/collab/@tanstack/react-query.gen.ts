@@ -4,8 +4,8 @@ import { type DefaultError, type InfiniteData, infiniteQueryOptions, queryOption
 import type { AxiosError } from 'axios';
 
 import { client } from '../client.gen';
-import { acquireDocumentLease, addMember, aggregateDataset, changePassword, cleanDataset, completeDocumentUpload, convertDocumentContent, createDataset, createDocument, createInviteCode, createThread, createUser, createWorkspace, deleteDataset, deleteDocument, deleteMemoryFile, deleteModelSlot, deleteThread, exportDocument, getAuthMe, getDataset, getDocument, getDocumentLease, getHealth, getThread, getThreadState, importUsersCsv, inspectDocument, listAuditLogs, listDatasets, listDocuments, listErrorLogs, listInviteCodes, listMembers, listMemoryFiles, listModelSlots, listThreads, listUsers, listWorkspaces, login, logout, type Options, presignDocumentDownload, presignDocumentUpload, putModelSlot, readMemoryFile, recordReviewDecision, refresh, registerByInvite, releaseDocumentLease, removeMember, resetPassword, revokeInviteCode, searchPreferences, testModelSlot, updateDocument, updateMember, updateThread, updateUser, writeMemoryFile, writePreference } from '../sdk.gen';
-import type { AcquireDocumentLeaseData, AcquireDocumentLeaseError, AcquireDocumentLeaseResponse, AddMemberData, AddMemberError, AddMemberResponse, AggregateDatasetData, AggregateDatasetError, AggregateDatasetResponse, ChangePasswordData, ChangePasswordError, ChangePasswordResponse, CleanDatasetData, CleanDatasetError, CleanDatasetResponse, CompleteDocumentUploadData, CompleteDocumentUploadError, CompleteDocumentUploadResponse, ConvertDocumentContentData, ConvertDocumentContentError, ConvertDocumentContentResponse, CreateDatasetData, CreateDatasetError, CreateDatasetResponse, CreateDocumentData, CreateDocumentError, CreateDocumentResponse, CreateInviteCodeData, CreateInviteCodeError, CreateInviteCodeResponse, CreateThreadData, CreateThreadError, CreateThreadResponse, CreateUserData, CreateUserError, CreateUserResponse, CreateWorkspaceData, CreateWorkspaceError, CreateWorkspaceResponse, DeleteDatasetData, DeleteDatasetError, DeleteDatasetResponse, DeleteDocumentData, DeleteDocumentError, DeleteDocumentResponse, DeleteMemoryFileData, DeleteMemoryFileError, DeleteMemoryFileResponse, DeleteModelSlotData, DeleteModelSlotError, DeleteModelSlotResponse, DeleteThreadData, DeleteThreadError, DeleteThreadResponse, ExportDocumentData, ExportDocumentError, ExportDocumentResponse, GetAuthMeData, GetAuthMeResponse, GetDatasetData, GetDatasetError, GetDatasetResponse, GetDocumentData, GetDocumentError, GetDocumentLeaseData, GetDocumentLeaseError, GetDocumentLeaseResponse, GetDocumentResponse, GetHealthData, GetHealthResponse, GetThreadData, GetThreadError, GetThreadResponse, GetThreadStateData, GetThreadStateError, GetThreadStateResponse, ImportUsersCsvData, ImportUsersCsvError, ImportUsersCsvResponse, InspectDocumentData, InspectDocumentError, InspectDocumentResponse, ListAuditLogsData, ListAuditLogsError, ListAuditLogsResponse, ListDatasetsData, ListDatasetsError, ListDatasetsResponse, ListDocumentsData, ListDocumentsError, ListDocumentsResponse, ListErrorLogsData, ListErrorLogsError, ListErrorLogsResponse, ListInviteCodesData, ListInviteCodesError, ListInviteCodesResponse, ListMembersData, ListMembersError, ListMembersResponse, ListMemoryFilesData, ListMemoryFilesError, ListMemoryFilesResponse, ListModelSlotsData, ListModelSlotsResponse, ListThreadsData, ListThreadsError, ListThreadsResponse, ListUsersData, ListUsersError, ListUsersResponse, ListWorkspacesData, ListWorkspacesResponse, LoginData, LoginError, LoginResponse, LogoutData, LogoutError, LogoutResponse, PresignDocumentDownloadData, PresignDocumentDownloadError, PresignDocumentDownloadResponse, PresignDocumentUploadData, PresignDocumentUploadError, PresignDocumentUploadResponse, PutModelSlotData, PutModelSlotError, PutModelSlotResponse, ReadMemoryFileData, ReadMemoryFileError, ReadMemoryFileResponse, RecordReviewDecisionData, RecordReviewDecisionError, RecordReviewDecisionResponse, RefreshData, RefreshError, RefreshResponse, RegisterByInviteData, RegisterByInviteError, RegisterByInviteResponse, ReleaseDocumentLeaseData, ReleaseDocumentLeaseError, ReleaseDocumentLeaseResponse, RemoveMemberData, RemoveMemberError, RemoveMemberResponse, ResetPasswordData, ResetPasswordError, ResetPasswordResponse, RevokeInviteCodeData, RevokeInviteCodeError, RevokeInviteCodeResponse, SearchPreferencesData, SearchPreferencesError, SearchPreferencesResponse, TestModelSlotData, TestModelSlotError, TestModelSlotResponse, UpdateDocumentData, UpdateDocumentError, UpdateDocumentResponse, UpdateMemberData, UpdateMemberError, UpdateMemberResponse, UpdateThreadData, UpdateThreadError, UpdateThreadResponse, UpdateUserData, UpdateUserError, UpdateUserResponse, WriteMemoryFileData, WriteMemoryFileError, WriteMemoryFileResponse, WritePreferenceData, WritePreferenceError, WritePreferenceResponse } from '../types.gen';
+import { acquireDocumentLease, addMember, aggregateDataset, changePassword, cleanDataset, completeDocumentUpload, convertDocumentContent, createDataset, createDocument, createInviteCode, createThread, createUser, createWorkspace, deleteDataset, deleteDocument, deleteKbConnection, deleteMemoryFile, deleteModelSlot, deleteThread, exportDocument, getAuthMe, getDataset, getDocument, getDocumentLease, getHealth, getKbConnection, getThread, getThreadState, importUsersCsv, inspectDocument, listAuditLogs, listDatasets, listDocuments, listErrorLogs, listInviteCodes, listMembers, listMemoryFiles, listModelSlots, listThreads, listUsers, listWorkspaces, login, logout, type Options, presignDocumentDownload, presignDocumentUpload, putModelSlot, readMemoryFile, recordReviewDecision, refresh, registerByInvite, releaseDocumentLease, removeMember, resetPassword, revokeInviteCode, saveKbConnection, searchPreferences, testKbConnection, testModelSlot, updateDocument, updateMember, updateThread, updateUser, writeMemoryFile, writePreference } from '../sdk.gen';
+import type { AcquireDocumentLeaseData, AcquireDocumentLeaseError, AcquireDocumentLeaseResponse, AddMemberData, AddMemberError, AddMemberResponse, AggregateDatasetData, AggregateDatasetError, AggregateDatasetResponse, ChangePasswordData, ChangePasswordError, ChangePasswordResponse, CleanDatasetData, CleanDatasetError, CleanDatasetResponse, CompleteDocumentUploadData, CompleteDocumentUploadError, CompleteDocumentUploadResponse, ConvertDocumentContentData, ConvertDocumentContentError, ConvertDocumentContentResponse, CreateDatasetData, CreateDatasetError, CreateDatasetResponse, CreateDocumentData, CreateDocumentError, CreateDocumentResponse, CreateInviteCodeData, CreateInviteCodeError, CreateInviteCodeResponse, CreateThreadData, CreateThreadError, CreateThreadResponse, CreateUserData, CreateUserError, CreateUserResponse, CreateWorkspaceData, CreateWorkspaceError, CreateWorkspaceResponse, DeleteDatasetData, DeleteDatasetError, DeleteDatasetResponse, DeleteDocumentData, DeleteDocumentError, DeleteDocumentResponse, DeleteKbConnectionData, DeleteKbConnectionResponse, DeleteMemoryFileData, DeleteMemoryFileError, DeleteMemoryFileResponse, DeleteModelSlotData, DeleteModelSlotError, DeleteModelSlotResponse, DeleteThreadData, DeleteThreadError, DeleteThreadResponse, ExportDocumentData, ExportDocumentError, ExportDocumentResponse, GetAuthMeData, GetAuthMeResponse, GetDatasetData, GetDatasetError, GetDatasetResponse, GetDocumentData, GetDocumentError, GetDocumentLeaseData, GetDocumentLeaseError, GetDocumentLeaseResponse, GetDocumentResponse, GetHealthData, GetHealthResponse, GetKbConnectionData, GetKbConnectionResponse, GetThreadData, GetThreadError, GetThreadResponse, GetThreadStateData, GetThreadStateError, GetThreadStateResponse, ImportUsersCsvData, ImportUsersCsvError, ImportUsersCsvResponse, InspectDocumentData, InspectDocumentError, InspectDocumentResponse, ListAuditLogsData, ListAuditLogsError, ListAuditLogsResponse, ListDatasetsData, ListDatasetsError, ListDatasetsResponse, ListDocumentsData, ListDocumentsError, ListDocumentsResponse, ListErrorLogsData, ListErrorLogsError, ListErrorLogsResponse, ListInviteCodesData, ListInviteCodesError, ListInviteCodesResponse, ListMembersData, ListMembersError, ListMembersResponse, ListMemoryFilesData, ListMemoryFilesError, ListMemoryFilesResponse, ListModelSlotsData, ListModelSlotsResponse, ListThreadsData, ListThreadsError, ListThreadsResponse, ListUsersData, ListUsersError, ListUsersResponse, ListWorkspacesData, ListWorkspacesResponse, LoginData, LoginError, LoginResponse, LogoutData, LogoutError, LogoutResponse, PresignDocumentDownloadData, PresignDocumentDownloadError, PresignDocumentDownloadResponse, PresignDocumentUploadData, PresignDocumentUploadError, PresignDocumentUploadResponse, PutModelSlotData, PutModelSlotError, PutModelSlotResponse, ReadMemoryFileData, ReadMemoryFileError, ReadMemoryFileResponse, RecordReviewDecisionData, RecordReviewDecisionError, RecordReviewDecisionResponse, RefreshData, RefreshError, RefreshResponse, RegisterByInviteData, RegisterByInviteError, RegisterByInviteResponse, ReleaseDocumentLeaseData, ReleaseDocumentLeaseError, ReleaseDocumentLeaseResponse, RemoveMemberData, RemoveMemberError, RemoveMemberResponse, ResetPasswordData, ResetPasswordError, ResetPasswordResponse, RevokeInviteCodeData, RevokeInviteCodeError, RevokeInviteCodeResponse, SaveKbConnectionData, SaveKbConnectionError, SaveKbConnectionResponse, SearchPreferencesData, SearchPreferencesError, SearchPreferencesResponse, TestKbConnectionData, TestKbConnectionError, TestKbConnectionResponse, TestModelSlotData, TestModelSlotError, TestModelSlotResponse, UpdateDocumentData, UpdateDocumentError, UpdateDocumentResponse, UpdateMemberData, UpdateMemberError, UpdateMemberResponse, UpdateThreadData, UpdateThreadError, UpdateThreadResponse, UpdateUserData, UpdateUserError, UpdateUserResponse, WriteMemoryFileData, WriteMemoryFileError, WriteMemoryFileResponse, WritePreferenceData, WritePreferenceError, WritePreferenceResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseURL' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -237,6 +237,75 @@ export const revokeInviteCodeMutation = (options?: Partial<Options<RevokeInviteC
     const mutationOptions: UseMutationOptions<RevokeInviteCodeResponse, AxiosError<RevokeInviteCodeError>, Options<RevokeInviteCodeData>> = {
         mutationFn: async (fnOptions) => {
             const { data } = await revokeInviteCode({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Delete Connection
+ */
+export const deleteKbConnectionMutation = (options?: Partial<Options<DeleteKbConnectionData>>): UseMutationOptions<DeleteKbConnectionResponse, AxiosError<DefaultError>, Options<DeleteKbConnectionData>> => {
+    const mutationOptions: UseMutationOptions<DeleteKbConnectionResponse, AxiosError<DefaultError>, Options<DeleteKbConnectionData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await deleteKbConnection({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const getKbConnectionQueryKey = (options?: Options<GetKbConnectionData>) => createQueryKey('getKbConnection', options);
+
+/**
+ * Get Connection
+ */
+export const getKbConnectionOptions = (options?: Options<GetKbConnectionData>) => queryOptions<GetKbConnectionResponse, AxiosError<DefaultError>, GetKbConnectionResponse, ReturnType<typeof getKbConnectionQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getKbConnection({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getKbConnectionQueryKey(options)
+});
+
+/**
+ * Save Connection
+ */
+export const saveKbConnectionMutation = (options?: Partial<Options<SaveKbConnectionData>>): UseMutationOptions<SaveKbConnectionResponse, AxiosError<SaveKbConnectionError>, Options<SaveKbConnectionData>> => {
+    const mutationOptions: UseMutationOptions<SaveKbConnectionResponse, AxiosError<SaveKbConnectionError>, Options<SaveKbConnectionData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await saveKbConnection({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Test Connection
+ */
+export const testKbConnectionMutation = (options?: Partial<Options<TestKbConnectionData>>): UseMutationOptions<TestKbConnectionResponse, AxiosError<TestKbConnectionError>, Options<TestKbConnectionData>> => {
+    const mutationOptions: UseMutationOptions<TestKbConnectionResponse, AxiosError<TestKbConnectionError>, Options<TestKbConnectionData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await testKbConnection({
                 ...options,
                 ...fnOptions,
                 throwOnError: true

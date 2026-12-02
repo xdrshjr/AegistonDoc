@@ -1550,6 +1550,176 @@ export type InterruptPayload = {
     title: string;
 };
 
+/**
+ * KBConnectionOverrides
+ */
+export type KbConnectionOverrides = {
+    /**
+     * Api Key
+     */
+    api_key?: null;
+    /**
+     * Base Url
+     */
+    base_url?: string | null;
+};
+
+/**
+ * KBConnectionView
+ */
+export type KbConnectionView = {
+    /**
+     * Base Url
+     */
+    base_url: string | null;
+    /**
+     * Enabled
+     */
+    enabled: boolean;
+    /**
+     * Has Api Key
+     */
+    has_api_key: boolean;
+    /**
+     * Key Prefix
+     */
+    key_prefix: string | null;
+    /**
+     * Last Test Detail
+     */
+    last_test_detail: string | null;
+    /**
+     * Last Test Latency Ms
+     */
+    last_test_latency_ms: number | null;
+    /**
+     * Last Test Ok
+     */
+    last_test_ok: boolean | null;
+    /**
+     * Last Tested At
+     */
+    last_tested_at: string | null;
+    /**
+     * Probe History
+     */
+    probe_history: Array<KbProbeRecord>;
+    /**
+     * Source
+     */
+    source: 'database' | 'env' | 'unconfigured';
+    /**
+     * Timeout Seconds
+     */
+    timeout_seconds: number;
+};
+
+/**
+ * KBConnectionWrite
+ */
+export type KbConnectionWrite = {
+    /**
+     * Api Key
+     */
+    api_key?: null;
+    /**
+     * Base Url
+     */
+    base_url: string;
+    /**
+     * Enabled
+     */
+    enabled?: boolean;
+    /**
+     * Timeout Seconds
+     */
+    timeout_seconds?: number;
+};
+
+/**
+ * KBProbeRecord
+ */
+export type KbProbeRecord = {
+    /**
+     * Caller Trace
+     */
+    caller_trace: string;
+    /**
+     * Channel Status
+     */
+    channel_status: {
+        [key: string]: string;
+    };
+    /**
+     * Detail
+     */
+    detail: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Latency Ms
+     */
+    latency_ms: number;
+    /**
+     * Ok
+     */
+    ok: boolean;
+    /**
+     * Status Code
+     */
+    status_code: number | null;
+    /**
+     * Temporary
+     */
+    temporary: boolean;
+    /**
+     * Tested At
+     */
+    tested_at: string;
+    /**
+     * Trace Id
+     */
+    trace_id: string;
+};
+
+/**
+ * KBProbeResult
+ */
+export type KbProbeResult = {
+    /**
+     * Caller Trace
+     */
+    caller_trace: string;
+    /**
+     * Channel Status
+     */
+    channel_status: {
+        [key: string]: string;
+    };
+    /**
+     * Detail
+     */
+    detail: string;
+    /**
+     * Latency Ms
+     */
+    latency_ms: number;
+    /**
+     * Ok
+     */
+    ok: boolean;
+    /**
+     * Status Code
+     */
+    status_code: number | null;
+    /**
+     * Trace Id
+     */
+    trace_id: string;
+};
+
 export type LeaseTtl = number;
 
 /**
@@ -2427,6 +2597,42 @@ export type WorkspaceInfo = {
 
 export type WorkspaceRole = 'ws_owner' | 'ws_editor' | 'ws_viewer';
 
+/**
+ * KBConnectionOverrides
+ */
+export type KbConnectionOverridesWritable = {
+    /**
+     * Api Key
+     */
+    api_key?: string | null;
+    /**
+     * Base Url
+     */
+    base_url?: string | null;
+};
+
+/**
+ * KBConnectionWrite
+ */
+export type KbConnectionWriteWritable = {
+    /**
+     * Api Key
+     */
+    api_key?: string | null;
+    /**
+     * Base Url
+     */
+    base_url: string;
+    /**
+     * Enabled
+     */
+    enabled?: boolean;
+    /**
+     * Timeout Seconds
+     */
+    timeout_seconds?: number;
+};
+
 export type PreviewRowWritable = {
     [key: string]: Scalar;
 };
@@ -2665,6 +2871,91 @@ export type RevokeInviteCodeResponses = {
 };
 
 export type RevokeInviteCodeResponse = RevokeInviteCodeResponses[keyof RevokeInviteCodeResponses];
+
+export type DeleteKbConnectionData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/kb-connection';
+};
+
+export type DeleteKbConnectionResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteKbConnectionResponse = DeleteKbConnectionResponses[keyof DeleteKbConnectionResponses];
+
+export type GetKbConnectionData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/kb-connection';
+};
+
+export type GetKbConnectionResponses = {
+    /**
+     * Successful Response
+     */
+    200: KbConnectionView;
+};
+
+export type GetKbConnectionResponse = GetKbConnectionResponses[keyof GetKbConnectionResponses];
+
+export type SaveKbConnectionData = {
+    body: KbConnectionWriteWritable;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/kb-connection';
+};
+
+export type SaveKbConnectionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SaveKbConnectionError = SaveKbConnectionErrors[keyof SaveKbConnectionErrors];
+
+export type SaveKbConnectionResponses = {
+    /**
+     * Successful Response
+     */
+    200: KbConnectionView;
+};
+
+export type SaveKbConnectionResponse = SaveKbConnectionResponses[keyof SaveKbConnectionResponses];
+
+export type TestKbConnectionData = {
+    /**
+     * Data
+     */
+    body?: KbConnectionOverridesWritable | null;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/kb-connection/test';
+};
+
+export type TestKbConnectionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type TestKbConnectionError = TestKbConnectionErrors[keyof TestKbConnectionErrors];
+
+export type TestKbConnectionResponses = {
+    /**
+     * Successful Response
+     */
+    200: KbProbeResult;
+};
+
+export type TestKbConnectionResponse = TestKbConnectionResponses[keyof TestKbConnectionResponses];
 
 export type ListModelSlotsData = {
     body?: never;

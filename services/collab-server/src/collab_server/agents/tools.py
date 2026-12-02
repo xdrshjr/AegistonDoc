@@ -129,7 +129,9 @@ async def search_kb(
 ) -> dict[str, Any]:
     """Retrieve relevant KB excerpts and their source metadata."""
     ctx = ToolContext.from_config(config)
-    result = await ctx.services.kb.retrieve(query, top_k, **ctx.trace_headers())
+    result = await ctx.services.kb.retrieve(
+        query, top_k, principal=ctx.principal, **ctx.trace_headers()
+    )
     return result.model_dump(mode="json")
 
 
@@ -139,7 +141,9 @@ async def ask_kb(
 ) -> dict[str, Any]:
     """Ask the KB for an answer with citations."""
     ctx = ToolContext.from_config(config)
-    result = await ctx.services.kb.qa(query, top_k, **ctx.trace_headers())
+    result = await ctx.services.kb.qa(
+        query, top_k, principal=ctx.principal, **ctx.trace_headers()
+    )
     return result.model_dump(mode="json")
 
 
@@ -150,7 +154,9 @@ async def verify_claims_kb(
 ) -> dict[str, Any]:
     """Check up to 20 factual claims against KB evidence."""
     ctx = ToolContext.from_config(config)
-    result = await ctx.services.kb.verify_claims(claims, **ctx.trace_headers())
+    result = await ctx.services.kb.verify_claims(
+        claims, principal=ctx.principal, **ctx.trace_headers()
+    )
     return result.model_dump(mode="json")
 
 
