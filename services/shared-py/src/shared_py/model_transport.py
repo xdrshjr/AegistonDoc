@@ -10,6 +10,7 @@ from uuid import uuid4
 
 import httpx
 from redis.asyncio import Redis
+from redis.exceptions import RedisError
 
 from .model_slots import StoredSlot
 from .observability.tracing import inject_trace_headers
@@ -20,6 +21,16 @@ local now = t[1]*1000 + math.floor(t[2]/1000)
 redis.call('ZREMRANGEBYSCORE', KEYS[1], '-inf', now)
 if redis.call('ZCARD', KEYS[1]) >= tonumber(ARGV[1]) then return 0 end
 redis.call('ZADD', KEYS[1], now + tonumber(ARGV[2]), ARGV[3])
+redis.call('PEXPIREAT', KEYS[1], redis.call('ZRANGE', KEYS[1], -1, -1, 'WITHSCORES')[2])
+return 1
+"""
+
+_RENEW = """
+local t = redis.call('TIME')
+local now = t[1]*1000 + math.floor(t[2]/1000)
+local expires = redis.call('ZSCORE', KEYS[1], ARGV[2])
+if not expires or tonumber(expires) <= now then return 0 end
+redis.call('ZADD', KEYS[1], now + tonumber(ARGV[1]), ARGV[2])
 redis.call('PEXPIREAT', KEYS[1], redis.call('ZRANGE', KEYS[1], -1, -1, 'WITHSCORES')[2])
 return 1
 """
@@ -84,19 +95,30 @@ def upstream_error_summary(body: str, request: _ErrorRequest) -> str:
 
 
 class MeteredStream(httpx.AsyncByteStream):
-    def __init__(self, response, finish, deadline):
+    def __init__(self, response, finish, chunk_timeout, renew_lease):
         self.response = response
         self.finish = finish
-        self.deadline = deadline
+        self.chunk_timeout = chunk_timeout
+        self.lease = asyncio.create_task(renew_lease())
         self.usage = {}
+        self.error_summary = None
         self.closed = False
 
     async def __aiter__(self):
         lines = self.response.aiter_lines()
         try:
             while True:
-                async with asyncio.timeout_at(self.deadline):
-                    line = await anext(lines, None)
+                if self.lease.done():
+                    self.lease.result()
+                try:
+                    async with asyncio.timeout(self.chunk_timeout):
+                        line = await anext(lines, None)
+                except TimeoutError as exc:
+                    raise httpx.ReadTimeout(
+                        "Model stream idle timeout", request=self.response.request
+                    ) from exc
+                if self.lease.done():
+                    self.lease.result()
                 if line is None:
                     break
                 if line.startswith("data:"):
@@ -106,6 +128,9 @@ class MeteredStream(httpx.AsyncByteStream):
                     except ValueError:
                         pass
                 yield (line + "\n").encode()
+        except httpx.RequestError as exc:
+            self.error_summary = redact_error_message(str(exc), self.response.request)
+            raise
         finally:
             await self.aclose()
 
@@ -113,9 +138,13 @@ class MeteredStream(httpx.AsyncByteStream):
         if not self.closed:
             self.closed = True
             try:
-                await self.response.aclose()
+                self.lease.cancel()
+                await asyncio.gather(self.lease, return_exceptions=True)
             finally:
-                await self.finish(self.usage)
+                try:
+                    await self.response.aclose()
+                finally:
+                    await self.finish(self.usage, self.error_summary)
 
 
 class SlotTransport(httpx.AsyncBaseTransport):
@@ -137,16 +166,40 @@ class SlotTransport(httpx.AsyncBaseTransport):
         start = monotonic()
         token = uuid4().hex
         seconds = self.slot.timeout_seconds
+        lease_ms = (seconds + 10) * 1000
         status = 500
         error_summary = None
 
-        async def finish(usage):
+        async def finish(usage, stream_error=None):
             try:
                 await self.redis.zrem(self.key, token)
             finally:
                 await self.record(
-                    usage, int((monotonic() - start) * 1000), status, error_summary
+                    usage,
+                    int((monotonic() - start) * 1000),
+                    status,
+                    stream_error or error_summary,
                 )
+
+        async def renew_lease():
+            # Keep the slot even while the downstream consumer is between reads.
+            interval = lease_ms / 3000
+            while True:
+                await asyncio.sleep(interval)
+                try:
+                    async with asyncio.timeout(interval):
+                        renewed = await self.redis.execute_command(
+                            "EVAL", _RENEW, 1, self.key, lease_ms, token
+                        )
+                except (RedisError, TimeoutError) as exc:
+                    raise httpx.ReadError(
+                        "Could not renew model stream concurrency lease",
+                        request=request,
+                    ) from exc
+                if not renewed:
+                    raise httpx.ReadError(
+                        "Model stream concurrency lease expired", request=request
+                    )
 
         while not await self.redis.execute_command(
             "EVAL",
@@ -154,7 +207,7 @@ class SlotTransport(httpx.AsyncBaseTransport):
             1,
             self.key,
             self.slot.max_concurrency,
-            (seconds + 10) * 1000,
+            lease_ms,
             token,
         ):
             if monotonic() - start >= min(seconds, 5):
@@ -170,8 +223,7 @@ class SlotTransport(httpx.AsyncBaseTransport):
         stream = None
         response = None
         try:
-            deadline = asyncio.get_running_loop().time() + seconds
-            async with asyncio.timeout_at(deadline):
+            async with asyncio.timeout(seconds):
                 request.headers.update(inject_trace_headers())
                 # Use the shared pool and URL mounts. The calling client owns
                 # redirect handling and logs the HTTP request.
@@ -189,7 +241,7 @@ class SlotTransport(httpx.AsyncBaseTransport):
                 if response.is_success and headers.get("content-type", "").startswith(
                     "text/event-stream"
                 ):
-                    stream = MeteredStream(response, finish, deadline)
+                    stream = MeteredStream(response, finish, seconds, renew_lease)
                     return httpx.Response(
                         status,
                         headers=headers,
@@ -219,6 +271,9 @@ class SlotTransport(httpx.AsyncBaseTransport):
                     content=body,
                     extensions=response.extensions,
                 )
+        except TimeoutError as exc:
+            error_summary = "Model response timeout"
+            raise httpx.ReadTimeout(error_summary, request=request) from exc
         finally:
             if stream is None:
                 try:

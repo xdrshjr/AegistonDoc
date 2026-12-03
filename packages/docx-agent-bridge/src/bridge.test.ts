@@ -8,7 +8,7 @@ import {
 import type { DocOp } from "@workspace/api-client/collab"
 import { zDocxInspectResponse } from "@workspace/api-client/collab/zod"
 import { describe, expect, it, vi } from "vitest"
-import { applyDocOps, inspectDocument } from "./index"
+import { applyDocOps, ensureEditableDocx, inspectDocument } from "./index"
 
 const contentTypes = "http://schemas.openxmlformats.org/package/2006/content-types"
 const packageRels = "http://schemas.openxmlformats.org/package/2006/relationships"
@@ -92,6 +92,48 @@ function readParts(bytes: Uint8Array) {
     ]),
   )
 }
+
+it("repairs a legacy body in Node and reuses its initial paragraph ID across byte opens", () => {
+  expect(typeof DOMParser).toBe("undefined")
+  expect(typeof XMLSerializer).toBe("undefined")
+  const source = docx("")
+  const originalParts = readParts(source)
+  const repaired = ensureEditableDocx(source)
+  const repairedParts = readParts(new Uint8Array(repaired))
+  expect(repairedParts.get("word/document.xml")).toMatch(/<w:p\s*\/>\s*<w:sectPr/)
+  for (const [name, xml] of originalParts) {
+    if (name !== "word/document.xml") expect(repairedParts.get(name)).toBe(xml)
+  }
+  expect(readParts(source)).toEqual(originalParts)
+  expect(ensureEditableDocx(repaired)).toBe(repaired)
+  const normal = fixture()
+  expect(ensureEditableDocx(normal)).toBe(normal)
+
+  const snapshot = inspectDocument(source)
+  expect(snapshot.paragraphs).toMatchObject([
+    { para_id: expect.stringMatching(/^[0-9A-F]{8}$/), text: "" },
+  ])
+  const { para_id } = snapshot.paragraphs[0]
+  expect(inspectDocument(fullBuffer(source)).paragraphs).toEqual(snapshot.paragraphs)
+  const inserted = applyDocOps(source, [
+    { op: "insert_paragraph", op_id: "insert", para_id, position: "after", text: "New paragraph" },
+  ])
+  expect(inserted.skipped_ops).toEqual([])
+  expect(inserted.applied_op_ids).toEqual(["insert"])
+  expect(inspectDocument(inserted.bytes).paragraphs).toMatchObject([
+    { para_id, text: "" },
+    { text: "New paragraph" },
+  ])
+
+  const replaced = applyDocOps(source, [
+    { op: "replace_paragraph", op_id: "replace", para_id, text: "First paragraph" },
+  ])
+  expect(replaced.skipped_ops).toEqual([])
+  expect(replaced.applied_op_ids).toEqual(["replace"])
+  expect(inspectDocument(replaced.bytes).paragraphs).toMatchObject([
+    { para_id, text: "First paragraph" },
+  ])
+})
 
 function paragraphId(snapshot: ReturnType<typeof inspectDocument>, text: string) {
   const found = snapshot.paragraphs.find((paragraph) => paragraph.text === text)

@@ -4,11 +4,10 @@ import { afterEach, expect, it, vi } from "vitest"
 import { openTreeSession } from "@docx-editor.dev/core/binding"
 import { blankDocumentBytes, type DocxEditorInstance } from "@docx-editor.dev/core/editor"
 import { readZip, WML_NAMESPACE_URI, writeZip } from "@docx-editor.dev/core/store"
-import { inspectDocument } from "@workspace/docx-agent-bridge"
+import { ensureEditableDocx, inspectDocument } from "@workspace/docx-agent-bridge"
 import { ThemeProvider } from "@workspace/ui/components/theme-provider"
 import OnlineDocx from "../src/components/online-docx"
 import { applyTrackedOp, decideRevision, findRevision } from "../src/lib/document-review"
-import { ensureEditableDocx } from "../src/lib/editable-docx"
 
 afterEach(() => {
   cleanup()
@@ -55,8 +54,12 @@ it("opens a legacy Pandoc DOCX in view mode and types into it after editing is e
   )
   const editor = connected.mock.lastCall?.[0]
   if (!editor) throw new Error("缺少在线编辑器")
+  expect(connected).toHaveBeenCalledTimes(1)
   expect(editor.surface?.session.editable).toBe(true)
   expect(editor.snapshot().editable).toBe(false)
+  const initial = inspectDocument(source).paragraphs
+  expect(initial).toHaveLength(1)
+  expect(inspectDocument(editor).paragraphs).toEqual(initial)
   expect(onChange).not.toHaveBeenCalled()
 
   rerender(view(false))

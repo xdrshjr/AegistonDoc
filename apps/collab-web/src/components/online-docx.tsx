@@ -1,8 +1,8 @@
-import { useEffect, useEffectEvent, useMemo, useState } from "react"
+import { useEffect, useEffectEvent, useState } from "react"
 import { DocxEditor, useDocxEditor } from "@docx-editor.dev/react"
 import type { DocxEditorInstance } from "@docx-editor.dev/core/editor"
+import { ensureEditableDocx, type DocxBytes } from "@workspace/docx-agent-bridge"
 import { useTheme } from "@workspace/ui/components/theme-provider"
-import { ensureEditableDocx } from "../lib/editable-docx"
 import { editorModules } from "../lib/editor-review-module"
 import "@docx-editor.dev/react/styles.css"
 import "../workbench.css"
@@ -32,11 +32,10 @@ export default function OnlineDocx({
 }) {
   const { dark } = useTheme()
   const Toolbar = DocxEditor.Toolbar
-  const document = useMemo(
-    () => (source === "blank" ? source : ensureEditableDocx(source)),
-    [source],
-  )
-  const [ready, setReady] = useState(false)
+  const [repair, setRepair] = useState<{ source: ArrayBuffer; bytes: DocxBytes }>()
+  const document = repair?.source === source ? repair.bytes : source
+  const [readyDocument, setReadyDocument] = useState<typeof document>()
+  const ready = readyDocument === document
   const [failed, setFailed] = useState(false)
   return (
     <div className="collab-docx min-h-0 flex-1 overflow-hidden">
@@ -48,9 +47,20 @@ export default function OnlineDocx({
         colorMode={dark ? "dark" : "light"}
         author={author}
         locale="zh-CN"
-        onReady={() => {
+        onReady={(editor) => {
+          if (
+            source !== "blank" &&
+            document === source &&
+            (editor as DocxEditorInstance).surface?.session.editable === false
+          ) {
+            const bytes = ensureEditableDocx(source)
+            if (bytes !== source) {
+              setRepair({ source, bytes })
+              return
+            }
+          }
           setFailed(false)
-          setReady(true)
+          setReadyDocument(document)
         }}
         onChange={() => {
           if (ready) onChange()

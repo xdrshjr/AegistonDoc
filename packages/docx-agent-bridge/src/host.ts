@@ -6,6 +6,7 @@ import {
   type ServerAutomationHostOptions,
 } from "@docx-editor.dev/core/automation"
 import { createBrowserAutomationHost, type DocxEditorInstance } from "@docx-editor.dev/core/editor"
+import { ensureEditableDocx } from "./editable-docx"
 
 export type DocxBytes = Uint8Array | ArrayBuffer
 export type DocxTarget = DocxBytes | AutomationHost | DocxEditorInstance
@@ -26,7 +27,14 @@ export function withHost<T>(
 ): T {
   if (!isDocxBytes(target) && "execute" in target) return run(target)
 
-  const host = isDocxBytes(target) ? openDocx(target, options) : adaptEditor(target)
+  let host: AutomationHost
+  if (isDocxBytes(target)) {
+    const opened = openDocx(target, options)
+    if (!opened.ok) throw new Error(`Cannot open DOCX (${opened.reason})`)
+    host = opened.host
+  } else {
+    host = adaptEditor(target)
+  }
   try {
     return run(host, isDocxBytes(target) ? target : undefined)
   } finally {
@@ -34,16 +42,35 @@ export function withHost<T>(
   }
 }
 
-function openDocx(
-  input: DocxBytes,
-  options?: Pick<ServerAutomationHostOptions, "limits">,
-): AutomationHost {
-  const result = createServerAutomationHost(
-    input instanceof Uint8Array ? input : new Uint8Array(input),
-    options,
-  )
-  if (!result.ok) throw new Error(`Cannot open DOCX (${result.reason})`)
-  return result.host
+export function openDocx(input: DocxBytes, options?: Pick<ServerAutomationHostOptions, "limits">) {
+  const bytes = input instanceof Uint8Array ? input : new Uint8Array(input)
+  const opened = createServerAutomationHost(bytes, options)
+  if (!opened.ok) return opened
+
+  // A body with paragraphs has a start range. Probe the open host so ordinary
+  // documents never go through an extra package read or write.
+  const { host } = opened
+  const document = host.execute({ operations: [{ op: "getDocument" }] }).results[0]
+  if (document.status !== "ok" || document.value?.kind !== "handle") return opened
+  const body = host.execute({
+    operations: [{ op: "getBody", document: document.value.handle }],
+  }).results[0]
+  if (body.status !== "ok" || body.value?.kind !== "handle") return opened
+  const range = host.execute({
+    operations: [{ op: "getRange", span: { body: body.value.handle }, location: "Start" }],
+  }).results[0]
+  if (range.status !== "error" || range.error.code !== "invalid-offset") return opened
+
+  let repaired: DocxBytes
+  try {
+    repaired = ensureEditableDocx(bytes, options?.limits)
+    if (repaired === bytes) return opened
+  } catch (error) {
+    host.dispose()
+    throw error
+  }
+  host.dispose()
+  return createServerAutomationHost(new Uint8Array(repaired), options)
 }
 
 export function saveDocx(host: AutomationHost): Uint8Array {

@@ -89,7 +89,7 @@ root, key, exchange = sys.argv[1:]
 storage = LocalObjectStorage(Path(root), "test-secret")
 `
 
-async function localApp(): Promise<{
+async function localApp(source = bytes): Promise<{
   dir: string
   app: ReturnType<typeof createApp>
   storage: DocxStorage
@@ -104,7 +104,7 @@ async function localApp(): Promise<{
       `
 asyncio.run(storage.put_bytes(key, Path(exchange).read_bytes()))
 `,
-    bytes,
+    source,
   )
   return { dir, app, storage }
 }
@@ -178,6 +178,67 @@ describe("Sidecar HTTP", () => {
     const canonical = zDocxInspectResponse.parse(await direct.json())
     expect(canonical.paragraphs).toMatchObject([{ para_id: paraId, text: "Original" }])
     expect(await stored.json()).toEqual(canonical)
+  })
+
+  it("inspects, edits and exports a stored zero-paragraph DOCX without changing its source", async () => {
+    const zip = readZip(bytes)
+    if (!zip.ok) throw new Error(zip.reason)
+    const entries = new Map(zip.entries)
+    entries.set(
+      "/word/document.xml",
+      new TextEncoder().encode(
+        `<document xmlns="${WML_NAMESPACE_URI}"><body><sectPr/></body></document>`,
+      ),
+    )
+    const legacy = writeZip(entries)
+    const { app, dir } = await localApp(legacy)
+    const stored = { storage_key: key }
+    const inspect = await post(app, "inspect", stored)
+    expect(inspect.status).toBe(200)
+    const initial = zDocxInspectResponse.parse(await inspect.json()).paragraphs
+    expect(initial).toMatchObject([{ para_id: expect.stringMatching(/^[0-9A-F]{8}$/), text: "" }])
+
+    const exported = await post(app, "export", stored)
+    expect(exported.status).toBe(200)
+    const exportedDocx = zDocxExportResponse.parse(await exported.json())
+    const inspectedExport = await post(app, "inspect", { docx_base64: exportedDocx.docx_base64 })
+    expect(inspectedExport.status).toBe(200)
+    expect(zDocxInspectResponse.parse(await inspectedExport.json()).paragraphs).toEqual(initial)
+
+    const target = "workspace/legacy-revised.docx"
+    const para_id = initial[0].para_id
+    const applied = await post(app, "apply-ops", {
+      ...stored,
+      output_storage_key: target,
+      ops: [{ op: "insert_paragraph", op_id: "insert", para_id, text: "Next", position: "after" }],
+    })
+    expect(applied.status).toBe(200)
+    const result = zDocxApplyOpsResponse.parse(await applied.json())
+    expect(result.skipped_ops).toEqual([])
+    expect(result.applied_op_ids).toEqual(["insert"])
+    const edited = await post(app, "inspect", { storage_key: target })
+    expect(edited.status).toBe(200)
+    expect(zDocxInspectResponse.parse(await edited.json()).paragraphs).toMatchObject([
+      { para_id, text: "" },
+      { text: "Next" },
+    ])
+
+    const replaced = await post(app, "apply-ops", {
+      docx_base64: Buffer.from(legacy).toString("base64"),
+      ops: [{ op: "replace_paragraph", op_id: "replace", para_id, text: "Draft" }],
+    })
+    expect(replaced.status).toBe(200)
+    const replacement = zDocxApplyOpsResponse.parse(await replaced.json())
+    expect(replacement.skipped_ops).toEqual([])
+    expect(replacement.applied_op_ids).toEqual(["replace"])
+    const inspectedReplacement = await post(app, "inspect", {
+      docx_base64: replacement.docx_base64,
+    })
+    expect(inspectedReplacement.status).toBe(200)
+    expect(zDocxInspectResponse.parse(await inspectedReplacement.json()).paragraphs).toMatchObject([
+      { para_id, text: "Draft" },
+    ])
+    expect(await readFile(join(dir, key))).toEqual(Buffer.from(legacy))
   })
 
   it("applies inline operations and returns a DOCX with revisions and a comment", async () => {

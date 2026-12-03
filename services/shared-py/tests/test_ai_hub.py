@@ -7,14 +7,14 @@ from uuid import uuid4
 import httpx
 import pytest
 from langchain_openai import OpenAIEmbeddings
-from openai import BadRequestError
+from openai import APITimeoutError, BadRequestError
 from opentelemetry import trace
 from opentelemetry.sdk.trace import TracerProvider
 from pydantic import BaseModel, ValidationError
 from shared_py.ai_hub import ModelHub
 from shared_py.config import KbSettings
 from shared_py.model_slots import KbSlotType, SlotConfig, StoredSlot
-from shared_py.model_transport import SyncSlotTransport
+from shared_py.model_transport import _ACQUIRE, _RENEW, SyncSlotTransport
 
 
 class Answer(BaseModel):
@@ -26,10 +26,13 @@ async def model_stub(monkeypatch):
     requests = []
     usage = {"prompt_tokens": 5, "completion_tokens": 2, "total_tokens": 7}
     error_response = None
+    header_delay = 0.0
 
     async def respond(request):
         body = json.loads(request.content)
         requests.append((request, body))
+        if header_delay:
+            await asyncio.sleep(header_delay)
         if error_response is not None:
             return error_response
         path = request.url.path
@@ -100,16 +103,25 @@ async def model_stub(monkeypatch):
         )
 
         def configure(
-            slot_type, provider, url="http://stub/v1", *, error=None, **extra
+            slot_type,
+            provider,
+            url="http://stub/v1",
+            *,
+            error=None,
+            delay=0.0,
+            timeout_seconds=120,
+            **extra,
         ):
-            nonlocal error_response
+            nonlocal error_response, header_delay
             error_response = error
+            header_delay = delay
             slot = StoredSlot(
                 slot_type=slot_type,
                 provider=provider,
                 slot_key="test",
                 model_name="mock",
                 base_url=url,
+                timeout_seconds=timeout_seconds,
                 extra_config=extra,
             )
             monkeypatch.setattr(hub, "slot", AsyncMock(return_value=slot))
@@ -326,3 +338,104 @@ async def test_stream_releases_lease_and_records_usage(model_stub):
     ]
     assert record.details["total_tokens"] == 7 and record.actor_type == "system"
     assert "error_summary" not in record.details
+
+
+class DelayedStream(httpx.AsyncByteStream):
+    def __init__(self, chunks: list[tuple[float, bytes]]):
+        self.chunks = chunks
+        self.closed = False
+
+    async def __aiter__(self):
+        for delay, chunk in self.chunks:
+            await asyncio.sleep(delay)
+            yield chunk
+
+    async def aclose(self):
+        self.closed = True
+
+
+def sse_response(stream: DelayedStream) -> httpx.Response:
+    return httpx.Response(
+        200, headers={"content-type": "text/event-stream"}, stream=stream
+    )
+
+
+_CHUNK = (
+    b'data: {"choices":[{"index":0,"delta":{"role":"assistant","content":"yes"}}],'
+    b'"usage":{"prompt_tokens":5,"completion_tokens":2,"total_tokens":7}}\n\n'
+)
+
+
+async def test_active_stream_outlives_request_deadline_and_renews_slot(
+    model_stub, monkeypatch
+):
+    monkeypatch.setenv("LANGCHAIN_OPENAI_STREAM_CHUNK_TIMEOUT_S", "0.2")
+    configure, requests = model_stub
+    stream = DelayedStream([(0.45, _CHUNK)] * 9 + [(0, b"data: [DONE]\n\n")])
+    hub = configure("chat", "dashscope", error=sse_response(stream), timeout_seconds=1)
+    model = await hub.get_chat_model("test")
+
+    chunks = [chunk async for chunk in model.astream("ping")]
+
+    assert "".join(chunk.content for chunk in chunks) == "yes" * 9
+    assert requests[0][0].extensions["timeout"]["read"] is None
+    acquire, renew, *_ = hub.redis.execute_command.await_args_list
+    _, script, _, key, _, lease_ms, token = acquire.args
+    assert script == _ACQUIRE
+    assert renew.args == ("EVAL", _RENEW, 1, key, lease_ms, token)
+    hub.redis.zrem.assert_awaited_once_with(key, token)
+    assert stream.closed
+    add = hub.sessions.begin.return_value.__aenter__.return_value.add
+    add.assert_called_once()
+    assert add.call_args.args[0].details["total_tokens"] == 7
+
+
+async def test_idle_stream_times_out_and_releases_slot_with_partial_usage(model_stub):
+    configure, _ = model_stub
+    stream = DelayedStream([(0, _CHUNK), (30, _CHUNK)])
+    hub = configure("chat", "dashscope", error=sse_response(stream), timeout_seconds=1)
+    model = await hub.get_chat_model("test")
+    chunks = []
+
+    with pytest.raises(APITimeoutError) as error:
+        async for chunk in model.astream("ping"):
+            chunks.append(chunk.content)
+
+    sdk_error = error.value.__cause__
+    assert isinstance(sdk_error, APITimeoutError)
+    assert isinstance(sdk_error.__cause__, httpx.ReadTimeout)
+    assert str(sdk_error.__cause__) == "Model stream idle timeout"
+    assert chunks == ["yes"]
+    assert stream.closed
+    hub.redis.zrem.assert_awaited_once()
+    add = hub.sessions.begin.return_value.__aenter__.return_value.add
+    add.assert_called_once()
+    assert add.call_args.args[0].details["total_tokens"] == 7
+    assert add.call_args.args[0].details["error_summary"] == "Model stream idle timeout"
+
+
+@pytest.mark.parametrize("phase", ["headers", "non-streaming body"])
+async def test_model_response_deadline_remains_in_effect(model_stub, phase):
+    configure, _ = model_stub
+    stream = DelayedStream([(0.6, b"{"), (0.6, b"}")])
+    response = httpx.Response(
+        200, headers={"content-type": "application/json"}, stream=stream
+    )
+    hub = configure(
+        "chat",
+        "dashscope",
+        error=response,
+        delay=30 if phase == "headers" else 0,
+        timeout_seconds=1,
+    )
+    model = await hub.get_chat_model("test")
+
+    with pytest.raises(APITimeoutError) as error:
+        await model.ainvoke("ping")
+
+    assert error.value.request.url.path == "/v1/chat/completions"
+    assert stream.closed == (phase == "non-streaming body")
+    hub.redis.zrem.assert_awaited_once()
+    add = hub.sessions.begin.return_value.__aenter__.return_value.add
+    add.assert_called_once()
+    assert add.call_args.args[0].details["error_summary"] == "Model response timeout"

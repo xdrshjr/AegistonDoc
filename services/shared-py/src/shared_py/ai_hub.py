@@ -191,6 +191,8 @@ class ModelHub:
         url, key = self.endpoint(slot)
         key = key or "local"
         transport = self.transport(slot, actor, workspace)
+        # SlotTransport bounds the full response or headers, then SSE line reads.
+        timeout = httpx.Timeout(slot.timeout_seconds, read=None)
         loop = asyncio.get_running_loop()
         lock = Lock()
         sync_client: OpenAI | None = None
@@ -204,12 +206,14 @@ class ModelHub:
                         base_url=url,
                         api_key=key,
                         organization=organization,
-                        timeout=slot.timeout_seconds,
                         max_retries=0,
                         # The SDK also accepts a legacy HTTPX client at runtime.
                         http_client=cast(
                             Any,
-                            httpx.Client(transport=SyncSlotTransport(transport, loop)),
+                            httpx.Client(
+                                transport=SyncSlotTransport(transport, loop),
+                                timeout=timeout,
+                            ),
                         ),
                     )
                 return sync_client
@@ -218,9 +222,11 @@ class ModelHub:
             "model": slot.model_name,
             "base_url": url,
             "api_key": SecretStr(key),
-            "timeout": slot.timeout_seconds,
+            "timeout": timeout,
             "max_retries": 0,
-            "http_async_client": httpx.AsyncClient(transport=transport),
+            "http_async_client": httpx.AsyncClient(
+                transport=transport, timeout=timeout
+            ),
         }
         if slot.slot_type == "embedding":
             options["client"] = _DeferredSyncResource(
@@ -261,6 +267,8 @@ class ModelHub:
             model_provider="openai",
             extra_body=body,
             stream_usage=True,
+            # The transport owns idle timeouts, including SSE keepalive lines.
+            stream_chunk_timeout=None,
             **self.client_options(slot, actor_user_id, workspace_id),
         )
 

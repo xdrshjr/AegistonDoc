@@ -1,5 +1,5 @@
 import { createHash, timingSafeEqual } from "node:crypto"
-import { createServerAutomationHost, type AutomationHost } from "@docx-editor.dev/core/automation"
+import type { AutomationHost } from "@docx-editor.dev/core/automation"
 import { zValidator } from "@hono/zod-validator"
 import type { DocxExportResponse, DocxInspectRequest } from "@workspace/api-client/collab"
 import {
@@ -7,7 +7,7 @@ import {
   zDocxExportRequest,
   zDocxInspectRequest,
 } from "@workspace/api-client/collab/zod"
-import { applyDocOps, inspectDocument } from "@workspace/docx-agent-bridge"
+import { applyDocOps, inspectDocument, openDocx } from "@workspace/docx-agent-bridge"
 import { Hono } from "hono"
 import { HTTPException } from "hono/http-exception"
 import type { Logger } from "pino"
@@ -34,7 +34,7 @@ function decodeDocx(input: string): Uint8Array {
 }
 
 function withDocument<T>(bytes: Uint8Array, run: (host: AutomationHost) => T): T {
-  const opened = createServerAutomationHost(bytes)
+  const opened = openDocx(bytes)
   if (!opened.ok) throw new RequestError(422, "invalid_docx", "Could not open the DOCX document")
   try {
     return run(opened.host)
