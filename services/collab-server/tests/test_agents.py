@@ -225,6 +225,41 @@ async def test_drafting_replies_with_summary_or_valid_operation_count(
     assert reply.type == "ai" and reply.id and reply.content == expected_reply
 
 
+async def test_drafting_returns_text_reply_without_operations(monkeypatch):
+    model = DeterministicModel(role="ws_editor")
+    config = tool_context("ws_editor").config()
+    request = StreamMessage(id="request", type="human", content="just say hi to me")
+    response = StreamMessage(id="response", type="ai", content="Hi!")
+    state = CollabAgentState(
+        agent_mode="drafting", messages=[request], pending_doc_ops=[OP]
+    )
+    monkeypatch.setattr(modes, "_context", AsyncMock(return_value={}))
+    monkeypatch.setattr(modes, "_drafting_evidence", AsyncMock())
+    monkeypatch.setattr(
+        modes, "_model_result", AsyncMock(return_value=(None, response))
+    )
+
+    result = await modes.run_mode(model, state, config, uuid4())
+
+    assert result.pending_doc_ops == []
+    assert result.messages == [request, response]
+
+
+async def test_drafting_raises_without_operations_or_text_reply(monkeypatch):
+    model = DeterministicModel(role="ws_editor")
+    config = tool_context("ws_editor").config()
+    request = StreamMessage(id="request", type="human", content="Revise the title")
+    state = CollabAgentState(agent_mode="drafting", messages=[request])
+    monkeypatch.setattr(modes, "_context", AsyncMock(return_value={}))
+    monkeypatch.setattr(modes, "_drafting_evidence", AsyncMock())
+    monkeypatch.setattr(modes, "_model_result", AsyncMock(return_value=(None, None)))
+
+    with pytest.raises(
+        ValueError, match="^Drafting returned no structured operations$"
+    ):
+        await modes.run_mode(model, state, config, uuid4())
+
+
 async def test_tool_allowlist_and_injected_identity():
     viewer = tool_context("ws_viewer")
     editor = tool_context("ws_editor")

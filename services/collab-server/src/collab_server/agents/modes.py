@@ -214,11 +214,15 @@ async def run_mode(
             ]
         case "drafting":
             await _drafting_evidence(state, config, reference)
-            draft, _ = await _model_result(
+            draft, response = await _model_result(
                 model, state, config, reference, DraftOperations
             )
             if draft is None:
-                raise ValueError("Drafting returned no structured operations")
+                if response is None:
+                    raise ValueError("Drafting returned no structured operations")
+                state.pending_doc_ops = []
+                state.messages.append(response)
+                return state
             state.pending_doc_ops = [
                 op.model_copy(update={"op_id": _id(run_id, index)})
                 for index, op in enumerate(draft.ops)
