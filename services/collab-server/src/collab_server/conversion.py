@@ -2,9 +2,13 @@ import asyncio
 import subprocess
 from base64 import b64decode
 from binascii import Error as Base64Error
+from copy import copy
+from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Literal
+from xml.dom.minidom import Element, parseString
+from zipfile import ZipFile
 
 import pypandoc
 from shared_py.auth.security import AuthError
@@ -23,6 +27,8 @@ EXTENSIONS: dict[DocumentFormat, str] = {
     "latex": "tex",
     "docx": "docx",
 }
+_DOCUMENT_PART = "word/document.xml"
+_WORD_NAMESPACE = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 
 
 def check_document_size(size: int) -> None:
@@ -43,6 +49,39 @@ def decode_docx(encoded: str) -> bytes:
     if not data:
         raise AuthError(422, "INVALID_DOCX", "DOCX content is empty")
     return data
+
+
+def _ensure_docx_paragraph(data: bytes) -> bytes:
+    with ZipFile(BytesIO(data)) as original:
+        # Keep authored prefixes and declarations, including those used in attribute values.
+        with parseString(original.read(_DOCUMENT_PART)) as document:
+            body = document.getElementsByTagNameNS(_WORD_NAMESPACE, "body")[0]
+            if body.getElementsByTagNameNS(_WORD_NAMESPACE, "p"):
+                return data
+            name = f"{body.prefix}:p" if body.prefix else "p"
+            paragraph = document.createElementNS(_WORD_NAMESPACE, name)
+            section = next(
+                (
+                    child
+                    for child in body.childNodes
+                    if isinstance(child, Element)
+                    and child.namespaceURI == _WORD_NAMESPACE
+                    and child.localName == "sectPr"
+                ),
+                None,
+            )
+            body.insertBefore(paragraph, section)
+            xml = document.toxml(encoding="UTF-8")
+
+        output = BytesIO()
+        with ZipFile(output, "w") as updated:
+            updated.comment = original.comment
+            for entry in original.infolist():
+                content = (
+                    xml if entry.filename == _DOCUMENT_PART else original.read(entry)
+                )
+                updated.writestr(copy(entry), content)
+        return output.getvalue()
 
 
 def _convert(
@@ -95,7 +134,11 @@ def _convert(
         except OSError as exc:
             raise AuthError(503, "PANDOC_UNAVAILABLE", "Pandoc is unavailable") from exc
         check_document_size(target.stat().st_size)
-        return target.read_bytes()
+        output = target.read_bytes()
+        if target_format == "docx":
+            output = _ensure_docx_paragraph(output)
+            check_document_size(len(output))
+        return output
 
 
 async def convert_document(

@@ -1,16 +1,83 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, waitFor } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react"
 import { afterEach, expect, it, vi } from "vitest"
-import type { DocxEditorInstance } from "@docx-editor.dev/core/editor"
-import { readZip } from "@docx-editor.dev/core/store"
+import { openTreeSession } from "@docx-editor.dev/core/binding"
+import { blankDocumentBytes, type DocxEditorInstance } from "@docx-editor.dev/core/editor"
+import { readZip, WML_NAMESPACE_URI, writeZip } from "@docx-editor.dev/core/store"
 import { inspectDocument } from "@workspace/docx-agent-bridge"
 import { ThemeProvider } from "@workspace/ui/components/theme-provider"
 import OnlineDocx from "../src/components/online-docx"
 import { applyTrackedOp, decideRevision, findRevision } from "../src/lib/document-review"
+import { ensureEditableDocx } from "../src/lib/editable-docx"
 
 afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
+})
+
+it("opens a legacy Pandoc DOCX in view mode and types into it after editing is enabled", async () => {
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null)
+  const blank = readZip(blankDocumentBytes())
+  if (!blank.ok) throw new Error(blank.reason)
+  const entries = new Map(blank.entries)
+  const mainPart = "/word/document.xml"
+  entries.set(
+    mainPart,
+    new TextEncoder().encode(
+      `<w:document xmlns:w="${WML_NAMESPACE_URI}"><w:body>
+        <w:sectPr><w:footnotePr><w:numRestart w:val="eachSect"/></w:footnotePr></w:sectPr>
+      </w:body></w:document>`,
+    ),
+  )
+  const source = Uint8Array.from(writeZip(entries)).buffer
+  const old = openTreeSession(new Uint8Array(source))
+  if (!old.ok) throw new Error(old.reason)
+  expect(old.session.editable).toBe(false)
+
+  const repaired = ensureEditableDocx(source)
+  const archive = readZip(new Uint8Array(repaired))
+  if (!archive.ok) throw new Error(archive.reason)
+  expect(archive.entries.get("/word/styles.xml")).toEqual(entries.get("/word/styles.xml"))
+  const xml = new TextDecoder().decode(archive.entries.get(mainPart))
+  expect(xml).toMatch(/<w:p\s*\/>\s*<w:sectPr>/)
+  expect(xml).toContain('w:val="eachSect"')
+
+  const connected = vi.fn<(editor: DocxEditorInstance | null) => void>()
+  const onChange = vi.fn()
+  const view = (readOnly: boolean) => (
+    <ThemeProvider app="collab">
+      <OnlineDocx source={source} readOnly={readOnly} connect={connected} onChange={onChange} />
+    </ThemeProvider>
+  )
+  const { getByRole, rerender } = render(view(true))
+  await waitFor(() =>
+    expect(connected).toHaveBeenCalledWith(expect.objectContaining({ save: expect.any(Function) })),
+  )
+  const editor = connected.mock.lastCall?.[0]
+  if (!editor) throw new Error("缺少在线编辑器")
+  expect(editor.surface?.session.editable).toBe(true)
+  expect(editor.snapshot().editable).toBe(false)
+  expect(onChange).not.toHaveBeenCalled()
+
+  rerender(view(false))
+  expect(editor.snapshot().editable).toBe(true)
+  const text = "控制流完整性"
+  fireEvent(
+    getByRole("textbox"),
+    new InputEvent("beforeinput", { inputType: "insertText", data: text, cancelable: true }),
+  )
+  await waitFor(() => expect(inspectDocument(editor).paragraphs[0].text).toBe(text))
+  expect(getByRole("textbox").textContent).toContain(text)
+  expect(onChange).toHaveBeenCalled()
+
+  const saved = await editor.save()
+  const reopened = openTreeSession(new Uint8Array(saved))
+  if (!reopened.ok) throw new Error(reopened.reason)
+  expect(reopened.session.editable).toBe(true)
+  const savedArchive = readZip(new Uint8Array(saved))
+  if (!savedArchive.ok) throw new Error(savedArchive.reason)
+  expect(new TextDecoder().decode(savedArchive.entries.get(mainPart))).toContain(text)
+  expect(ensureEditableDocx(saved)).toBe(saved)
 })
 
 it("uses the live editor to round-trip native tracked changes and accept the selected revision", async () => {

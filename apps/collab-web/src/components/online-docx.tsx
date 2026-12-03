@@ -1,7 +1,8 @@
-import { useEffect, useEffectEvent, useState } from "react"
+import { useEffect, useEffectEvent, useMemo, useState } from "react"
 import { DocxEditor, useDocxEditor } from "@docx-editor.dev/react"
 import type { DocxEditorInstance } from "@docx-editor.dev/core/editor"
 import { useTheme } from "@workspace/ui/components/theme-provider"
+import { ensureEditableDocx } from "../lib/editable-docx"
 import { editorModules } from "../lib/editor-review-module"
 import "@docx-editor.dev/react/styles.css"
 import "../workbench.css"
@@ -31,12 +32,16 @@ export default function OnlineDocx({
 }) {
   const { dark } = useTheme()
   const Toolbar = DocxEditor.Toolbar
+  const document = useMemo(
+    () => (source === "blank" ? source : ensureEditableDocx(source)),
+    [source],
+  )
   const [ready, setReady] = useState(false)
   const [failed, setFailed] = useState(false)
   return (
     <div className="collab-docx min-h-0 flex-1 overflow-hidden">
       <DocxEditor.Root
-        document={source}
+        document={document}
         modules={editorModules}
         reviewDisplayMode="all-markup"
         mode={readOnly ? "view" : "edit"}
