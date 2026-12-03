@@ -28,7 +28,13 @@ export function session(role: AuthUser["sys_role"], mustChange = false): Session
     },
   }
 }
-export type Call = { method: string; path: string; body: unknown; workspace: unknown }
+export type Call = {
+  method: string
+  path: string
+  query: Record<string, string>
+  body: unknown
+  workspace: unknown
+}
 export type Handler = (call: Call) => unknown
 export function failure(status: number, code: string): never {
   throw Object.assign(new Error(code), { response: { status, data: { code } }, isAxiosError: true })
@@ -61,6 +67,7 @@ export function mount(
         call = {
           method: config.method!,
           path: url.pathname.replace("/api/v1/", ""),
+          query: Object.fromEntries(url.searchParams),
           body: typeof config.data === "string" ? JSON.parse(config.data) : config.data,
           workspace: config.headers.get("X-Workspace-ID"),
         }

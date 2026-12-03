@@ -1,14 +1,16 @@
 // @vitest-environment jsdom
 import { useEffect, type ComponentProps } from "react"
-import { fireEvent, screen, waitFor, within } from "@testing-library/react"
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import type {
   CollabAgentState,
   DocOp,
   DocumentInfo,
+  StreamMessage,
   ThreadInfo,
 } from "@workspace/api-client/collab"
 import { App } from "../src/App"
+import { documentThreadsKey } from "../src/components/thread-picker"
 import {
   click,
   failure,
@@ -135,6 +137,14 @@ const thread: ThreadInfo = {
   updated_at: now,
   created_by_id: user.user.id,
 }
+const draftingThread: ThreadInfo = {
+  ...thread,
+  id: "drafting-thread",
+  agent_mode: "drafting",
+  title: "报告改稿",
+}
+const threadKey = (mode: "chat" | "drafting") =>
+  `collab-workbench:${user.user.id}:${space.id}:thread:${paper.id}:${mode}`
 const operation: DocOp = {
   op: "insert_paragraph",
   op_id: "op1",
@@ -157,10 +167,19 @@ function sse(...frames: [string, string, unknown][]) {
 const objectFetch = vi.fn<(resource: RequestInfo | URL, init?: RequestInit) => Promise<Response>>()
 const makeObjectResponse = () => Promise.resolve(new Response(new Uint8Array([1, 2, 3])))
 
+function fillMessage(value: string) {
+  fireEvent.change(screen.getByRole("textbox", { name: "对话输入" }), { target: { value } })
+}
+
+function inputMessage(init?: RequestInit): StreamMessage {
+  return JSON.parse(String(init?.body)).input.messages[0]
+}
+
 function workbench({
   path: initialPath = "/workbench",
   viewer = false,
   state = {},
+  draftingState = {},
   latest = null,
   initial = user,
   handler,
@@ -168,12 +187,13 @@ function workbench({
   path?: string
   viewer?: boolean
   state?: CollabAgentState
+  draftingState?: CollabAgentState
   latest?: string | null
   initial?: typeof user
   handler?: Handler
 } = {}) {
   let documents = [paper, template, archived]
-  let threads = [thread]
+  let threads = [thread, draftingThread]
   let locked = false
   let version = 1
   const lease = {
@@ -190,7 +210,7 @@ function workbench({
     (call) => {
       const override = handler?.(call)
       if (override !== undefined) return override
-      const { path, method, body, workspace } = call
+      const { path, method, query, body, workspace } = call
       if (path === "auth/me")
         return {
           ...user.user,
@@ -245,13 +265,29 @@ function workbench({
           failure(404, "DOCUMENT_NOT_FOUND")
         )
       if (path === "threads" && method === "post") {
-        const added = { ...thread, id: "new-thread", title: (body as { title: string }).title }
+        const { title, agent_mode } = body as Pick<ThreadInfo, "title" | "agent_mode">
+        const base = agent_mode === "drafting" ? draftingThread : thread
+        const added = { ...base, id: `new-${base.id}`, title }
         threads = [added, ...threads]
         return added
       }
-      if (path === "threads") return threads
-      if (path.endsWith("/state")) return { active_doc_id: paper.id, ...state }
-      if (path.startsWith("threads/")) return { ...thread, last_stream_id: latest }
+      if (path === "threads")
+        return threads.filter(
+          (item) =>
+            item.document_id === query.document_id &&
+            item.agent_mode === query.agent_mode &&
+            item.status === query.status,
+        )
+      if (path.startsWith("threads/")) {
+        const found = threads.find((item) => item.id === path.split("/")[1])
+        if (!found) return failure(404, "THREAD_NOT_FOUND")
+        if (path.endsWith("/state"))
+          return {
+            active_doc_id: paper.id,
+            ...(found.agent_mode === "drafting" ? draftingState : state),
+          }
+        return { ...found, last_stream_id: latest }
+      }
       if (path === "memories/files/content") return { content_markdown: "# 记忆" }
       if (path === "memories/files" && method === "get") return [{ path: "/notes.md" }]
       return []
@@ -324,7 +360,10 @@ it("opens a gallery document in the editor using the workspace list and returns 
 })
 
 it("bounds the editor and inspector panels so each active panel can scroll independently", async () => {
-  workbench({ state: { messages: [{ type: "ai", id: "reply", content: "文稿讨论" }] } })
+  workbench({
+    state: { messages: [{ type: "ai", id: "reply", content: "文稿讨论" }] },
+    draftingState: { messages: [{ type: "ai", id: "draft-reply", content: "文稿修订" }] },
+  })
   await openFromLibrary()
 
   const expectClasses = (element: Element | null | undefined, ...classes: string[]) =>
@@ -361,15 +400,21 @@ it("bounds the editor and inspector panels so each active panel can scroll indep
   expect(screen.getByRole("tab", { name: "对话" }).getAttribute("aria-controls")).toBe(chat.id)
 
   tab("改稿")
-  expect(screen.getByRole("tabpanel", { name: "改稿" })).toBe(chat)
-  expect(screen.getAllByRole("tabpanel")).toEqual([chat])
-  expect(screen.getByRole("tab", { name: "改稿" }).getAttribute("aria-controls")).toBe(chat.id)
-  expect(within(chat).getByRole("region", { name: "AI 助手" }).firstElementChild).toBe(log)
+  const drafting = screen.getByRole("tabpanel", { name: "改稿" })
+  expect(await within(drafting).findByText("文稿修订")).toBeTruthy()
+  expect(chat.hidden).toBe(true)
+  expect(drafting.hidden).toBe(false)
+  expect(screen.getAllByRole("tabpanel")).toEqual([drafting])
+  expect(screen.getByRole("tab", { name: "改稿" }).getAttribute("aria-controls")).toBe(drafting.id)
+  const draftingLog = within(drafting).getByRole("region", { name: "AI 助手" }).firstElementChild
+  expect(draftingLog).not.toBe(log)
+  expectClasses(draftingLog, "min-h-0", "flex-1", "overflow-auto")
   tab("引文")
   const citations = screen.getByRole("tabpanel", { name: "引文" })
   const citationScroller = await within(citations).findByRole("region", { name: "引文管理" })
   expectClasses(citationScroller, "min-h-0", "flex-1", "overflow-auto")
   expect(chat.hidden).toBe(true)
+  expect(drafting.hidden).toBe(true)
   expect(citations.hidden).toBe(false)
   expect(screen.getAllByRole("tabpanel")).toEqual([citations])
 
@@ -380,15 +425,50 @@ it("bounds the editor and inspector panels so each active panel can scroll indep
   expect(screen.getAllByRole("tabpanel")).toEqual([review])
   expect(citations.hidden).toBe(true)
   expect(chat.hidden).toBe(true)
+  expect(drafting.hidden).toBe(true)
   expect(review.hidden).toBe(false)
 
   expectClasses(chat, "flex", "flex-col", "min-h-0", "flex-1", "[&[hidden]]:hidden")
+  expectClasses(drafting, "flex", "flex-col", "min-h-0", "flex-1", "[&[hidden]]:hidden")
   expectClasses(citations, "flex", "flex-col", "min-h-0", "flex-1", "[&[hidden]]:hidden")
   expectClasses(review, "flex", "flex-col", "min-h-0", "flex-1", "[&[hidden]]:hidden")
 
   tab("对话")
   expect(screen.getByRole("tabpanel", { name: "对话" })).toBe(chat)
+  expect(within(chat).getByRole("region", { name: "AI 助手" }).firstElementChild).toBe(log)
+  expect(drafting.isConnected && drafting.hidden).toBe(true)
   expect(citations.isConnected).toBe(true)
+})
+
+it("remembers each default thread when its history is refreshed in a different order", async () => {
+  const { cache } = workbench()
+  await openFromLibrary()
+  await waitFor(() => {
+    expect(sessionStorage.getItem(threadKey("chat"))).toBe(thread.id)
+    expect(sessionStorage.getItem(threadKey("drafting"))).toBe(draftingThread.id)
+  })
+  await act(async () => {
+    cache.setQueryData(documentThreadsKey(space.id, paper.id, "chat"), [
+      { ...thread, id: "other-chat", title: "其他讨论" },
+      thread,
+    ])
+    cache.setQueryData(documentThreadsKey(space.id, paper.id, "drafting"), [
+      { ...draftingThread, id: "other-drafting", title: "其他改稿" },
+      draftingThread,
+    ])
+  })
+  for (const [tabName, other, current] of [
+    ["对话", "其他讨论", thread.title],
+    ["改稿", "其他改稿", draftingThread.title],
+  ]) {
+    tab(tabName)
+    click("历史记录")
+    const history = within(screen.getByRole("region", { name: "历史记录" }))
+    expect(await history.findByRole("button", { name: new RegExp(other) })).toBeTruthy()
+    expect(
+      history.getByRole("button", { name: new RegExp(current) }).getAttribute("aria-current"),
+    ).toBe("true")
+  }
 })
 
 it("quickly switches to an active template and excludes archived documents", async () => {
@@ -559,7 +639,7 @@ it("exports a document, acquires and releases a lease, and saves editor bytes", 
 })
 
 it("opens and edits a workspace memory file, starts a new chat, and switches via history", async () => {
-  objectFetch.mockImplementation(async (url) => {
+  objectFetch.mockImplementation(async (url, init) => {
     if (!String(url).endsWith("/runs/stream")) return makeObjectResponse()
     return sse(
       [
@@ -567,10 +647,7 @@ it("opens and edits a workspace memory file, starts a new chat, and switches via
         "values",
         {
           active_doc_id: paper.id,
-          messages: [
-            { type: "human", id: "u1", content: "章节讨论" },
-            { type: "ai", id: "a1", content: "已收到章节讨论请求" },
-          ],
+          messages: [inputMessage(init), { type: "ai", id: "a1", content: "已收到章节讨论请求" }],
         },
       ],
       ["10-1", "end", null],
@@ -599,23 +676,27 @@ it("opens and edits a workspace memory file, starts a new chat, and switches via
 
   fireEvent.click(inspector.getByRole("button", { name: "新对话" }))
   await screen.findByText("输入问题或写作需求，开始对话。")
-  fill("对话输入", "章节讨论")
+  fillMessage("章节讨论")
   click("发送")
   await screen.findByText("已收到章节讨论请求")
   expect(
     calls.find(({ method, path }) => path === "threads" && method === "post")?.body,
   ).toMatchObject({ document_id: "paper", title: "章节讨论", agent_mode: "chat" })
-  const threadKey = `collab-workbench:${user.user.id}:${space.id}:thread:${paper.id}`
-  expect(sessionStorage.getItem(threadKey)).toBe("new-thread")
+  expect(sessionStorage.getItem(threadKey("chat"))).toBe("new-thread")
+  expect(sessionStorage.getItem(threadKey("drafting"))).toBe(draftingThread.id)
 
   fireEvent.click(inspector.getByRole("button", { name: "历史记录" }))
   const history = within(await inspector.findByRole("region", { name: "历史记录" }))
   expect(history.getByRole("button", { name: /章节讨论/ }).getAttribute("aria-current")).toBe(
     "true",
   )
+  const threadReads = () => calls.filter(({ path }) => path === `threads/${thread.id}/state`).length
+  const previousThreadReads = threadReads()
   fireEvent.click(history.getByRole("button", { name: /报告讨论/ }))
   await waitFor(() => expect(inspector.queryByRole("region", { name: "历史记录" })).toBeNull())
-  expect(sessionStorage.getItem(threadKey)).toBe(thread.id)
+  expect(sessionStorage.getItem(threadKey("chat"))).toBe(thread.id)
+  await waitFor(() => expect(threadReads()).toBeGreaterThan(previousThreadReads))
+  await waitFor(() => expect(inspector.queryByText("正在接收对话…")).toBeNull())
 
   click("返回文档库")
   await openFromLibrary()
@@ -628,117 +709,195 @@ it("opens and edits a workspace memory file, starts a new chat, and switches via
   expect(
     reopenedHistory.getByRole("button", { name: /报告讨论/ }).getAttribute("aria-current"),
   ).toBe("true")
-  expect(sessionStorage.getItem(threadKey)).toBe(thread.id)
+  expect(sessionStorage.getItem(threadKey("chat"))).toBe(thread.id)
 })
 
-it("keeps the chat stream and history when switching modes and applies drafting revisions", async () => {
+it("isolates chat and drafting sessions while a drafting reply applies revisions and keeps its messages visible", async () => {
   let completeChat!: (response: Response) => void
+  let completeDrafting!: (response: Response) => void
   const chatResponse = new Promise<Response>((resolve) => {
     completeChat = resolve
   })
-  const discussion = [
-    { type: "human", id: "u1", content: "标题可以怎么写？" },
-    { type: "ai", id: "a1", content: "可以用英文标题。" },
-  ] as const
+  const draftingResponse = new Promise<Response>((resolve) => {
+    completeDrafting = resolve
+  })
+  const chatPath = "/api/v1/threads/" + thread.id + "/runs/stream"
+  const draftingPath = "/api/v1/threads/" + draftingThread.id + "/runs/stream"
+  const chatText = "标题可以怎么写？"
+  const draftingText = "帮我把标题给成英文"
+  const draftingReply = "已生成标题修订。"
   const replacement: DocOp = {
     op: "replace_paragraph",
     op_id: "title-edit",
     para_id: "10000001",
     text: "Millimeter-Wave Report",
   }
-  let runs = 0
-  const streamPath = `/api/v1/threads/${thread.id}/runs/stream`
   objectFetch.mockImplementation(async (url) => {
-    if (String(url) !== streamPath) return makeObjectResponse()
-    if (++runs === 1) return chatResponse
-    return sse(
-      [
-        "11-0",
-        "values",
-        {
-          active_doc_id: paper.id,
-          messages: [
-            ...discussion,
-            { type: "human", id: "u2", content: "帮我把标题改成英文" },
-            { type: "ai", id: "a2", content: "已生成标题修订。" },
-          ],
-          pending_doc_ops: [replacement],
-        },
-      ],
-      ["11-1", "end", null],
-    )
+    if (String(url) === chatPath) return chatResponse
+    if (String(url) === draftingPath) return draftingResponse
+    return makeObjectResponse()
   })
   const { calls } = workbench()
   const editor = await openFromLibrary()
   click("获取编辑锁")
   await waitFor(() => expect(editor.dataset.readonly).toBe("false"))
-  const input = await screen.findByPlaceholderText<HTMLTextAreaElement>("输入问题或写作需求")
-  const submit = screen.getByRole<HTMLButtonElement>("button", { name: "发送" })
-  fill("对话输入", discussion[0].content)
-  await waitFor(() => expect(submit.disabled).toBe(false))
-  fireEvent.click(submit)
-  const requests = () => objectFetch.mock.calls.filter(([url]) => String(url) === streamPath)
-  await waitFor(() => expect(requests()).toHaveLength(1))
-  const chatRequest = requests()[0][1]
-  expect(JSON.parse(String(chatRequest?.body))).toMatchObject({
-    context: {
-      agent_mode: "chat",
-      commit_mode: "live_preview",
-      document_id: paper.id,
-      lease_token: "lease-token",
-    },
-  })
-  const stateReads = () => calls.filter(({ path }) => path === `threads/${thread.id}/state`).length
-  const initialStateReads = stateReads()
+
+  const chat = screen.getByRole("tabpanel", { name: "对话" })
+  click("历史记录")
+  const chatHistory = within(await within(chat).findByRole("region", { name: "历史记录" }))
+  expect(chatHistory.getByRole("button", { name: /报告讨论/ })).toBeTruthy()
+  expect(chatHistory.queryByRole("button", { name: /报告改稿/ })).toBeNull()
 
   tab("改稿")
-  expect(screen.getByPlaceholderText("输入改稿要求")).toBe(input)
-  expect(screen.getByText(discussion[0].content)).toBeTruthy()
-  expect(chatRequest?.signal?.aborted).toBe(false)
-  expect(submit.disabled).toBe(true)
-  completeChat(
-    sse(
-      ["10-0", "values", { active_doc_id: paper.id, messages: discussion }],
-      ["10-1", "end", null],
-    ),
+  const drafting = screen.getByRole("tabpanel", { name: "改稿" })
+  expect(within(drafting).queryByRole("region", { name: "历史记录" })).toBeNull()
+  click("历史记录")
+  const draftingHistory = within(await within(drafting).findByRole("region", { name: "历史记录" }))
+  expect(draftingHistory.getByRole("button", { name: /报告改稿/ })).toBeTruthy()
+  expect(draftingHistory.queryByRole("button", { name: /报告讨论/ })).toBeNull()
+  expect(
+    calls
+      .filter(({ path, method }) => path === "threads" && method === "get")
+      .map(({ query }) => query),
+  ).toEqual(
+    expect.arrayContaining([
+      { document_id: paper.id, agent_mode: "chat", status: "active" },
+      { document_id: paper.id, agent_mode: "drafting", status: "active" },
+    ]),
   )
-  await screen.findByText(discussion[1].content)
-  fill("对话输入", "帮我把标题改成英文")
+  expect(sessionStorage.getItem(threadKey("chat"))).toBe(thread.id)
+  expect(sessionStorage.getItem(threadKey("drafting"))).toBe(draftingThread.id)
+  click("历史记录")
+
+  tab("对话")
+  expect(within(chat).getByRole("region", { name: "历史记录" })).toBeTruthy()
+  click("历史记录")
+  fillMessage(chatText)
+  const chatSubmit = within(chat).getByRole<HTMLButtonElement>("button", { name: "发送" })
+  await waitFor(() => expect(chatSubmit.disabled).toBe(false))
+  fireEvent.click(chatSubmit)
+  const requestFor = (path: string) =>
+    objectFetch.mock.calls.find(([url]) => String(url) === path)?.[1]
+  await waitFor(() => expect(requestFor(chatPath)).toBeDefined())
+  const chatRequest = requestFor(chatPath)
+  expect(JSON.parse(String(chatRequest?.body)).context.agent_mode).toBe("chat")
+  expect(within(chat).getByText(chatText)).toBeTruthy()
+
+  tab("改稿")
+  expect(chatRequest?.signal?.aborted).toBe(false)
+  expect(within(drafting).queryByText(chatText)).toBeNull()
+  fillMessage(draftingText)
+  const submit = within(drafting).getByRole<HTMLButtonElement>("button", { name: "发送" })
   await waitFor(() => expect(submit.disabled).toBe(false))
   fireEvent.click(submit)
-  await screen.findByText("已生成标题修订。")
-  expect(requests()).toHaveLength(2)
-  expect(JSON.parse(String(requests()[1][1]?.body))).toMatchObject({
+  expect(await within(drafting).findByText(draftingText)).toBeTruthy()
+  await waitFor(() => expect(requestFor(draftingPath)).toBeDefined())
+  const draftingRequest = requestFor(draftingPath)
+  expect(JSON.parse(String(draftingRequest?.body))).toMatchObject({
     context: {
       agent_mode: "drafting",
       commit_mode: "live_preview",
       document_id: paper.id,
       lease_token: "lease-token",
     },
+    input: { messages: [{ type: "human", content: draftingText }] },
   })
-  expect(stateReads()).toBe(initialStateReads)
-  expect(calls.some(({ path, method }) => path === "threads" && method === "post")).toBe(false)
+  const list = within(drafting).getByRole("list", { name: "对话消息" })
+  const log = list.parentElement!
+  Object.defineProperties(log, { clientHeight: { value: 300 }, scrollHeight: { value: 1300 } })
+  vi.spyOn(list, "getBoundingClientRect").mockImplementation(
+    () => new DOMRect(0, 0, 100, 700 - log.scrollTop),
+  )
+  completeDrafting(
+    sse(
+      ["11-0", "messages/partial", [{ type: "ai", id: "provisional", content: "处理中" }]],
+      ["11-1", "messages/complete", [{ type: "ai", id: "a2", content: draftingReply }]],
+      [
+        "11-2",
+        "values",
+        {
+          active_doc_id: paper.id,
+          messages: [{ type: "ai", id: "a2", content: draftingReply }],
+          pending_doc_ops: [replacement],
+          review_findings: [
+            {
+              dimension: "logic",
+              para_id: "10000001",
+              severity: "high",
+              reason: "需要复核标题术语",
+            },
+          ],
+          citations: [researchCitation, { ...researchCitation, chunk_id: "evidence-2", index: 8 }],
+        },
+      ],
+      ["11-3", "end", null],
+    ),
+  )
+  expect(await within(drafting).findByText(draftingReply)).toBeTruthy()
+  expect(within(drafting).getAllByText(draftingText)).toHaveLength(1)
+  expect(within(drafting).queryByText("处理中")).toBeNull()
+  const summary = within(drafting).getByText("参考引文（2 条）")
+  expect(summary.closest("details")?.open).toBe(false)
+  expect(log.scrollTop).toBe(400)
   await waitFor(() => expect(engine.apply).toHaveBeenCalledTimes(1))
   expect(engine.apply).toHaveBeenCalledWith(
     engine.editor,
     [replacement],
     expect.objectContaining({ track_changes: true }),
   )
+
   tab("对话")
-  expect(screen.getByText(discussion[1].content)).toBeTruthy()
-  expect(screen.getByText("已生成标题修订。")).toBeTruthy()
+  log.scrollTop = 0
+  fireEvent.scroll(log)
+  expect(within(chat).queryByText(draftingText)).toBeNull()
+  expect(within(chat).queryByText(draftingReply)).toBeNull()
+  completeChat(
+    sse(
+      [
+        "10-0",
+        "values",
+        {
+          active_doc_id: paper.id,
+          messages: [
+            inputMessage(chatRequest),
+            { type: "ai", id: "a1", content: "可以用英文标题。" },
+          ],
+        },
+      ],
+      ["10-1", "end", null],
+    ),
+  )
+  expect(await within(chat).findByText("可以用英文标题。")).toBeTruthy()
+  tab("审阅")
+  expect(await screen.findByRole("article", { name: "新增修订" })).toBeTruthy()
+  expect(screen.getByText("需要复核标题术语")).toBeTruthy()
+  tab("改稿")
+  expect(within(drafting).getByText(draftingText)).toBeTruthy()
+  expect(within(drafting).getByText(draftingReply)).toBeTruthy()
+  expect(log.scrollTop).toBe(400)
+  fireEvent.click(summary)
+  expect(summary.closest("details")?.open).toBe(true)
+  const citations = within(drafting).getByRole("list", { name: "引文证据" })
+  fireEvent.click(within(citations).getAllByRole("button", { name: "格式化引用" })[0])
+  const citationPanel = await screen.findByRole("tabpanel", { name: "引文" })
+  expect(
+    await within(citationPanel).findByRole("button", {
+      name: `移除 ${researchCitation.document_title}`,
+    }),
+  ).toBeTruthy()
 })
 
 it("starts a drafting thread without a lease and stages its revisions for review", async () => {
-  objectFetch.mockImplementation(async (url) => {
-    if (String(url) !== "/api/v1/threads/new-thread/runs/stream") return makeObjectResponse()
+  objectFetch.mockImplementation(async (url, init) => {
+    if (String(url) !== "/api/v1/threads/new-drafting-thread/runs/stream")
+      return makeObjectResponse()
     return sse(
       [
         "10-0",
         "values",
         {
           active_doc_id: paper.id,
-          messages: [{ type: "ai", id: "reply", content: "已生成一条建议。" }],
+          messages: [inputMessage(init), { type: "ai", id: "reply", content: "已生成一条建议。" }],
           pending_doc_ops: [operation],
         },
       ],
@@ -753,9 +912,11 @@ it("starts a drafting thread without a lease and stages its revisions for review
   click("新对话")
   expect(screen.getByText("输入改稿要求，AI 会生成文档修订。")).toBeTruthy()
   expect(screen.getByText(leaseHint)).toBeTruthy()
-  fill("对话输入", "补充结论")
+  fillMessage("补充结论")
   click("发送")
   await screen.findByText("已生成一条建议。")
+  expect(sessionStorage.getItem(threadKey("drafting"))).toBe("new-drafting-thread")
+  expect(sessionStorage.getItem(threadKey("chat"))).toBe(thread.id)
   expect(calls.find(({ path, method }) => path === "threads" && method === "post")?.body).toEqual({
     document_id: paper.id,
     title: "补充结论",
@@ -844,7 +1005,7 @@ it("streams KaTeX, Shiki, todos and citations, then resumes with an edited outli
   await waitFor(() =>
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "发送" }).disabled).toBe(true),
   )
-  fill("对话输入", "规划报告")
+  fillMessage("规划报告")
   await waitFor(() =>
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "发送" }).disabled).toBe(false),
   )
@@ -852,6 +1013,11 @@ it("streams KaTeX, Shiki, todos and citations, then resumes with an edited outli
   await screen.findByRole("heading", { name: "确认大纲" })
   expect(screen.getByRole("heading", { name: "初稿" })).toBeTruthy()
   expect(document.querySelector(".katex-display")).toBeTruthy()
+  const summary = screen.getByText("参考引文（1 条）")
+  const details = summary.closest("details")!
+  expect(details.open).toBe(false)
+  fireEvent.click(summary)
+  expect(details.open).toBe(true)
   expect(document.querySelectorAll(".katex")).toHaveLength(3)
   expect(screen.getByText("准备大纲")).toBeTruthy()
   expect(screen.getByText("进行中")).toBeTruthy()
@@ -884,7 +1050,7 @@ it.each(["采纳", "忽略"] as const)(
   "applies live operations only once and records %s with the revision ID",
   async (choice) => {
     const { calls } = workbench({
-      state: {
+      draftingState: {
         pending_doc_ops: [operation, operation],
         review_findings: [
           {
@@ -937,16 +1103,18 @@ it("keeps viewers read-only in the gallery, editor, memory and review panes", as
   const { calls } = workbench({
     viewer: true,
     state: {
-      pending_doc_ops: [operation],
-      review_findings: [
-        { dimension: "fact", para_id: "10000001", severity: "high", reason: "需要证据" },
-      ],
       interrupt: {
         kind: "outline_confirm",
         title: "确认",
         summary: "请审阅",
         outline_markdown: "# 初稿",
       },
+    },
+    draftingState: {
+      pending_doc_ops: [operation],
+      review_findings: [
+        { dimension: "fact", para_id: "10000001", severity: "high", reason: "需要证据" },
+      ],
     },
   })
   await screen.findByRole("button", { name: paper.title })

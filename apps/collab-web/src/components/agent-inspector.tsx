@@ -14,7 +14,11 @@ import { Button } from "@workspace/ui/components/button"
 import { StatusRing } from "@workspace/ui/components/icons"
 import { Textarea } from "@workspace/ui/components/textarea"
 import { Action, Feedback, Field } from "@workspace/ui/phase2/common"
-import { createCollabTransport, mergeStreamMessages } from "../lib/collab-stream"
+import {
+  createCollabTransport,
+  createHumanMessage,
+  mergeStreamMessages,
+} from "../lib/collab-stream"
 import { RichMessage } from "./rich-message"
 
 export type ConversationMode = "chat" | "drafting"
@@ -293,11 +297,19 @@ function messageText(content: StreamMessage["content"]) {
     .join("")
 }
 
+function latestMessageScrollTop(log: HTMLDivElement, list: HTMLOListElement | null) {
+  const max = Math.max(0, log.scrollHeight - log.clientHeight)
+  if (!list) return max
+  const bottom = list.getBoundingClientRect().bottom - log.getBoundingClientRect().top
+  return Math.max(0, Math.min(max, log.scrollTop + bottom - log.clientHeight))
+}
+
 export function AgentInspector({
   workspaceId,
   threadId,
   docId,
   mode,
+  active,
   documentFormat,
   writable,
   leaseToken,
@@ -311,9 +323,10 @@ export function AgentInspector({
   workspaceId: string
   threadId: string
   docId: string
-  initialMessage?: { message: StreamMessage; mode: ConversationMode }
+  active: boolean
+  initialMessage?: { message: StreamMessage }
   onInitialMessageConsumed?: () => void
-  onState: (state: CollabAgentState) => void
+  onState?: (state: CollabAgentState) => void
   onBusy: (busy: boolean, sidecar: boolean) => void
   onCommitted: () => void
   onFormatCitation?: (item: CitationItem) => void
@@ -326,7 +339,9 @@ export function AgentInspector({
   const [initial, setInitial] = useState<CollabAgentState>({})
   const [draft, setDraft] = useState("")
   const logRef = useRef<HTMLDivElement>(null)
+  const messagesRef = useRef<HTMLOListElement>(null)
   const followLatest = useRef(true)
+  const scrollOffset = useRef(0)
   const [sidecarRun, setSidecarRun] = useState(false)
   const sidecarRef = useRef(false)
   function updateSidecar(active: boolean) {
@@ -358,9 +373,11 @@ export function AgentInspector({
         !Array.isArray(data.collabMessages)
       )
         return
+      const incoming = data.collabMessages as StreamMessage[]
+      if (!incoming.length) return
       mutate((state) => ({
         ...state,
-        messages: mergeStreamMessages(state.messages ?? [], data.collabMessages as StreamMessage[]),
+        messages: mergeStreamMessages(state.messages ?? [], incoming),
       }))
     },
   })
@@ -368,18 +385,19 @@ export function AgentInspector({
   const messages = values.messages ?? []
   const interrupt = values.interrupt
 
-  function submitMessage(message: StreamMessage, messageMode: ConversationMode) {
+  function submitMessage(message: StreamMessage) {
+    followLatest.current = true
     updateSidecar(false)
     void stream.submit(
       { messages: [message] },
       {
         context: {
           document_id: docId,
-          agent_mode: messageMode,
+          agent_mode: mode,
           commit_mode: "live_preview",
           lease_token: leaseToken,
         },
-        optimisticValues: (state) => ({ messages: [...(state.messages ?? []), message] }),
+        optimisticValues: { ...values, messages: mergeStreamMessages(messages, [message]) },
       },
     )
   }
@@ -387,17 +405,20 @@ export function AgentInspector({
   const startStream = useEffectEvent(() => {
     if (initialMessage) {
       onInitialMessageConsumed?.()
-      submitMessage(initialMessage.message, initialMessage.mode)
+      submitMessage(initialMessage.message)
     } else {
       void stream.submit(undefined)
     }
   })
-  const restore = useEffectEvent(() => void stream.submit(undefined))
+  function restoreThread() {
+    updateSidecar(false)
+    void stream.submit(undefined, { optimisticValues: values })
+  }
   const stop = useEffectEvent(() => void stream.stop())
-  const report = useEffectEvent(onState)
+  const report = useEffectEvent((state: CollabAgentState) => onState?.(state))
   const reportBusy = useEffectEvent(onBusy)
   const reconnectOnline = useEffectEvent(() => {
-    if (stream.error && !stream.isLoading) restore()
+    if (stream.error && !stream.isLoading) restoreThread()
   })
   useEffect(() => {
     let active = true
@@ -420,18 +441,17 @@ export function AgentInspector({
 
   useLayoutEffect(() => {
     const log = logRef.current
-    if (log && followLatest.current) log.scrollTop = log.scrollHeight
-  }, [values.messages, stream.isLoading])
+    if (!active || !log) return
+    log.scrollTop = followLatest.current
+      ? latestMessageScrollTop(log, messagesRef.current)
+      : scrollOffset.current
+  }, [active, values.messages, values.citations, stream.isLoading])
 
   function send() {
     if (!writable || !draft.trim() || stream.isLoading || interrupt) return
-    const message: StreamMessage = {
-      id: crypto.randomUUID?.(),
-      type: "human",
-      content: draft.trim(),
-    }
+    const message = createHumanMessage(draft.trim())
     setDraft("")
-    submitMessage(message, mode)
+    submitMessage(message)
   }
 
   function resume(decision: OutlineDecision) {
@@ -440,6 +460,7 @@ export function AgentInspector({
     void stream.submit(null, {
       context: { commit_mode: "live_preview", lease_token: leaseToken },
       command: { resume: decision },
+      optimisticValues: values,
     })
   }
 
@@ -456,16 +477,13 @@ export function AgentInspector({
         className="min-h-0 flex-1 space-y-4 overflow-auto p-3"
         onScroll={(event) => {
           const log = event.currentTarget
-          followLatest.current = log.scrollHeight - log.scrollTop - log.clientHeight < 48
+          if (!active || !log.clientHeight) return
+          scrollOffset.current = log.scrollTop
+          followLatest.current =
+            Math.abs(latestMessageScrollTop(log, messagesRef.current) - log.scrollTop) < 48
         }}
       >
-        <Feedback
-          error={stream.error}
-          onRetry={() => {
-            updateSidecar(false)
-            void stream.submit(undefined, { optimisticValues: values })
-          }}
-        />
+        <Feedback error={stream.error} onRetry={restoreThread} />
         {values.kb_degraded_reason && (
           <p
             role="status"
@@ -481,7 +499,7 @@ export function AgentInspector({
           </p>
         )}
         {messages.length > 0 ? (
-          <ol aria-label="对话消息" className="space-y-3">
+          <ol ref={messagesRef} aria-label="对话消息" className="space-y-3">
             {messages.map((message, index) => {
               const isHuman = message.type === "human"
               return (
@@ -505,7 +523,16 @@ export function AgentInspector({
             })}
           </ol>
         ) : null}
-        <CitationCards items={values.citations ?? []} onFormat={onFormatCitation} />
+        {values.citations?.length ? (
+          <details className="rounded-md border border-[var(--line-subtle)] px-2.5 py-1.5">
+            <summary className="cursor-pointer text-xs text-muted-foreground">
+              参考引文（{values.citations.length} 条）
+            </summary>
+            <div className="pt-2">
+              <CitationCards items={values.citations} onFormat={onFormatCitation} />
+            </div>
+          </details>
+        ) : null}
         {interrupt && (
           <OutlineCard
             key={JSON.stringify(interrupt)}

@@ -1,13 +1,4 @@
-import {
-  lazy,
-  Suspense,
-  useEffect,
-  useEffectEvent,
-  useId,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react"
+import { lazy, Suspense, useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import type { DocxEditorInstance } from "@docx-editor.dev/core/editor"
 import {
@@ -42,6 +33,7 @@ import {
 } from "../lib/collab-api"
 import { inspectDocument } from "@workspace/docx-agent-bridge"
 import type { CitationRecord } from "../lib/citations"
+import { createHumanMessage } from "../lib/collab-stream"
 import { applyTrackedOp } from "../lib/document-review"
 import { useDocumentReview } from "../lib/use-document-review"
 import { useDocumentLease } from "../lib/use-document-lease"
@@ -58,6 +50,10 @@ const OnlineDocx = lazy(() => import("./online-docx"))
 const CitationPanel = lazy(() => import("./citation-panel"))
 const formats = ["docx", "markdown", "latex"] as const
 const emptyState: CollabAgentState = {}
+
+type ConversationActivity = { busy: boolean; sidecarBusy: boolean; creating: boolean }
+const idleConversation: ConversationActivity = { busy: false, sidecarBusy: false, creating: false }
+type ConversationState = { threadId: string; state: CollabAgentState }
 
 export function DocumentWorkspace({
   document,
@@ -76,76 +72,21 @@ export function DocumentWorkspace({
   const user = store((state) => state.user)
   const workspaceId = options.headers["X-Workspace-ID"]
   const docId = document.id
+  const conversationKey = `${user?.id}:${workspaceId}:${docId}`
   const appliedKey = `collab-doc-ops:${user?.id}:${workspaceId}:${docId}`
-  const threadKey = `collab-workbench:${user?.id}:${workspaceId}:thread:${docId}`
   const cache = useQueryClient()
-  const threads = useDocumentThreads(options, docId)
-  const [rememberedThread, setRememberedThread] = useState(() => readSession(threadKey))
-  const [composingNew, setComposingNew] = useState(false)
-  const [historyOpen, setHistoryOpen] = useState(false)
-  const [conversationMode, setConversationMode] = useState<ConversationMode>("chat")
-  const conversationPanelId = useId()
-  const [pendingMessage, setPendingMessage] = useState<{
-    threadId: string
-    message: StreamMessage
-    mode: ConversationMode
-  }>()
-  const createThreadTask = useAction()
-  const activeThread = composingNew
-    ? undefined
-    : (threads.data?.find((item) => item.id === rememberedThread) ?? threads.data?.[0])
-  const threadId = activeThread?.id
-  useEffect(() => {
-    if (threadId) writeSession(threadKey, threadId)
-  }, [threadKey, threadId])
-  function selectThread(id: string) {
-    writeSession(threadKey, id)
-    setRememberedThread(id)
-    setComposingNew(false)
-    setHistoryOpen(false)
-  }
-  function startNewChat() {
-    createThreadTask.reset()
-    setComposingNew(true)
-    setHistoryOpen(false)
-  }
-  async function startConversation(text: string) {
-    let ok = false
-    await createThreadTask.run(async () => {
-      const { data } = await createThread({
-        ...options,
-        body: {
-          title: deriveConversationTitle(text),
-          document_id: docId,
-          agent_mode: conversationMode,
-        },
-      })
-      cache.setQueryData<ThreadInfo[]>(documentThreadsKey(workspaceId, docId), (items = []) => [
-        data,
-        ...items,
-      ])
-      setPendingMessage({
-        threadId: data.id,
-        message: { id: crypto.randomUUID?.(), type: "human", content: text },
-        mode: conversationMode,
-      })
-      selectThread(data.id)
-      ok = true
-    })
-    return ok
-  }
   const [editor, connect] = useState<DocxEditorInstance | null>(null)
   const [dirty, setDirty] = useState(false)
   const mutationVersion = useRef(0)
   const version = useRef(document.version)
-  const [agent, setAgent] = useState<{ threadId: string; state: CollabAgentState }>()
-  const [running, setRunning] = useState<{ threadId: string; sidecar: boolean }>()
+  const [draftingAgent, setDraftingAgent] = useState<ConversationState>()
+  const [chatActivity, setChatActivity] = useState(idleConversation)
+  const [draftingActivity, setDraftingActivity] = useState(idleConversation)
   const [tab, setTab] = useState<ConversationMode | "review" | "citations">("chat")
   const [citations, setCitations] = useState<CitationRecord[]>([])
   const [citationOpened, setCitationOpened] = useState(false)
   function selectTab(next: unknown) {
     if (next !== "chat" && next !== "drafting" && next !== "review" && next !== "citations") return
-    if (next === "chat" || next === "drafting") setConversationMode(next)
     if (next === "citations") setCitationOpened(true)
     setTab(next)
   }
@@ -173,11 +114,10 @@ export function DocumentWorkspace({
       version: document.version,
     }),
   })
-  const state =
-    threadId && agent?.threadId === threadId && agent.state.active_doc_id === docId
-      ? agent.state
-      : emptyState
-  const sidecarBusy = running?.threadId === threadId && running?.sidecar === true
+  const state = draftingAgent?.state.active_doc_id === docId ? draftingAgent.state : emptyState
+  const sidecarBusy = chatActivity.sidecarBusy || draftingActivity.sidecarBusy
+  const conversationsBusy =
+    chatActivity.busy || draftingActivity.busy || chatActivity.creating || draftingActivity.creating
 
   function updateDocumentCache(data: DocumentInfo) {
     cache.setQueryData<DocumentInfo[]>(documentListKey(workspaceId), (items) =>
@@ -213,7 +153,7 @@ export function DocumentWorkspace({
     editor,
     options,
     docId,
-    threadId,
+    threadId: draftingAgent?.threadId,
     appliedKey,
     version: document.version,
     canEdit,
@@ -225,8 +165,8 @@ export function DocumentWorkspace({
   })
   const reportDirty = useEffectEvent(onDirty)
   useEffect(() => {
-    reportDirty(dirty || task.busy || review.busy || sidecarBusy || createThreadTask.busy)
-  }, [dirty, task.busy, review.busy, sidecarBusy, createThreadTask.busy])
+    reportDirty(dirty || task.busy || review.busy || sidecarBusy || conversationsBusy)
+  }, [dirty, task.busy, review.busy, sidecarBusy, conversationsBusy])
   useEffect(() => {
     if (!dirty) return
     function beforeUnload(event: BeforeUnloadEvent) {
@@ -454,10 +394,10 @@ export function DocumentWorkspace({
         >
           <div className="flex min-h-11 shrink-0 items-center justify-between gap-1 border-b border-[var(--line-panel)] px-2.5">
             <TabsList variant="topbar">
-              <TabsTrigger variant="topbar" value="chat" aria-controls={conversationPanelId}>
+              <TabsTrigger variant="topbar" value="chat">
                 对话
               </TabsTrigger>
-              <TabsTrigger variant="topbar" value="drafting" aria-controls={conversationPanelId}>
+              <TabsTrigger variant="topbar" value="drafting">
                 改稿
               </TabsTrigger>
               <TabsTrigger variant="topbar" value="review">
@@ -478,89 +418,46 @@ export function DocumentWorkspace({
               <Icons.Close />
             </Action>
           </div>
-          {/* Both conversation tabs use this panel so mode changes preserve the live stream. */}
           <TabsContent
-            id={conversationPanelId}
-            value={conversationMode}
+            value="chat"
             keepMounted
             className="mt-0 flex min-h-0 flex-1 flex-col [&[hidden]]:hidden"
           >
-            <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--line-subtle)] px-3 py-1.5">
-              <span
-                title={historyOpen ? "历史记录" : (activeThread?.title ?? "新对话")}
-                className="min-w-0 truncate text-xs font-medium text-muted-foreground"
-              >
-                {historyOpen ? "历史记录" : (activeThread?.title ?? "新对话")}
-              </span>
-              <div className="flex shrink-0 items-center gap-1">
-                {writable && (
-                  <Action
-                    size="sm"
-                    disabled={createThreadTask.busy || (!threadId && !historyOpen)}
-                    onClick={startNewChat}
-                  >
-                    <Icons.Plus />
-                    新对话
-                  </Action>
-                )}
-                <Action
-                  size="sm"
-                  aria-expanded={historyOpen}
-                  className={historyOpen ? "bg-[var(--bg-subtle)] text-foreground" : undefined}
-                  onClick={() => setHistoryOpen((open) => !open)}
-                >
-                  <Icons.List />
-                  历史记录
-                </Action>
-              </div>
-            </div>
-            {historyOpen && (
-              <ConversationHistory threads={threads} threadId={threadId} onSelect={selectThread} />
-            )}
-            <div className={historyOpen ? "hidden" : "flex min-h-0 flex-1 flex-col"}>
-              {threadId ? (
-                <AgentInspector
-                  key={threadId}
-                  workspaceId={workspaceId}
-                  threadId={threadId}
-                  docId={docId}
-                  mode={conversationMode}
-                  documentFormat={document.format}
-                  writable={writable}
-                  leaseToken={lease.token}
-                  initialMessage={
-                    pendingMessage?.threadId === threadId ? pendingMessage : undefined
-                  }
-                  onInitialMessageConsumed={() =>
-                    setPendingMessage((current) =>
-                      current?.threadId === threadId ? undefined : current,
-                    )
-                  }
-                  onState={(next) => setAgent({ threadId, state: next })}
-                  onBusy={(busy, sidecar) => setRunning(busy ? { threadId, sidecar } : undefined)}
-                  onCommitted={() => void task.run(refreshDocument)}
-                  onFormatCitation={(item) => void formatResearchCitation(item)}
-                />
-              ) : !composingNew && (threads.isPending || threads.isError) ? (
-                <div className="p-3">
-                  <QueryStatus
-                    pending={threads.isPending}
-                    error={threads.error}
-                    onRetry={() => void threads.refetch()}
-                  />
-                </div>
-              ) : (
-                <EmptyChat
-                  mode={conversationMode}
-                  documentFormat={document.format}
-                  writable={writable}
-                  leaseToken={lease.token}
-                  busy={createThreadTask.busy}
-                  error={createThreadTask.error}
-                  onSend={startConversation}
-                />
-              )}
-            </div>
+            <ConversationPane
+              key={conversationKey}
+              mode="chat"
+              active={tab === "chat"}
+              userId={user?.id}
+              options={options}
+              docId={docId}
+              documentFormat={document.format}
+              writable={writable}
+              leaseToken={lease.token}
+              onActivity={setChatActivity}
+              onCommitted={() => void task.run(refreshDocument)}
+              onFormatCitation={(item) => void formatResearchCitation(item)}
+            />
+          </TabsContent>
+          <TabsContent
+            value="drafting"
+            keepMounted
+            className="mt-0 flex min-h-0 flex-1 flex-col [&[hidden]]:hidden"
+          >
+            <ConversationPane
+              key={conversationKey}
+              mode="drafting"
+              active={tab === "drafting"}
+              userId={user?.id}
+              options={options}
+              docId={docId}
+              documentFormat={document.format}
+              writable={writable}
+              leaseToken={lease.token}
+              onActivity={setDraftingActivity}
+              onAgentState={setDraftingAgent}
+              onCommitted={() => void task.run(refreshDocument)}
+              onFormatCitation={(item) => void formatResearchCitation(item)}
+            />
           </TabsContent>
           <TabsContent
             value="review"
@@ -603,6 +500,181 @@ export function DocumentWorkspace({
           </TabsContent>
         </Tabs>
       </section>
+    </>
+  )
+}
+
+function ConversationPane({
+  mode,
+  active,
+  userId,
+  options,
+  docId,
+  documentFormat,
+  writable,
+  leaseToken,
+  onActivity,
+  onAgentState,
+  onCommitted,
+  onFormatCitation,
+}: {
+  mode: ConversationMode
+  active: boolean
+  userId?: string
+  options: WorkspaceOptions
+  docId: string
+  documentFormat: DocumentFormat
+  writable: boolean
+  leaseToken?: string
+  onActivity: (activity: ConversationActivity) => void
+  onAgentState?: (agent: ConversationState | undefined) => void
+  onCommitted: () => void
+  onFormatCitation: (item: CitationItem) => void
+}) {
+  const workspaceId = options.headers["X-Workspace-ID"]
+  const threadKey = `collab-workbench:${userId}:${workspaceId}:thread:${docId}:${mode}`
+  const cache = useQueryClient()
+  const threads = useDocumentThreads(options, docId, mode)
+  const [rememberedThread, setRememberedThread] = useState(() => readSession(threadKey))
+  const [composingNew, setComposingNew] = useState(false)
+  const [historyOpen, setHistoryOpen] = useState(false)
+  const [pendingMessage, setPendingMessage] = useState<{
+    threadId: string
+    message: StreamMessage
+  }>()
+  const createThreadTask = useAction()
+  const activeThread = composingNew
+    ? undefined
+    : (threads.data?.find((item) => item.id === rememberedThread) ?? threads.data?.[0])
+  const threadId = activeThread?.id
+  if (threadId && rememberedThread !== threadId) setRememberedThread(threadId)
+  useEffect(() => {
+    if (threadId) writeSession(threadKey, threadId)
+  }, [threadKey, threadId])
+  function selectThread(id: string) {
+    writeSession(threadKey, id)
+    setRememberedThread(id)
+    setComposingNew(false)
+    setHistoryOpen(false)
+  }
+  function startNewChat() {
+    createThreadTask.reset()
+    setComposingNew(true)
+    setHistoryOpen(false)
+  }
+  async function startConversation(text: string) {
+    let ok = false
+    await createThreadTask.run(async () => {
+      const { data } = await createThread({
+        ...options,
+        body: {
+          title: deriveConversationTitle(text),
+          document_id: docId,
+          agent_mode: mode,
+        },
+      })
+      cache.setQueryData<ThreadInfo[]>(
+        documentThreadsKey(workspaceId, docId, mode),
+        (items = []) => [data, ...items],
+      )
+      setPendingMessage({
+        threadId: data.id,
+        message: createHumanMessage(text),
+      })
+      selectThread(data.id)
+      ok = true
+    })
+    return ok
+  }
+  const [agent, setAgent] = useState<ConversationState>()
+  const [running, setRunning] = useState<{ threadId: string; sidecar: boolean }>()
+  const busy = Boolean(threadId && running?.threadId === threadId)
+  const sidecarBusy = busy && running?.sidecar === true
+  const reportActivity = useEffectEvent(onActivity)
+  const reportState = useEffectEvent((next: ConversationState | undefined) => onAgentState?.(next))
+
+  useEffect(() => {
+    reportActivity({ busy, sidecarBusy, creating: createThreadTask.busy })
+  }, [busy, sidecarBusy, createThreadTask.busy])
+  useEffect(() => {
+    reportState(agent?.threadId === threadId ? agent : undefined)
+  }, [agent, threadId])
+
+  return (
+    <>
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--line-subtle)] px-3 py-1.5">
+        <span
+          title={historyOpen ? "历史记录" : (activeThread?.title ?? "新对话")}
+          className="min-w-0 truncate text-xs font-medium text-muted-foreground"
+        >
+          {historyOpen ? "历史记录" : (activeThread?.title ?? "新对话")}
+        </span>
+        <div className="flex shrink-0 items-center gap-1">
+          {writable && (
+            <Action
+              size="sm"
+              disabled={createThreadTask.busy || (!threadId && !historyOpen)}
+              onClick={startNewChat}
+            >
+              <Icons.Plus />
+              新对话
+            </Action>
+          )}
+          <Action
+            size="sm"
+            aria-expanded={historyOpen}
+            className={historyOpen ? "bg-[var(--bg-subtle)] text-foreground" : undefined}
+            onClick={() => setHistoryOpen((open) => !open)}
+          >
+            <Icons.List />
+            历史记录
+          </Action>
+        </div>
+      </div>
+      {historyOpen && (
+        <ConversationHistory threads={threads} threadId={threadId} onSelect={selectThread} />
+      )}
+      <div hidden={historyOpen} className="flex min-h-0 flex-1 flex-col [&[hidden]]:hidden">
+        {threadId ? (
+          <AgentInspector
+            key={threadId}
+            workspaceId={workspaceId}
+            threadId={threadId}
+            docId={docId}
+            mode={mode}
+            active={active && !historyOpen}
+            documentFormat={documentFormat}
+            writable={writable}
+            leaseToken={leaseToken}
+            initialMessage={pendingMessage?.threadId === threadId ? pendingMessage : undefined}
+            onInitialMessageConsumed={() =>
+              setPendingMessage((current) => (current?.threadId === threadId ? undefined : current))
+            }
+            onState={onAgentState ? (state) => setAgent({ threadId, state }) : undefined}
+            onBusy={(busy, sidecar) => setRunning(busy ? { threadId, sidecar } : undefined)}
+            onCommitted={onCommitted}
+            onFormatCitation={onFormatCitation}
+          />
+        ) : !composingNew && (threads.isPending || threads.isError) ? (
+          <div className="p-3">
+            <QueryStatus
+              pending={threads.isPending}
+              error={threads.error}
+              onRetry={() => void threads.refetch()}
+            />
+          </div>
+        ) : (
+          <EmptyChat
+            mode={mode}
+            documentFormat={documentFormat}
+            writable={writable}
+            leaseToken={leaseToken}
+            busy={createThreadTask.busy}
+            error={createThreadTask.error}
+            onSend={startConversation}
+          />
+        )}
+      </div>
     </>
   )
 }

@@ -28,20 +28,6 @@ function before(a: string, b: string) {
   return timeA < timeB || (timeA === timeB && seqA < seqB)
 }
 
-// The SDK treats values with __interrupt__ as interrupt-only. Keep the full
-// checkpoint and send the interrupt separately via the API's interrupt field.
-function normalizeFrame(frame: Frame): Frame {
-  if (frame.event === "messages/partial" || frame.event === "messages/complete")
-    return { ...frame, event: "custom", data: { collabMessages: frame.data } }
-  if (frame.event !== "values" || typeof frame.data !== "object" || frame.data === null)
-    return frame
-  const { __interrupt__, ...values } = frame.data as CollabAgentState
-  return {
-    ...frame,
-    data: { ...values, interrupt: values.interrupt ?? __interrupt__?.[0]?.value ?? null },
-  }
-}
-
 function isConnectionFailure(error: unknown) {
   const code = (error as { code?: string } | null)?.code
   return error instanceof TypeError || code === "ERR_NETWORK" || code === "ECONNABORTED"
@@ -74,6 +60,48 @@ export function createCollabTransport(
   const path = { thread_id: threadId }
   const options = workspaceOptions(auth, workspaceId)
   const url = `/api/v1/threads/${encodeURIComponent(threadId)}`
+  let transcript: StreamMessage[] = []
+  let partial: StreamMessage[] = []
+
+  function normalizeFrame(frame: Frame): Frame {
+    if (frame.event === "messages/partial" || frame.event === "messages/complete") {
+      const incoming = frame.data as StreamMessage[]
+      let messages = incoming
+      if (frame.event === "messages/complete") {
+        transcript = mergeStreamMessages(transcript, messages)
+        const completed = new Set(messages.map(({ id }) => id))
+        partial = partial.filter(({ id }) => !completed.has(id))
+      } else {
+        messages = incoming.filter(
+          ({ id }) => !id || !transcript.some((message) => message.id === id),
+        )
+        partial = mergeStreamMessages(partial, messages)
+      }
+      return { ...frame, event: "custom", data: { collabMessages: messages } }
+    }
+    if (frame.event !== "values" || typeof frame.data !== "object" || frame.data === null)
+      return frame
+
+    // The SDK replaces values wholesale. Preserve submissions and completed messages when a
+    // snapshot omits them, but let the snapshot replace provisional model output.
+    const { __interrupt__, ...values } = frame.data as CollabAgentState
+    if (values.messages) {
+      const snapshot = values.messages
+      const ids = new Set(snapshot.map(({ id }) => id))
+      const missing = transcript.some(({ id }) => id && !ids.has(id))
+      transcript = missing ? mergeStreamMessages(transcript, snapshot) : snapshot
+      partial = []
+    }
+    // Keep the checkpoint even when the SDK would treat __interrupt__ as interrupt-only.
+    return {
+      ...frame,
+      data: {
+        ...values,
+        messages: partial.length ? mergeStreamMessages(transcript, partial) : transcript,
+        interrupt: values.interrupt ?? __interrupt__?.[0]?.value ?? null,
+      },
+    }
+  }
 
   function verifyScope() {
     const current = auth.store.getState()
@@ -143,9 +171,11 @@ export function createCollabTransport(
 
   async function* stream(payload: Submission): AsyncGenerator<Frame> {
     const { signal } = payload
+    partial = []
     const restoring = payload.input == null && payload.command == null
     if (!restoring) {
       if (viewer) throw new Error("当前工作空间为只读访问")
+      transcript = mergeStreamMessages(transcript, payload.input?.messages ?? [])
       try {
         // A failed response can still have started a run. Recover with GET.
         if (yield* consume(await request(payload, false))) return
@@ -161,12 +191,11 @@ export function createCollabTransport(
       signal.throwIfAborted()
       verifyScope()
       try {
-        const state = await checkpoint(signal)
-        const { data: thread } = await getThread({ ...options, path, signal })
         if (restoring && !restored) {
-          yield state
+          yield await checkpoint(signal)
           restored = true
         }
+        const { data: thread } = await getThread({ ...options, path, signal })
 
         const latest = thread.last_stream_id
         const hasNewWorkspaceEvents = Boolean(
@@ -185,7 +214,7 @@ export function createCollabTransport(
           if (cursor === lastEventId || terminal) {
             if (cursor) writeSession(key, `${cursor}:end`)
             terminal = true
-            yield state
+            yield await checkpoint(signal)
             return
           }
           if (!lastEventId && !cursor) {
@@ -194,7 +223,7 @@ export function createCollabTransport(
               terminal = true
               writeSession(key, `${cursor}:end`)
             }
-            yield state
+            yield await checkpoint(signal)
             return
           }
         } catch (error) {
@@ -205,12 +234,12 @@ export function createCollabTransport(
             cursor = latest
             terminal = false
             writeSession(key, `${cursor}:open`)
-            yield state
+            yield await checkpoint(signal)
             continue
           }
           terminal = true
           if (cursor) writeSession(key, `${cursor}:end`)
-          yield state
+          yield await checkpoint(signal)
           return
         }
       } catch (error) {
@@ -224,12 +253,18 @@ export function createCollabTransport(
   return { stream: async (payload) => stream(payload) }
 }
 
+export function createHumanMessage(content: string): StreamMessage {
+  const id =
+    crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-")
+  return { id, type: "human", content }
+}
+
 export function mergeStreamMessages(current: StreamMessage[], incoming: StreamMessage[]) {
   const next = [...current]
   for (const message of incoming) {
     const index = message.id ? next.findIndex((item) => item.id === message.id) : -1
     if (index < 0) next.push(message)
-    else next[index] = message
+    else if (next[index].type === message.type) next[index] = message
   }
   return next
 }

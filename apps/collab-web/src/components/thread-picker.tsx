@@ -3,18 +3,27 @@ import { listThreads } from "@workspace/api-client/collab"
 import { QueryStatus } from "@workspace/ui/phase2/common"
 import { workspaceKeys, type WorkspaceOptions } from "../lib/collab-api"
 import { formatRelativeTime } from "../lib/document-format"
+import type { ConversationMode } from "./agent-inspector"
 
-export function documentThreadsKey(workspaceId: string, docId?: string) {
-  return [...workspaceKeys(workspaceId), "threads", docId]
+export function documentThreadsKey(workspaceId: string, docId: string, mode: ConversationMode) {
+  return [...workspaceKeys(workspaceId), "threads", docId, mode]
 }
 
-export function useDocumentThreads(options: WorkspaceOptions, docId?: string) {
+export function useDocumentThreads(
+  options: WorkspaceOptions,
+  docId: string,
+  mode: ConversationMode,
+) {
   return useQuery({
-    queryKey: documentThreadsKey(options.headers["X-Workspace-ID"], docId),
-    enabled: Boolean(docId),
+    queryKey: documentThreadsKey(options.headers["X-Workspace-ID"], docId, mode),
     queryFn: async ({ signal }) =>
-      (await listThreads({ ...options, signal, query: { document_id: docId, status: "active" } }))
-        .data,
+      (
+        await listThreads({
+          ...options,
+          signal,
+          query: { document_id: docId, agent_mode: mode, status: "active" },
+        })
+      ).data,
   })
 }
 
