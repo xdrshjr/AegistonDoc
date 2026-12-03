@@ -323,6 +323,59 @@ it("opens a gallery document in the editor using the workspace list and returns 
   expect(screen.queryByLabelText("DOCX 编辑器")).toBeNull()
 })
 
+it("bounds the editor and inspector panels so each active panel can scroll independently", async () => {
+  workbench({ state: { messages: [{ type: "ai", id: "reply", content: "文稿讨论" }] } })
+  await openFromLibrary()
+
+  const expectClasses = (element: Element | null | undefined, ...classes: string[]) =>
+    expect(Array.from(element?.classList ?? [])).toEqual(expect.arrayContaining(classes))
+
+  const editor = screen.getByRole("region", { name: "文稿编辑器" })
+  const inspector = screen.getByRole("region", { name: "检查器" })
+  const header = within(inspector).getByRole("tablist").parentElement
+  expectClasses(
+    editor.parentElement,
+    "grid",
+    "h-full",
+    "min-h-0",
+    "grid-rows-[minmax(0,1fr)]",
+    "overflow-hidden",
+  )
+  expectClasses(editor, "min-h-0", "overflow-hidden")
+  expectClasses(inspector, "min-h-0", "overflow-hidden")
+  expectClasses(header, "shrink-0")
+  expectClasses(header?.parentElement, "flex", "flex-col", "min-h-0", "flex-1", "overflow-hidden")
+
+  const chat = screen.getByRole("tabpanel", { name: "AI 助手" })
+  expect(await within(chat).findByText("文稿讨论")).toBeTruthy()
+  const log = within(chat).getByRole("region", { name: "AI 助手" }).firstElementChild
+  expectClasses(log, "min-h-0", "flex-1", "overflow-auto")
+  expect(chat.hidden).toBe(false)
+
+  tab("引文")
+  const citations = screen.getByRole("tabpanel", { name: "引文" })
+  const citationScroller = await within(citations).findByRole("region", { name: "引文管理" })
+  expectClasses(citationScroller, "min-h-0", "flex-1", "overflow-auto")
+  expect(chat.hidden).toBe(true)
+  expect(citations.hidden).toBe(false)
+
+  tab("审阅修订")
+  const review = screen.getByRole("tabpanel", { name: "审阅修订" })
+  const reviewScroller = within(review).getByRole("region", { name: "审阅修订" })
+  expectClasses(reviewScroller, "min-h-0", "flex-1", "overflow-auto")
+  expect(screen.getAllByRole("tabpanel")).toEqual([review])
+  expect(citations.hidden).toBe(true)
+  expect(review.hidden).toBe(false)
+
+  expectClasses(chat, "flex", "flex-col", "min-h-0", "flex-1", "[&[hidden]]:hidden")
+  expectClasses(citations, "flex", "flex-col", "min-h-0", "flex-1", "[&[hidden]]:hidden")
+  expectClasses(review, "flex", "flex-col", "min-h-0", "flex-1", "[&[hidden]]:hidden")
+
+  tab("AI 助手")
+  expect(screen.getByRole("tabpanel", { name: "AI 助手" })).toBe(chat)
+  expect(citations.isConnected).toBe(true)
+})
+
 it("quickly switches to an active template and excludes archived documents", async () => {
   workbench()
   await openFromLibrary()

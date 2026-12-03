@@ -65,7 +65,7 @@ export default function CitationPanel({
   }
 
   return (
-    <section aria-label="引文管理" className="space-y-4 overflow-auto p-3">
+    <section aria-label="引文管理" className="min-h-0 flex-1 space-y-4 overflow-auto p-3">
       <Field label="引文样式">
         <Select value={style} onChange={(event) => setStyle(event.target.value as CitationStyle)}>
           {Object.entries(citationStyles).map(([value, label]) => (

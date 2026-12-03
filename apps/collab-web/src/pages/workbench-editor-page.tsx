@@ -72,7 +72,7 @@ function WorkspaceEditor({
 
   return (
     <div
-      className="collab-editor-shell relative grid h-full min-h-[32rem] text-sm"
+      className="collab-editor-shell relative grid h-full min-h-0 grid-rows-[minmax(0,1fr)] overflow-hidden text-sm"
       aria-label="文章编纂"
     >
       {selected ? (

@@ -424,7 +424,7 @@ export function DocumentWorkspace({
       <section
         id="collab-inspector"
         aria-label="检查器"
-        className={`collab-inspector flex min-h-0 min-w-0 flex-col border-l border-[var(--line-panel)] bg-[var(--bg-panel)] ${collapsed ? "collab-inspector-collapsed" : ""} ${mobileInspector ? "collab-inspector-open" : ""}`}
+        className={`collab-inspector flex min-h-0 min-w-0 flex-col overflow-hidden border-l border-[var(--line-panel)] bg-[var(--bg-panel)] ${collapsed ? "collab-inspector-collapsed" : ""} ${mobileInspector ? "collab-inspector-open" : ""}`}
         onKeyDown={(event) => {
           if (event.key === "Escape" && mobileInspector) {
             setMobileInspector(false)
@@ -435,9 +435,9 @@ export function DocumentWorkspace({
         <Tabs
           value={tab}
           onValueChange={(value) => selectTab(String(value))}
-          className="min-h-0 flex-1"
+          className="flex min-h-0 flex-1 flex-col overflow-hidden"
         >
-          <div className="flex min-h-11 items-center justify-between gap-1 border-b border-[var(--line-panel)] px-2.5">
+          <div className="flex min-h-11 shrink-0 items-center justify-between gap-1 border-b border-[var(--line-panel)] px-2.5">
             <TabsList variant="topbar">
               <TabsTrigger variant="topbar" value="assistant">
                 AI 助手
@@ -463,7 +463,7 @@ export function DocumentWorkspace({
           <TabsContent
             value="assistant"
             keepMounted
-            className="mt-0 min-h-0 flex-1 flex-col not-[hidden]:flex"
+            className="mt-0 flex min-h-0 flex-1 flex-col [&[hidden]]:hidden"
           >
             <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--line-subtle)] px-3 py-1.5">
               <span
@@ -540,7 +540,7 @@ export function DocumentWorkspace({
           <TabsContent
             value="review"
             aria-label="审阅修订面板"
-            className="mt-0 min-h-0 flex-1 flex-col not-[hidden]:flex"
+            className="mt-0 flex min-h-0 flex-1 flex-col [&[hidden]]:hidden"
           >
             <ReviewInspector
               snapshot={review.snapshot}
@@ -560,7 +560,7 @@ export function DocumentWorkspace({
           <TabsContent
             value="citations"
             keepMounted
-            className="mt-0 min-h-0 flex-1 flex-col not-[hidden]:flex"
+            className="mt-0 flex min-h-0 flex-1 flex-col [&[hidden]]:hidden"
           >
             {citationOpened && (
               <Suspense fallback={<QueryStatus pending error={null} />}>
