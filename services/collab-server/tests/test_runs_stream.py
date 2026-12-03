@@ -298,6 +298,8 @@ async def test_drafting_preview_lease_conflict_and_sidecar_commit(run_api: RunAP
     owner, editor = api.headers(api.workspace.owner), api.headers(api.workspace.editor)
     preview = final_value(await run_api.stream(path, prompt="Draft a revision"))
     assert preview["pending_doc_ops"][0]["para_id"] == PARA
+    assert preview["messages"][-1]["type"] == "ai"
+    assert preview["messages"][-1]["content"].startswith("已生成 1 条文档修订建议")
     assert [item["index"] for item in preview["citations"]] == [1]
     assert run_api.calls == ["inspect", "retrieve"]
 

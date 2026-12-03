@@ -332,7 +332,13 @@ it("bounds the editor and inspector panels so each active panel can scroll indep
 
   const editor = screen.getByRole("region", { name: "文稿编辑器" })
   const inspector = screen.getByRole("region", { name: "检查器" })
-  const header = within(inspector).getByRole("tablist").parentElement
+  const tablist = within(inspector).getByRole("tablist")
+  const header = tablist.parentElement
+  expect(
+    within(tablist)
+      .getAllByRole("tab")
+      .map((button) => button.textContent),
+  ).toEqual(["对话", "改稿", "审阅", "引文"])
   expectClasses(
     editor.parentElement,
     "grid",
@@ -346,33 +352,42 @@ it("bounds the editor and inspector panels so each active panel can scroll indep
   expectClasses(header, "shrink-0")
   expectClasses(header?.parentElement, "flex", "flex-col", "min-h-0", "flex-1", "overflow-hidden")
 
-  const chat = screen.getByRole("tabpanel", { name: "AI 助手" })
+  const chat = screen.getByRole("tabpanel", { name: "对话" })
   expect(await within(chat).findByText("文稿讨论")).toBeTruthy()
   const log = within(chat).getByRole("region", { name: "AI 助手" }).firstElementChild
   expectClasses(log, "min-h-0", "flex-1", "overflow-auto")
   expect(chat.hidden).toBe(false)
+  expect(screen.getAllByRole("tabpanel")).toEqual([chat])
+  expect(screen.getByRole("tab", { name: "对话" }).getAttribute("aria-controls")).toBe(chat.id)
 
+  tab("改稿")
+  expect(screen.getByRole("tabpanel", { name: "改稿" })).toBe(chat)
+  expect(screen.getAllByRole("tabpanel")).toEqual([chat])
+  expect(screen.getByRole("tab", { name: "改稿" }).getAttribute("aria-controls")).toBe(chat.id)
+  expect(within(chat).getByRole("region", { name: "AI 助手" }).firstElementChild).toBe(log)
   tab("引文")
   const citations = screen.getByRole("tabpanel", { name: "引文" })
   const citationScroller = await within(citations).findByRole("region", { name: "引文管理" })
   expectClasses(citationScroller, "min-h-0", "flex-1", "overflow-auto")
   expect(chat.hidden).toBe(true)
   expect(citations.hidden).toBe(false)
+  expect(screen.getAllByRole("tabpanel")).toEqual([citations])
 
-  tab("审阅修订")
-  const review = screen.getByRole("tabpanel", { name: "审阅修订" })
+  tab("审阅")
+  const review = screen.getByRole("tabpanel", { name: "审阅" })
   const reviewScroller = within(review).getByRole("region", { name: "审阅修订" })
   expectClasses(reviewScroller, "min-h-0", "flex-1", "overflow-auto")
   expect(screen.getAllByRole("tabpanel")).toEqual([review])
   expect(citations.hidden).toBe(true)
+  expect(chat.hidden).toBe(true)
   expect(review.hidden).toBe(false)
 
   expectClasses(chat, "flex", "flex-col", "min-h-0", "flex-1", "[&[hidden]]:hidden")
   expectClasses(citations, "flex", "flex-col", "min-h-0", "flex-1", "[&[hidden]]:hidden")
   expectClasses(review, "flex", "flex-col", "min-h-0", "flex-1", "[&[hidden]]:hidden")
 
-  tab("AI 助手")
-  expect(screen.getByRole("tabpanel", { name: "AI 助手" })).toBe(chat)
+  tab("对话")
+  expect(screen.getByRole("tabpanel", { name: "对话" })).toBe(chat)
   expect(citations.isConnected).toBe(true)
 })
 
@@ -616,6 +631,175 @@ it("opens and edits a workspace memory file, starts a new chat, and switches via
   expect(sessionStorage.getItem(threadKey)).toBe(thread.id)
 })
 
+it("keeps the chat stream and history when switching modes and applies drafting revisions", async () => {
+  let completeChat!: (response: Response) => void
+  const chatResponse = new Promise<Response>((resolve) => {
+    completeChat = resolve
+  })
+  const discussion = [
+    { type: "human", id: "u1", content: "标题可以怎么写？" },
+    { type: "ai", id: "a1", content: "可以用英文标题。" },
+  ] as const
+  const replacement: DocOp = {
+    op: "replace_paragraph",
+    op_id: "title-edit",
+    para_id: "10000001",
+    text: "Millimeter-Wave Report",
+  }
+  let runs = 0
+  const streamPath = `/api/v1/threads/${thread.id}/runs/stream`
+  objectFetch.mockImplementation(async (url) => {
+    if (String(url) !== streamPath) return makeObjectResponse()
+    if (++runs === 1) return chatResponse
+    return sse(
+      [
+        "11-0",
+        "values",
+        {
+          active_doc_id: paper.id,
+          messages: [
+            ...discussion,
+            { type: "human", id: "u2", content: "帮我把标题改成英文" },
+            { type: "ai", id: "a2", content: "已生成标题修订。" },
+          ],
+          pending_doc_ops: [replacement],
+        },
+      ],
+      ["11-1", "end", null],
+    )
+  })
+  const { calls } = workbench()
+  const editor = await openFromLibrary()
+  click("获取编辑锁")
+  await waitFor(() => expect(editor.dataset.readonly).toBe("false"))
+  const input = await screen.findByPlaceholderText<HTMLTextAreaElement>("输入问题或写作需求")
+  const submit = screen.getByRole<HTMLButtonElement>("button", { name: "发送" })
+  fill("对话输入", discussion[0].content)
+  await waitFor(() => expect(submit.disabled).toBe(false))
+  fireEvent.click(submit)
+  const requests = () => objectFetch.mock.calls.filter(([url]) => String(url) === streamPath)
+  await waitFor(() => expect(requests()).toHaveLength(1))
+  const chatRequest = requests()[0][1]
+  expect(JSON.parse(String(chatRequest?.body))).toMatchObject({
+    context: {
+      agent_mode: "chat",
+      commit_mode: "live_preview",
+      document_id: paper.id,
+      lease_token: "lease-token",
+    },
+  })
+  const stateReads = () => calls.filter(({ path }) => path === `threads/${thread.id}/state`).length
+  const initialStateReads = stateReads()
+
+  tab("改稿")
+  expect(screen.getByPlaceholderText("输入改稿要求")).toBe(input)
+  expect(screen.getByText(discussion[0].content)).toBeTruthy()
+  expect(chatRequest?.signal?.aborted).toBe(false)
+  expect(submit.disabled).toBe(true)
+  completeChat(
+    sse(
+      ["10-0", "values", { active_doc_id: paper.id, messages: discussion }],
+      ["10-1", "end", null],
+    ),
+  )
+  await screen.findByText(discussion[1].content)
+  fill("对话输入", "帮我把标题改成英文")
+  await waitFor(() => expect(submit.disabled).toBe(false))
+  fireEvent.click(submit)
+  await screen.findByText("已生成标题修订。")
+  expect(requests()).toHaveLength(2)
+  expect(JSON.parse(String(requests()[1][1]?.body))).toMatchObject({
+    context: {
+      agent_mode: "drafting",
+      commit_mode: "live_preview",
+      document_id: paper.id,
+      lease_token: "lease-token",
+    },
+  })
+  expect(stateReads()).toBe(initialStateReads)
+  expect(calls.some(({ path, method }) => path === "threads" && method === "post")).toBe(false)
+  await waitFor(() => expect(engine.apply).toHaveBeenCalledTimes(1))
+  expect(engine.apply).toHaveBeenCalledWith(
+    engine.editor,
+    [replacement],
+    expect.objectContaining({ track_changes: true }),
+  )
+  tab("对话")
+  expect(screen.getByText(discussion[1].content)).toBeTruthy()
+  expect(screen.getByText("已生成标题修订。")).toBeTruthy()
+})
+
+it("starts a drafting thread without a lease and stages its revisions for review", async () => {
+  objectFetch.mockImplementation(async (url) => {
+    if (String(url) !== "/api/v1/threads/new-thread/runs/stream") return makeObjectResponse()
+    return sse(
+      [
+        "10-0",
+        "values",
+        {
+          active_doc_id: paper.id,
+          messages: [{ type: "ai", id: "reply", content: "已生成一条建议。" }],
+          pending_doc_ops: [operation],
+        },
+      ],
+      ["10-1", "end", null],
+    )
+  })
+  const { calls } = workbench()
+  await openFromLibrary()
+  tab("改稿")
+  const leaseHint = "获取编辑锁后，修订会自动写入文档。当前生成的修订会暂存于「审阅」。"
+  expect(await screen.findByText(leaseHint)).toBeTruthy()
+  click("新对话")
+  expect(screen.getByText("输入改稿要求，AI 会生成文档修订。")).toBeTruthy()
+  expect(screen.getByText(leaseHint)).toBeTruthy()
+  fill("对话输入", "补充结论")
+  click("发送")
+  await screen.findByText("已生成一条建议。")
+  expect(calls.find(({ path, method }) => path === "threads" && method === "post")?.body).toEqual({
+    document_id: paper.id,
+    title: "补充结论",
+    agent_mode: "drafting",
+  })
+  const request = objectFetch.mock.calls.find(([url]) => String(url).endsWith("/runs/stream"))
+  const body = JSON.parse(String(request?.[1]?.body))
+  expect(body.context).toEqual({
+    agent_mode: "drafting",
+    commit_mode: "live_preview",
+    document_id: paper.id,
+  })
+
+  tab("审阅")
+  const suggestion = await screen.findByRole("article", { name: "待应用建议" })
+  expect(within(suggestion).getByText("补充结论")).toBeTruthy()
+  expect(engine.apply).not.toHaveBeenCalled()
+  click("获取编辑锁")
+  await waitFor(() => expect(engine.apply).toHaveBeenCalledTimes(1))
+  expect(screen.queryByRole("article", { name: "待应用建议" })).toBeNull()
+  tab("改稿")
+  expect(screen.queryByText(leaseHint)).toBeNull()
+  tab("审阅")
+  expect(await screen.findByRole("article", { name: "新增修订" })).toBeTruthy()
+})
+
+it("blocks drafting in non-DOCX documents and keeps chat available", async () => {
+  workbench({
+    handler: ({ path }) => {
+      if (path === "documents") return [{ ...paper, format: "markdown" }]
+    },
+  })
+  fireEvent.click(await screen.findByRole("button", { name: paper.title }))
+  await screen.findByText(/在线编辑需要 DOCX 文档/)
+  tab("改稿")
+  expect(await screen.findByText("改稿仅支持 DOCX 文档。")).toBeTruthy()
+  expect(screen.getByPlaceholderText<HTMLTextAreaElement>("输入改稿要求").disabled).toBe(true)
+  expect(screen.getByRole<HTMLButtonElement>("button", { name: "发送" }).disabled).toBe(true)
+  tab("对话")
+  expect(screen.getByPlaceholderText<HTMLTextAreaElement>("输入问题或写作需求").disabled).toBe(
+    false,
+  )
+})
+
 it("streams KaTeX, Shiki, todos and citations, then resumes with an edited outline", async () => {
   const promptResult: CollabAgentState = {
     active_doc_id: paper.id,
@@ -634,7 +818,8 @@ it("streams KaTeX, Shiki, todos and citations, then resumes with an edited outli
         index: 1,
         document_title: "文献证据",
         page_no: 4,
-        quote: "实验证明",
+        quote: "**实验证明**",
+        latex_content: "b^2",
       },
     ],
     kb_degraded_reason: "超时",
@@ -665,12 +850,16 @@ it("streams KaTeX, Shiki, todos and citations, then resumes with an edited outli
   )
   click("发送")
   await screen.findByRole("heading", { name: "确认大纲" })
+  expect(screen.getByRole("heading", { name: "初稿" })).toBeTruthy()
   expect(document.querySelector(".katex-display")).toBeTruthy()
-  expect(document.querySelectorAll(".katex")).toHaveLength(2)
+  expect(document.querySelectorAll(".katex")).toHaveLength(3)
   expect(screen.getByText("准备大纲")).toBeTruthy()
   expect(screen.getByText("进行中")).toBeTruthy()
   expect(screen.getByText(/知识库降级/)).toBeTruthy()
   expect(screen.getByText(/文献证据/)).toBeTruthy()
+  const citations = screen.getByRole("list", { name: "引文证据" })
+  expect(within(citations).getByText("实验证明").tagName).toBe("STRONG")
+  expect(citations.querySelector(".katex-display annotation")?.textContent).toBe("b^2")
   await waitFor(() => expect(document.querySelector("pre.shiki")).toBeTruthy(), { timeout: 5000 })
 
   fill("大纲 Markdown", "# 更新大纲")
@@ -716,7 +905,7 @@ it.each(["采纳", "忽略"] as const)(
       [operation],
       expect.objectContaining({ track_changes: true }),
     )
-    tab("审阅修订")
+    tab("审阅")
     const card = await screen.findByRole("article", { name: "新增修订" })
     expect(screen.getByText("缺乏衔接")).toBeTruthy()
     fireEvent.click(within(card).getByRole("button", { name: "定位段落" }))
@@ -783,7 +972,7 @@ it("keeps viewers read-only in the gallery, editor, memory and review panes", as
   expect(memory.readOnly).toBe(true)
   expect(screen.queryByRole("button", { name: "保存记忆" })).toBeNull()
   click("关闭")
-  tab("审阅修订")
+  tab("审阅")
   await screen.findByText("需要证据")
   expect(screen.queryByRole("button", { name: "采纳" })).toBeNull()
   expect(screen.queryByRole("button", { name: "忽略" })).toBeNull()

@@ -1,11 +1,12 @@
 import json
 from collections.abc import Iterator, Sequence
 from typing import Any
-from unittest.mock import Mock
+from unittest.mock import AsyncMock, Mock
 from uuid import uuid4
 
 import httpx
 import pytest
+from collab_server.agents import modes
 from collab_server.agents.tools import (
     WRITE_TOOLS,
     ToolContext,
@@ -22,6 +23,7 @@ from langchain_core.outputs import ChatGeneration, ChatGenerationChunk, ChatResu
 from langchain_core.utils.function_calling import convert_to_openai_tool
 from shared_py.auth.dependencies import PrincipalContext
 from shared_py.auth.security import AuthError
+from shared_py.schemas.stream import CollabAgentState, StreamMessage
 
 PARA = "AA000000"
 OP = {
@@ -179,6 +181,48 @@ def tool_context(role: str, *, sandbox=None) -> ToolContext:
         "live_preview",
         services,
     )
+
+
+@pytest.mark.parametrize(
+    ("ops", "summary", "expected_count", "expected_reply"),
+    [
+        ([OP], " 已生成英文标题修订。 ", 1, "已生成英文标题修订。"),
+        (
+            [OP, OP | {"para_id": "AA000001"}],
+            None,
+            1,
+            "已生成 1 条文档修订建议，可在文档中查看或到「审阅」逐条处理。",
+        ),
+        (
+            [OP | {"para_id": "AA000001"}],
+            " ",
+            0,
+            "未找到可修改的目标段落，请指明要修改的标题或段落。",
+        ),
+    ],
+)
+async def test_drafting_replies_with_summary_or_valid_operation_count(
+    monkeypatch, ops, summary, expected_count, expected_reply
+):
+    model = DeterministicModel(role="ws_editor")
+    config = tool_context("ws_editor").config()
+    request = StreamMessage(id="request", type="human", content="请把标题改成英文")
+    state = CollabAgentState(agent_mode="drafting", messages=[request])
+    reference = {"document": {"paragraphs": [{"para_id": PARA}]}}
+    draft = modes.DraftOperations.model_validate({"ops": ops, "summary": summary})
+    monkeypatch.setattr(modes, "_context", AsyncMock(return_value=reference))
+    monkeypatch.setattr(modes, "_drafting_evidence", AsyncMock())
+    monkeypatch.setattr(modes, "_model_result", AsyncMock(return_value=(draft, None)))
+
+    result = await modes.run_mode(model, state, config, uuid4())
+
+    assert len(result.pending_doc_ops) == expected_count
+    assert all(
+        op.para_id == PARA and op.op_id != OP["op_id"] for op in result.pending_doc_ops
+    )
+    assert len(result.messages) == 2 and result.messages[0] == request
+    reply = result.messages[-1]
+    assert reply.type == "ai" and reply.id and reply.content == expected_reply
 
 
 async def test_tool_allowlist_and_injected_identity():

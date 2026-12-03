@@ -1,4 +1,13 @@
-import { lazy, Suspense, useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react"
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useEffectEvent,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import type { DocxEditorInstance } from "@docx-editor.dev/core/editor"
 import {
@@ -36,7 +45,7 @@ import type { CitationRecord } from "../lib/citations"
 import { applyTrackedOp } from "../lib/document-review"
 import { useDocumentReview } from "../lib/use-document-review"
 import { useDocumentLease } from "../lib/use-document-lease"
-import { AgentInspector, EmptyChat } from "./agent-inspector"
+import { AgentInspector, EmptyChat, type ConversationMode } from "./agent-inspector"
 import { ReviewInspector } from "./review-inspector"
 import {
   ConversationHistory,
@@ -74,9 +83,12 @@ export function DocumentWorkspace({
   const [rememberedThread, setRememberedThread] = useState(() => readSession(threadKey))
   const [composingNew, setComposingNew] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
+  const [conversationMode, setConversationMode] = useState<ConversationMode>("chat")
+  const conversationPanelId = useId()
   const [pendingMessage, setPendingMessage] = useState<{
     threadId: string
     message: StreamMessage
+    mode: ConversationMode
   }>()
   const createThreadTask = useAction()
   const activeThread = composingNew
@@ -105,7 +117,7 @@ export function DocumentWorkspace({
         body: {
           title: deriveConversationTitle(text),
           document_id: docId,
-          agent_mode: "chat",
+          agent_mode: conversationMode,
         },
       })
       cache.setQueryData<ThreadInfo[]>(documentThreadsKey(workspaceId, docId), (items = []) => [
@@ -115,6 +127,7 @@ export function DocumentWorkspace({
       setPendingMessage({
         threadId: data.id,
         message: { id: crypto.randomUUID?.(), type: "human", content: text },
+        mode: conversationMode,
       })
       selectThread(data.id)
       ok = true
@@ -127,10 +140,12 @@ export function DocumentWorkspace({
   const version = useRef(document.version)
   const [agent, setAgent] = useState<{ threadId: string; state: CollabAgentState }>()
   const [running, setRunning] = useState<{ threadId: string; sidecar: boolean }>()
-  const [tab, setTab] = useState("assistant")
+  const [tab, setTab] = useState<ConversationMode | "review" | "citations">("chat")
   const [citations, setCitations] = useState<CitationRecord[]>([])
   const [citationOpened, setCitationOpened] = useState(false)
-  function selectTab(next: string) {
+  function selectTab(next: unknown) {
+    if (next !== "chat" && next !== "drafting" && next !== "review" && next !== "citations") return
+    if (next === "chat" || next === "drafting") setConversationMode(next)
     if (next === "citations") setCitationOpened(true)
     setTab(next)
   }
@@ -434,16 +449,19 @@ export function DocumentWorkspace({
       >
         <Tabs
           value={tab}
-          onValueChange={(value) => selectTab(String(value))}
+          onValueChange={selectTab}
           className="flex min-h-0 flex-1 flex-col overflow-hidden"
         >
           <div className="flex min-h-11 shrink-0 items-center justify-between gap-1 border-b border-[var(--line-panel)] px-2.5">
             <TabsList variant="topbar">
-              <TabsTrigger variant="topbar" value="assistant">
-                AI 助手
+              <TabsTrigger variant="topbar" value="chat" aria-controls={conversationPanelId}>
+                对话
+              </TabsTrigger>
+              <TabsTrigger variant="topbar" value="drafting" aria-controls={conversationPanelId}>
+                改稿
               </TabsTrigger>
               <TabsTrigger variant="topbar" value="review">
-                审阅修订
+                审阅
               </TabsTrigger>
               <TabsTrigger variant="topbar" value="citations">
                 引文
@@ -460,8 +478,10 @@ export function DocumentWorkspace({
               <Icons.Close />
             </Action>
           </div>
+          {/* Both conversation tabs use this panel so mode changes preserve the live stream. */}
           <TabsContent
-            value="assistant"
+            id={conversationPanelId}
+            value={conversationMode}
             keepMounted
             className="mt-0 flex min-h-0 flex-1 flex-col [&[hidden]]:hidden"
           >
@@ -504,10 +524,12 @@ export function DocumentWorkspace({
                   workspaceId={workspaceId}
                   threadId={threadId}
                   docId={docId}
+                  mode={conversationMode}
+                  documentFormat={document.format}
                   writable={writable}
                   leaseToken={lease.token}
                   initialMessage={
-                    pendingMessage?.threadId === threadId ? pendingMessage.message : undefined
+                    pendingMessage?.threadId === threadId ? pendingMessage : undefined
                   }
                   onInitialMessageConsumed={() =>
                     setPendingMessage((current) =>
@@ -529,7 +551,10 @@ export function DocumentWorkspace({
                 </div>
               ) : (
                 <EmptyChat
+                  mode={conversationMode}
+                  documentFormat={document.format}
                   writable={writable}
+                  leaseToken={lease.token}
                   busy={createThreadTask.busy}
                   error={createThreadTask.error}
                   onSend={startConversation}
@@ -539,7 +564,6 @@ export function DocumentWorkspace({
           </TabsContent>
           <TabsContent
             value="review"
-            aria-label="审阅修订面板"
             className="mt-0 flex min-h-0 flex-1 flex-col [&[hidden]]:hidden"
           >
             <ReviewInspector

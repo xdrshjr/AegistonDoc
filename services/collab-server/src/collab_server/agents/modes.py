@@ -43,9 +43,14 @@ SYSTEM_PROMPTS: dict[AgentMode, str] = {
     "planner": "Break down the academic task into ordered, actionable todos and draft a Markdown outline for human confirmation.",
     "research": "Write research notes based on the supplied KB evidence. Cite the supplied sources by index. Explain any coverage gaps.",
     "drafting": (
-        "Produce DOCX operations anchored to existing para_id values. Follow the outline, glossary, "
+        "Produce DOCX operations anchored to existing para_id values. To rewrite or translate a "
+        "document title, heading, or body paragraph, locate the corresponding paragraph in the "
+        "document and return a replace_paragraph operation with its para_id and the full revised "
+        "text. Use the appropriate DocOp for insertions or deletions. Follow the outline, glossary, "
         "and explicit user preferences. Ground signal-processing metrics in the supplied KB evidence. "
-        "Preserve unrelated text. Include placeholder op_id values."
+        "Preserve unrelated text. Include placeholder op_id values. Return no operations if you "
+        "cannot identify the target. Optionally summarize the proposed changes briefly in the "
+        "user's language without claiming that the changes have already been applied."
     ),
     "review": (
         "Review the document for language and logical consistency. Give specific findings, with optional "
@@ -63,6 +68,7 @@ class OutlinePlan(BaseModel):
 
 class DraftOperations(BaseModel):
     ops: list[DocOp] = Field(max_length=100)
+    summary: str | None = None
 
 
 class EditorialFinding(BaseModel):
@@ -218,6 +224,17 @@ async def run_mode(
                 for index, op in enumerate(draft.ops)
                 if op.para_id in paragraphs
             ]
+            count = len(state.pending_doc_ops)
+            summary = (draft.summary or "").strip() or (
+                f"已生成 {count} 条文档修订建议，可在文档中查看或到「审阅」逐条处理。"
+                if count
+                else "未找到可修改的目标段落，请指明要修改的标题或段落。"
+            )
+            state.messages.append(
+                StreamMessage(
+                    id=str(uuid5(run_id, "drafting-reply")), type="ai", content=summary
+                )
+            )
         case "review":
             await _review(model, state, config, reference, paragraphs, run_id)
         case "chat":

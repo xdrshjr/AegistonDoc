@@ -10,6 +10,84 @@
   min-height: 0;
 }
 
+.collab-rich-message :is(h1, h2, h3, h4, h5, h6) {
+  font-size: 1em;
+  font-weight: 600;
+}
+
+.collab-rich-message :is(h1, h2) {
+  font-size: 1.125em;
+}
+
+.collab-rich-message :is(ol, ul) {
+  padding-inline-start: 1.25rem;
+}
+
+.collab-rich-message ol {
+  list-style-type: decimal;
+}
+
+.collab-rich-message ul {
+  list-style-type: disc;
+}
+
+.collab-rich-message .task-list-item {
+  list-style: none;
+}
+
+.collab-rich-message .task-list-item > input,
+.collab-rich-message .task-list-item > p > input {
+  margin-inline: -1rem 0.25rem;
+  vertical-align: middle;
+}
+
+.collab-rich-message blockquote {
+  border-inline-start: 2px solid var(--line-control);
+  padding-inline-start: 0.625rem;
+  color: var(--fg-secondary);
+}
+
+.collab-rich-message :is(blockquote, li) > * + * {
+  margin-block-start: 0.25rem;
+}
+
+.collab-rich-message hr {
+  border-color: var(--line-panel);
+}
+
+.collab-rich-message :not(pre) > code {
+  border-radius: 0.25rem;
+  background: var(--bg-subtle);
+  padding: 0.125rem 0.25rem;
+  font-size: 0.9em;
+}
+
+.collab-rich-message a {
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+}
+
+.collab-rich-message table {
+  font-size: 0.9em;
+}
+
+.collab-rich-message :is(th, td) {
+  border: 1px solid var(--line-subtle);
+  padding: 0.25rem 0.5rem;
+}
+
+.collab-rich-message th {
+  background: var(--bg-subtle);
+}
+
+.collab-rich-message .katex-display {
+  max-width: 100%;
+  margin: 0.375rem 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-block: 0.125rem;
+}
+
 .collab-code .shiki {
   overflow-x: auto;
   padding: 0.75rem;
@@ -18,8 +96,8 @@
 
 .dark .collab-code .shiki,
 .dark .collab-code .shiki span {
-  color: var(--shiki-dark);
-  background-color: var(--shiki-dark-bg);
+  color: var(--shiki-dark) !important;
+  background-color: var(--shiki-dark-bg) !important;
 }
 
 .collab-editor-shell {

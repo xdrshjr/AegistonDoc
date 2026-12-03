@@ -1,8 +1,9 @@
-import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { useStream } from "@langchain/langgraph-sdk/react"
 import type {
   CitationItem,
   CollabAgentState,
+  DocumentFormat,
   InterruptPayload,
   OutlineDecision,
   StreamMessage,
@@ -15,6 +16,26 @@ import { Textarea } from "@workspace/ui/components/textarea"
 import { Action, Feedback, Field } from "@workspace/ui/phase2/common"
 import { createCollabTransport, mergeStreamMessages } from "../lib/collab-stream"
 import { RichMessage } from "./rich-message"
+
+export type ConversationMode = "chat" | "drafting"
+
+type ConversationProps = {
+  mode: ConversationMode
+  documentFormat: DocumentFormat
+  writable: boolean
+  leaseToken?: string
+}
+
+const conversationCopy = {
+  chat: {
+    placeholder: "输入问题或写作需求",
+    empty: "输入问题或写作需求，开始对话。",
+  },
+  drafting: {
+    placeholder: "输入改稿要求",
+    empty: "输入改稿要求，AI 会生成文档修订。",
+  },
+}
 
 const status = {
   pending: ["todo", "待办"],
@@ -73,7 +94,7 @@ export function CitationCards({
               text={
                 item.latex_content.startsWith("$")
                   ? item.latex_content
-                  : `$$${item.latex_content}$$`
+                  : `$$\n${item.latex_content}\n$$`
               }
             />
           )}
@@ -153,47 +174,64 @@ function OutlineCard({
 }
 
 function ChatComposer({
+  mode,
+  documentFormat,
+  leaseToken,
   value,
   disabled,
   submitDisabled,
   onChange,
   onSubmit,
-}: {
+}: Omit<ConversationProps, "writable"> & {
   value: string
   disabled?: boolean
   submitDisabled?: boolean
   onChange: (value: string) => void
   onSubmit: () => void
 }) {
+  const hintId = useId()
+  const unsupported = mode === "drafting" && documentFormat !== "docx"
+  const canSubmit = !disabled && !submitDisabled && !unsupported
+  const hint = unsupported
+    ? "改稿仅支持 DOCX 文档。"
+    : mode === "drafting" && !leaseToken
+      ? "获取编辑锁后，修订会自动写入文档。当前生成的修订会暂存于「审阅」。"
+      : undefined
   return (
     <form
-      className="grid gap-2 border-t border-[var(--line-panel)] p-3"
+      className="grid shrink-0 gap-2 border-t border-[var(--line-panel)] p-3"
       onSubmit={(event) => {
         event.preventDefault()
-        onSubmit()
+        if (canSubmit) onSubmit()
       }}
     >
+      {hint && (
+        <p id={hintId} className="text-xs text-muted-foreground">
+          {hint}
+        </p>
+      )}
       <Textarea
         aria-label="对话输入"
-        placeholder="输入问题或写作需求"
+        aria-describedby={hint ? hintId : undefined}
+        placeholder={conversationCopy[mode].placeholder}
         value={value}
         rows={3}
         maxLength={50000}
-        disabled={disabled}
+        disabled={disabled || unsupported}
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={(event) => {
           if (
             event.key === "Enter" &&
             !event.shiftKey &&
             !event.nativeEvent.isComposing &&
-            !submitDisabled
+            canSubmit
           ) {
             event.preventDefault()
             onSubmit()
           }
         }}
       />
-      <Button size="sm" type="submit" disabled={submitDisabled}>
+      <Button size="sm" type="submit" disabled={!canSubmit}>
         发送
       </Button>
     </form>
@@ -201,12 +239,14 @@ function ChatComposer({
 }
 
 export function EmptyChat({
+  mode,
+  documentFormat,
   writable,
+  leaseToken,
   busy,
   error,
   onSend,
-}: {
-  writable: boolean
+}: ConversationProps & {
   busy: boolean
   error: unknown
   onSend: (text: string) => Promise<boolean>
@@ -225,11 +265,14 @@ export function EmptyChat({
       <div className="min-h-0 flex-1 space-y-4 overflow-auto p-3">
         <Feedback error={error} />
         <p className="py-8 text-center text-xs text-muted-foreground">
-          {writable ? "输入问题或写作需求，开始对话。" : "暂无对话记录。"}
+          {writable ? conversationCopy[mode].empty : "暂无对话记录。"}
         </p>
       </div>
       {writable && (
         <ChatComposer
+          mode={mode}
+          documentFormat={documentFormat}
+          leaseToken={leaseToken}
           value={draft}
           disabled={busy}
           submitDisabled={!draft.trim() || busy}
@@ -254,6 +297,8 @@ export function AgentInspector({
   workspaceId,
   threadId,
   docId,
+  mode,
+  documentFormat,
   writable,
   leaseToken,
   initialMessage,
@@ -262,13 +307,11 @@ export function AgentInspector({
   onBusy,
   onCommitted,
   onFormatCitation,
-}: {
+}: ConversationProps & {
   workspaceId: string
   threadId: string
   docId: string
-  writable: boolean
-  leaseToken?: string
-  initialMessage?: StreamMessage
+  initialMessage?: { message: StreamMessage; mode: ConversationMode }
   onInitialMessageConsumed?: () => void
   onState: (state: CollabAgentState) => void
   onBusy: (busy: boolean, sidecar: boolean) => void
@@ -322,16 +365,17 @@ export function AgentInspector({
     },
   })
   const values = stream.values
+  const messages = values.messages ?? []
   const interrupt = values.interrupt
 
-  function submitMessage(message: StreamMessage) {
+  function submitMessage(message: StreamMessage, messageMode: ConversationMode) {
     updateSidecar(false)
     void stream.submit(
       { messages: [message] },
       {
         context: {
           document_id: docId,
-          agent_mode: "chat",
+          agent_mode: messageMode,
           commit_mode: "live_preview",
           lease_token: leaseToken,
         },
@@ -343,7 +387,7 @@ export function AgentInspector({
   const startStream = useEffectEvent(() => {
     if (initialMessage) {
       onInitialMessageConsumed?.()
-      submitMessage(initialMessage)
+      submitMessage(initialMessage.message, initialMessage.mode)
     } else {
       void stream.submit(undefined)
     }
@@ -387,7 +431,7 @@ export function AgentInspector({
       content: draft.trim(),
     }
     setDraft("")
-    submitMessage(message)
+    submitMessage(message, mode)
   }
 
   function resume(decision: OutlineDecision) {
@@ -400,7 +444,7 @@ export function AgentInspector({
   }
 
   const hasContent =
-    Boolean(values.messages?.length) ||
+    messages.length > 0 ||
     Boolean(values.todos?.length) ||
     Boolean(values.citations?.length) ||
     Boolean(interrupt)
@@ -433,12 +477,12 @@ export function AgentInspector({
         {values.todos?.length ? <TodoList todos={values.todos} /> : null}
         {!hasContent && !stream.isLoading && !stream.error && (
           <p className="py-8 text-center text-xs text-muted-foreground">
-            {writable ? "输入问题或写作需求，开始对话。" : "暂无对话记录。"}
+            {writable ? conversationCopy[mode].empty : "暂无对话记录。"}
           </p>
         )}
-        {values.messages?.length ? (
+        {messages.length > 0 ? (
           <ol aria-label="对话消息" className="space-y-3">
-            {values.messages.map((message, index) => {
+            {messages.map((message, index) => {
               const isHuman = message.type === "human"
               return (
                 <li
@@ -452,7 +496,10 @@ export function AgentInspector({
                   <p className="text-xs font-medium text-muted-foreground">
                     {isHuman ? "你" : "AI 助手"}
                   </p>
-                  <RichMessage text={messageText(message.content)} />
+                  <RichMessage
+                    text={messageText(message.content)}
+                    streaming={stream.isLoading && !isHuman && index === messages.length - 1}
+                  />
                 </li>
               )
             })}
@@ -476,6 +523,9 @@ export function AgentInspector({
       </div>
       {writable && (
         <ChatComposer
+          mode={mode}
+          documentFormat={documentFormat}
+          leaseToken={leaseToken}
           value={draft}
           disabled={Boolean(interrupt)}
           submitDisabled={!draft.trim() || stream.isLoading || Boolean(interrupt)}
