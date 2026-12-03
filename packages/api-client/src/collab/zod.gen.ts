@@ -224,7 +224,7 @@ export const zCollabRole = z.enum([
     'auditor'
 ]);
 
-export const zCollabSlotType = z.literal('chat');
+export const zCollabSlotType = z.enum(['chat', 'vl']);
 
 export const zColumnName = z.string().min(1).max(255).regex(/^[^\x00-\x1f\x7f]+$/);
 

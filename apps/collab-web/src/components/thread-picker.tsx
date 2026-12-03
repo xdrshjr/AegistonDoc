@@ -1,22 +1,16 @@
-import { useState } from "react"
-import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { createThread, listThreads, type ThreadInfo } from "@workspace/api-client/collab"
-import { Button } from "@workspace/ui/components/button"
-import { Input } from "@workspace/ui/components/input"
-import {
-  Action,
-  Feedback,
-  Field,
-  Modal,
-  QueryStatus,
-  Select,
-  useAction,
-} from "@workspace/ui/phase2/common"
+import { useQuery } from "@tanstack/react-query"
+import { listThreads } from "@workspace/api-client/collab"
+import { QueryStatus } from "@workspace/ui/phase2/common"
 import { workspaceKeys, type WorkspaceOptions } from "../lib/collab-api"
+import { formatRelativeTime } from "../lib/document-format"
+
+export function documentThreadsKey(workspaceId: string, docId?: string) {
+  return [...workspaceKeys(workspaceId), "threads", docId]
+}
 
 export function useDocumentThreads(options: WorkspaceOptions, docId?: string) {
   return useQuery({
-    queryKey: [...workspaceKeys(options.headers["X-Workspace-ID"]), "threads", docId],
+    queryKey: documentThreadsKey(options.headers["X-Workspace-ID"], docId),
     enabled: Boolean(docId),
     queryFn: async ({ signal }) =>
       (await listThreads({ ...options, signal, query: { document_id: docId, status: "active" } }))
@@ -24,104 +18,58 @@ export function useDocumentThreads(options: WorkspaceOptions, docId?: string) {
   })
 }
 
-export function ThreadPicker({
-  options,
-  docId,
+export function deriveConversationTitle(text: string): string {
+  const normalized = text.replace(/\s+/g, " ").trim()
+  if (!normalized) return "新对话"
+  return normalized.length > 30 ? `${normalized.slice(0, 30)}…` : normalized
+}
+
+export function ConversationHistory({
   threads,
   threadId,
-  writable,
-  select,
+  onSelect,
 }: {
-  options: WorkspaceOptions
-  docId: string
   threads: ReturnType<typeof useDocumentThreads>
   threadId?: string
-  writable: boolean
-  select: (id: string) => void
+  onSelect: (id: string) => void
 }) {
-  const [creating, setCreating] = useState(false)
-  const [title, setTitle] = useState("")
-  const action = useAction()
-  const cache = useQueryClient()
   return (
-    <section
-      aria-label="对话线程"
-      className="shrink-0 border-b border-[var(--line-subtle)] px-2.5 py-2"
-    >
-      <div className="flex items-center gap-2">
-        {threads.data?.length ? (
-          <Select
-            aria-label="切换对话线程"
-            className="h-7 min-w-0 flex-1 truncate"
-            value={threadId ?? ""}
-            onChange={(event) => select(event.target.value)}
-          >
-            {threads.data.map((item) => (
-              <option value={item.id} key={item.id}>
-                {item.title}
-              </option>
-            ))}
-          </Select>
-        ) : threads.isSuccess ? (
-          <p className="flex-1 text-xs text-muted-foreground">此文档暂无对话线程</p>
-        ) : (
-          <div className="min-w-0 flex-1 [&>[role=status]]:p-0">
-            <QueryStatus
-              pending={threads.isPending}
-              error={threads.error}
-              onRetry={() => void threads.refetch()}
-            />
-          </div>
-        )}
-        {writable && (
-          <Action
-            aria-label="新建线程"
-            className="shrink-0"
-            onClick={() => {
-              setTitle("")
-              action.reset()
-              setCreating(true)
-            }}
-          >
-            新建线程
-          </Action>
-        )}
-      </div>
-      {writable && creating && (
-        <Modal title="新建对话线程" close={() => !action.busy && setCreating(false)}>
-          <form
-            className="grid gap-3"
-            onSubmit={(event) => {
-              event.preventDefault()
-              if (!title.trim() || !writable) return
-              void action.run(async () => {
-                const { data } = await createThread({
-                  ...options,
-                  body: { title: title.trim(), document_id: docId, agent_mode: "chat" },
-                })
-                cache.setQueryData<ThreadInfo[]>(
-                  [...workspaceKeys(options.headers["X-Workspace-ID"]), "threads", docId],
-                  (items = []) => [data, ...items],
-                )
-                select(data.id)
-                setCreating(false)
-              })
-            }}
-          >
-            <Field label="线程名称">
-              <Input
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                maxLength={255}
-                required
-              />
-            </Field>
-            <Feedback error={action.error} />
-            <Button type="submit" disabled={action.busy || !title.trim()}>
-              创建线程
-            </Button>
-          </form>
-        </Modal>
+    <section aria-label="历史记录" className="min-h-0 flex-1 overflow-auto p-3">
+      {threads.isPending || threads.isError ? (
+        <QueryStatus
+          pending={threads.isPending}
+          error={threads.error}
+          onRetry={() => void threads.refetch()}
+        />
+      ) : threads.data?.length ? (
+        <ul className="space-y-1.5">
+          {threads.data.map((item) => {
+            const active = item.id === threadId
+            return (
+              <li key={item.id}>
+                <button
+                  type="button"
+                  aria-current={active ? "true" : undefined}
+                  onClick={() => onSelect(item.id)}
+                  className={`flex w-full items-center justify-between gap-2 rounded-md border px-2.5 py-2 text-left transition-colors ${
+                    active
+                      ? "border-[var(--accent-line)] bg-[var(--bg-subtle)] text-foreground"
+                      : "border-transparent hover:border-[var(--line-subtle)] hover:bg-[var(--bg-subtle)]"
+                  }`}
+                >
+                  <span className="min-w-0 flex-1 truncate text-[13px] font-medium">
+                    {item.title}
+                  </span>
+                  <span className="shrink-0 text-[11px] text-muted-foreground">
+                    {formatRelativeTime(item.updated_at)}
+                  </span>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      ) : (
+        <p className="py-8 text-center text-xs text-muted-foreground">暂无历史记录</p>
       )}
     </section>
   )

@@ -222,7 +222,7 @@ const slot = {
   enabled: true,
   has_api_key: false,
 }
-it("configures and probes a chat slot", async () => {
+it("creates a global chat model without role presets", async () => {
   let saved = false
   const { calls } = app(
     "/admin/models",
@@ -230,27 +230,69 @@ it("configures and probes a chat slot", async () => {
       if (c.path === "auth/me") return admin.user
       if (c.method === "put") {
         saved = true
-        return slot
+        return { ...slot, slot_key: "global" }
       }
-      if (c.path.endsWith("/test")) return { ok: true, detail: "连接成功", latency_ms: 42 }
-      return saved ? [slot] : []
+      return saved ? [{ ...slot, slot_key: "global" }] : []
     },
     admin,
   )
+  await screen.findByText("暂无记录")
+  expect(screen.getByText(/配置一个模型即可全局生效/)).toBeTruthy()
   click("新增槽位")
-  click("agent_main")
+  const dialog = within(screen.getByRole("dialog"))
+  expect(dialog.getByLabelText<HTMLInputElement>("槽位标识 (slot_key)").value).toBe("global")
+  for (const preset of ["agent_main", "agent_reviewer", "chat_fast"]) {
+    expect(dialog.queryByRole("button", { name: preset })).toBeNull()
+  }
   fill("模型名称", "research-chat")
   fill("供应商", "vllm")
   fill("API 密钥（可选）", "test-key")
   click("保存槽位")
   await screen.findByText("research-chat")
+  expect(calls.find((c) => c.method === "put")).toMatchObject({
+    path: "admin/model-slots/global",
+    body: { model_name: "research-chat", api_key: "test-key", slot_type: "chat" },
+  })
+})
+it.each(["chat", "vl"])("edits, probes, and deletes a legacy %s slot by its key", async (type) => {
+  let slots = [{ ...slot, slot_type: type }]
+  const { calls } = app(
+    "/admin/models",
+    (c) => {
+      if (c.path === "auth/me") return admin.user
+      if (c.method === "put") {
+        const updated = { ...slot, slot_type: type, model_name: "updated-chat" }
+        slots = [updated]
+        return updated
+      }
+      if (c.path.endsWith("/test")) return { ok: true, detail: "连接成功", latency_ms: 42 }
+      if (c.method === "delete") {
+        slots = []
+        return null
+      }
+      return slots
+    },
+    admin,
+  )
+  await screen.findByText("agent_main")
+  click("编辑")
+  const key = screen.getByLabelText<HTMLInputElement>("槽位标识 (slot_key)")
+  expect(key.value).toBe("agent_main")
+  expect(key.readOnly).toBe(true)
+  fill("模型名称", "updated-chat")
+  click("保存槽位")
+  await screen.findByText("updated-chat")
   click("探活")
   await screen.findByText("42 ms · 连接成功")
-  expect(calls.find((c) => c.method === "put")?.body).toMatchObject({
-    model_name: "research-chat",
-    api_key: "test-key",
-    slot_type: "chat",
+  click("删除")
+  click("确认删除")
+  await screen.findByText("暂无记录")
+  expect(calls.find((c) => c.method === "put")).toMatchObject({
+    path: "admin/model-slots/agent_main",
+    body: { model_name: "updated-chat", slot_type: type },
   })
+  expect(calls.find((c) => c.path.endsWith("/test"))?.body).toEqual({ slot_key: "agent_main" })
+  expect(calls.find((c) => c.method === "delete")?.path).toBe("admin/model-slots/agent_main")
 })
 it("exposes read-only slots and trace details to auditors", async () => {
   const auditor = session("auditor")

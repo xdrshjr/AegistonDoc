@@ -648,7 +648,7 @@ export type CollabMe = {
 
 export type CollabRole = 'sys_admin' | 'researcher' | 'auditor';
 
-export type CollabSlotType = 'chat';
+export type CollabSlotType = 'chat' | 'vl';
 
 export type ColumnName = string;
 

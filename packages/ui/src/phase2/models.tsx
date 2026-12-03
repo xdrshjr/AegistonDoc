@@ -26,6 +26,13 @@ import {
 import { Logs } from "./logs"
 
 type Slot = kb.SlotViewKbSlotType
+const globalSlotKey = "global"
+const kbSlotPresets: Record<string, kb.KbSlotType> = {
+  embedding: "embedding",
+  reranker: "rerank",
+  kg_extract: "chat",
+  vision_vl: "vl",
+}
 
 function Toggle({
   label,
@@ -52,11 +59,19 @@ function Toggle({
   )
 }
 
-function SlotDialog({ slot, close }: { slot?: Slot; close: () => void }) {
+function SlotDialog({
+  slot,
+  defaultKey,
+  close,
+}: {
+  slot?: Slot
+  defaultKey: string
+  close: () => void
+}) {
   const { domain, options } = useDomain(),
     cache = useQueryClient(),
     action = useAction(),
-    [key, setKey] = useState(slot?.slot_key ?? ""),
+    [key, setKey] = useState(slot?.slot_key ?? defaultKey),
     [type, setType] = useState<kb.KbSlotType>(slot?.slot_type ?? "chat"),
     [provider, setProvider] = useState(slot?.provider ?? "openai_compatible"),
     [enabled, enable] = useState(slot?.enabled ?? true),
@@ -64,10 +79,6 @@ function SlotDialog({ slot, close }: { slot?: Slot; close: () => void }) {
     [sendDimensions, setSendDimensions] = useState(slot?.extra_config?.send_dimensions !== false),
     [locked, lock] = useState(slot?.extra_config?.locked === true)
   const protectedSlot = slot?.slot_type === "embedding" && slot.extra_config?.locked === true
-  const presets: Record<string, kb.KbSlotType> =
-    domain === "collab"
-      ? { agent_main: "chat", agent_reviewer: "chat", chat_fast: "chat" }
-      : { embedding: "embedding", reranker: "rerank", kg_extract: "chat", vision_vl: "vl" }
 
   function changeType(nextType: kb.KbSlotType) {
     setType(nextType)
@@ -77,7 +88,11 @@ function SlotDialog({ slot, close }: { slot?: Slot; close: () => void }) {
   return (
     <Modal
       title={slot ? "编辑槽位" : "新增槽位"}
-      description="配置模型路由槽位的供应商、并发上限与超时参数。"
+      description={
+        domain === "collab"
+          ? "协作 Agent 共用一个全局模型。启用的配置中，最近更新的一条生效。"
+          : "配置模型路由槽位的供应商、并发上限与超时参数。"
+      }
       close={() => {
         if (!action.busy) close()
       }}
@@ -114,7 +129,11 @@ function SlotDialog({ slot, close }: { slot?: Slot; close: () => void }) {
               },
               path = { slot_key: key }
             if (domain === "collab")
-              await collab.putModelSlot({ ...options, path, body: { ...body, slot_type: "chat" } })
+              await collab.putModelSlot({
+                ...options,
+                path,
+                body: { ...body, slot_type: type === "vl" ? "vl" : "chat" },
+              })
             else await kb.putModelSlot({ ...options, path, body: { ...body, slot_type: type } })
             await cache.cancelQueries({ queryKey: ["slots"] })
             await cache.invalidateQueries({ queryKey: ["slots"] })
@@ -137,9 +156,9 @@ function SlotDialog({ slot, close }: { slot?: Slot; close: () => void }) {
             知识库解析与检索固定读取 <code>slot_key = embedding</code> 槽位，其他标识不会自动生效。
           </p>
         )}
-        {!slot && (
+        {domain === "kb" && !slot && (
           <div className="flex flex-wrap gap-1.5">
-            {Object.entries(presets).map(([k, t]) => (
+            {Object.entries(kbSlotPresets).map(([k, t]) => (
               <Action
                 key={k}
                 variant="surface"
@@ -153,16 +172,18 @@ function SlotDialog({ slot, close }: { slot?: Slot; close: () => void }) {
             ))}
           </div>
         )}
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="槽位类型">
-            <Select
-              disabled={domain === "collab" || slot?.slot_type === "embedding"}
-              value={type}
-              onChange={(e) => changeType(zKbSlotType.parse(e.target.value))}
-            >
-              <Choices items={domain === "kb" ? zKbSlotType.options : ["chat"]} />
-            </Select>
-          </Field>
+        <div className={domain === "kb" ? "grid grid-cols-2 gap-3" : undefined}>
+          {domain === "kb" && (
+            <Field label="槽位类型">
+              <Select
+                disabled={slot?.slot_type === "embedding"}
+                value={type}
+                onChange={(e) => changeType(zKbSlotType.parse(e.target.value))}
+              >
+                <Choices items={zKbSlotType.options} />
+              </Select>
+            </Field>
+          )}
           <Field label="供应商">
             <Select
               name="provider"
@@ -319,6 +340,10 @@ function Slots({
   const modelCounts = Object.entries(embeddingSpace.data?.embedding_model_counts ?? {})
   const embeddedChunkCount = modelCounts.reduce((total, [, count]) => total + count, 0)
   const largestCapacity = Math.max(1, ...(slots.data ?? []).map((s) => s.max_concurrency ?? 8))
+  const defaultKey =
+    domain === "collab" && slots.data && !slots.data.some((s) => s.slot_key === globalSlotKey)
+      ? globalSlotKey
+      : ""
 
   async function probeSlot(slotKey: string) {
     setProbing((prev) => ({ ...prev, [slotKey]: true }))
@@ -338,8 +363,14 @@ function Slots({
         <IconSlot>
           <Icons.Cpu />
         </IconSlot>
-        模型路由槽位 <span className="font-mono tabular-nums">{slots.data?.length}</span>
+        {domain === "collab" ? "全局模型配置" : "模型路由槽位"}{" "}
+        <span className="font-mono tabular-nums">{slots.data?.length}</span>
       </ListGroupHeader>
+      {domain === "collab" && (
+        <p className="border-b border-[var(--line-subtle)] px-4 py-2 text-[13px] text-muted-foreground">
+          协作 Agent 使用最近更新的已启用模型。配置一个模型即可全局生效。
+        </p>
+      )}
       {domain === "kb" && embeddedChunkCount > 0 && (
         <p className="border-b border-[var(--line-subtle)] px-4 py-2 text-[13px] text-muted-foreground">
           已有向量切片 {embeddedChunkCount} 条 ·{" "}
@@ -438,12 +469,20 @@ function Slots({
         )
       })}
       {editing && writable && (
-        <SlotDialog slot={editing === "new" ? undefined : editing} close={close} />
+        <SlotDialog
+          slot={editing === "new" ? undefined : editing}
+          defaultKey={defaultKey}
+          close={close}
+        />
       )}
       {removing && writable && (
         <Modal
           title="删除槽位"
-          description="此操作不可撤销。删除后该槽位配置与密钥将被永久移除，相关调用无法继续路由。"
+          description={
+            domain === "collab"
+              ? "此操作将永久移除该模型配置与密钥。协作 Agent 会从其余已启用的模型中选取最近更新的一条。"
+              : "此操作不可撤销。删除后该槽位配置与密钥将被永久移除，相关调用无法继续路由。"
+          }
           close={() => {
             if (!action.busy) remove(null)
           }}

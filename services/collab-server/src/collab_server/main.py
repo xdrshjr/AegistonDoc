@@ -4,7 +4,7 @@ from importlib.metadata import version
 
 import httpx
 from fastapi import FastAPI
-from redis.asyncio import Redis
+from redis.asyncio import ConnectionPool, Redis
 from shared_py import (
     CollabSettings,
     HealthResponse,
@@ -52,7 +52,16 @@ def create_app(
         app.state.tracer = configure_observability(config)
         async with database_lifespan(config.database_url, service) as db:
             app.state.db = db
-            async with Redis.from_url(config.redis_url) as cache:
+            blocking_pool = ConnectionPool.from_url(config.redis_url)
+            # Apply these after parsing the URL so cache options cannot shorten XREAD.
+            blocking_pool.connection_kwargs.update(
+                socket_timeout=config.stream_heartbeat_ms / 1000 + 15.0,
+                socket_connect_timeout=5,
+            )
+            async with (
+                Redis.from_url(config.redis_url) as cache,
+                Redis.from_pool(blocking_pool) as blocking_cache,
+            ):
                 app.state.redis = cache
                 await bootstrap_admin(app)
                 async with httpx.AsyncClient() as upstream:
@@ -70,6 +79,7 @@ def create_app(
                     app.state.stream_broker = StreamEventBroker(
                         cache,
                         db.session_factory,
+                        blocking_cache=blocking_cache,
                         max_len=config.stream_max_len,
                         ttl_seconds=config.stream_ttl_seconds,
                         heartbeat_ms=config.stream_heartbeat_ms,
@@ -95,7 +105,6 @@ def create_app(
                     ):
                         hub: ModelHub = app.state.model_hub
                         return await hub.get_chat_model(
-                            "chat",
                             thinking=thinking,
                             actor_user_id=actor.user_id,
                             workspace_id=actor.workspace_id,

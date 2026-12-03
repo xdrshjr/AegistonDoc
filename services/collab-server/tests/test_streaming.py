@@ -1,11 +1,45 @@
 import asyncio
 import json
+from contextlib import nullcontext
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
 from uuid import UUID, uuid4
 
 import pytest
+from collab_server import main
+from shared_py import CollabSettings
 from shared_py.auth.security import AuthError
+from sqlalchemy.ext.asyncio import async_sessionmaker
 
 BASE = "/api/v1/threads"
+
+
+@pytest.mark.parametrize("heartbeat_ms", [15_000, 60_000])
+async def test_blocking_redis_timeout_exceeds_heartbeat(heartbeat_ms, monkeypatch):
+    settings = CollabSettings(
+        stream_heartbeat_ms=heartbeat_ms,
+        redis_url="redis://localhost/0?socket_timeout=5&socket_connect_timeout=2",
+        storage_backend="local",
+        app_env="dev",
+    )
+    db = SimpleNamespace(session_factory=async_sessionmaker())
+    monkeypatch.setattr(main, "database_lifespan", lambda *_: nullcontext(db))
+    monkeypatch.setattr(main, "bootstrap_admin", AsyncMock())
+    monkeypatch.setattr(main, "configure_observability", lambda _: None)
+    monkeypatch.setattr(main.memory.MemoryService, "lifespan", lambda _: nullcontext())
+
+    app = main.create_app(settings)
+    async with app.router.lifespan_context(app):
+        broker = app.state.stream_broker
+        cache_pool = app.state.redis.connection_pool
+        blocking_pool = broker.blocking_cache.connection_pool
+        assert broker.cache is app.state.redis
+        assert blocking_pool is not cache_pool
+        assert broker.heartbeat_ms == heartbeat_ms
+        assert blocking_pool.connection_kwargs["socket_timeout"] > heartbeat_ms / 1000
+        assert blocking_pool.connection_kwargs["socket_connect_timeout"] == 5
+        assert cache_pool.connection_kwargs["socket_timeout"] == 5
+        assert cache_pool.connection_kwargs["socket_connect_timeout"] == 2
 
 
 async def test_thread_crud_and_workspace_permissions(infrastructure_api):
@@ -77,8 +111,13 @@ async def test_thread_crud_and_workspace_permissions(infrastructure_api):
     assert await api.broker.cache.exists(key, key + ":start") == 0
 
 
-async def test_redis_replay_and_live_follow(infrastructure_api):
+async def test_redis_replay_and_live_follow(infrastructure_api, monkeypatch):
     api = infrastructure_api
+    monkeypatch.setattr(
+        api.broker.cache,
+        "xread",
+        AsyncMock(side_effect=AssertionError("XREAD must use the blocking client")),
+    )
     workspace = api.workspace
     writer = api.principal(workspace.owner, "ws_owner")
     viewer = api.principal(workspace.viewer, "ws_viewer")
@@ -103,6 +142,7 @@ async def test_redis_replay_and_live_follow(infrastructure_api):
     first_connection = api.broker.subscribe(viewer, thread_id, initial)
     try:
         assert await anext(first_connection) == metadata.encode()
+        assert await asyncio.wait_for(anext(first_connection), 2) == ": keepalive\n\n"
     finally:
         await first_connection.aclose()
 

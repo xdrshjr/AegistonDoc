@@ -37,6 +37,12 @@ class _DeferredSyncResource:
         return getattr(self._resolve(), name)
 
 
+class GlobalChatModelError(HTTPException):
+    def __init__(self, status_code: int, code: str, detail: str):
+        super().__init__(status_code, detail)
+        self.code = code
+
+
 class ModelHub:
     def __init__(
         self,
@@ -89,6 +95,30 @@ class ModelHub:
         if types and slot.slot_type not in types:
             raise HTTPException(409, "Model slot has an incompatible type")
         return slot
+
+    async def _global_chat_slot(self) -> StoredSlot:
+        # Read the selection and configuration together so committed changes are
+        # visible on the next run, including changes to which slot is active.
+        async with self.sessions() as session:
+            row = await session.scalar(
+                select(AiModelSlot)
+                .where(AiModelSlot.slot_type.in_(("chat", "vl")))
+                .order_by(
+                    AiModelSlot.enabled.desc(),
+                    AiModelSlot.updated_at.desc(),
+                    AiModelSlot.slot_key,
+                )
+                .limit(1)
+            )
+            if row is None:
+                raise GlobalChatModelError(
+                    404, "MODEL_NOT_CONFIGURED", "No global chat model is configured"
+                )
+            if not row.enabled:
+                raise GlobalChatModelError(
+                    409, "MODEL_DISABLED", "All configured chat models are disabled"
+                )
+            return StoredSlot.model_validate(row)
 
     def _base_url(self, slot: StoredSlot) -> str:
         url = slot.base_url or (
@@ -205,13 +235,17 @@ class ModelHub:
 
     async def get_chat_model(
         self,
-        slot_key: str,
+        slot_key: str | None = None,
         *,
         thinking: bool | None = None,
         actor_user_id: UUID | None = None,
         workspace_id: UUID | None = None,
     ) -> BaseChatModel:
-        slot = await self.slot(slot_key, "chat", "vl")
+        slot = (
+            await self._global_chat_slot()
+            if slot_key is None
+            else await self.slot(slot_key, "chat", "vl")
+        )
         body = dict(slot.extra_config.get("extra_body", {}))
         if thinking is None:
             thinking = slot.extra_config.get("enable_thinking")

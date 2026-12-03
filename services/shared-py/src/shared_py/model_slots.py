@@ -2,7 +2,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
 
-type CollabSlotType = Literal["chat"]
+type CollabSlotType = Literal["chat", "vl"]
 type KbSlotType = Literal["embedding", "rerank", "chat", "vl"]
 type Provider = Literal["dashscope", "vllm", "openai_compatible"]
 SlotKey = Annotated[str, Field(min_length=1, max_length=64)]

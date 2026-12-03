@@ -1343,7 +1343,10 @@
         "type": "string"
       },
       "CollabSlotType": {
-        "const": "chat",
+        "enum": [
+          "chat",
+          "vl"
+        ],
         "type": "string"
       },
       "ColumnName": {

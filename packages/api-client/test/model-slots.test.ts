@@ -5,7 +5,7 @@ import { zKbSlotType } from "@workspace/api-client/kb/zod"
 it.each(["chat", "vl", "embedding", "rerank", "unknown"])(
   "validates the %s slot on each service",
   (slot) => {
-    expect(zCollabSlotType.safeParse(slot).success).toBe(slot === "chat")
+    expect(zCollabSlotType.safeParse(slot).success).toBe(slot === "chat" || slot === "vl")
     expect(zKbSlotType.safeParse(slot).success).toBe(slot !== "unknown")
   },
 )

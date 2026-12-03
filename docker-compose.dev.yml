@@ -31,6 +31,24 @@ services:
       timeout: 3s
       retries: 10
 
+  phoenix:
+    image: arizephoenix/phoenix:latest
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PHOENIX_PORT: "6006"
+      PHOENIX_ENABLE_AUTH: "false"
+      PHOENIX_SQL_DATABASE_URL: "postgresql://postgres:${DEV_POSTGRES_PASSWORD:-postgres}@postgres:5432/phoenix"
+    ports:
+      - "127.0.0.1:${PHOENIX_PORT:-6006}:6006"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:6006/healthz')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
 volumes:
   postgres_data:
   redis_data:

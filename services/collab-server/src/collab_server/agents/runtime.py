@@ -14,6 +14,7 @@ from langgraph.config import get_stream_writer
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, Interrupt, StateSnapshot, interrupt
 from pydantic import BaseModel
+from shared_py.ai_hub import GlobalChatModelError
 from shared_py.auth.dependencies import PrincipalContext
 from shared_py.auth.security import AuthError
 from shared_py.schemas.stream import (
@@ -330,12 +331,15 @@ class AgentRuntime:
                         previous = snapshot
             await publish("end", None)
         except (Exception, asyncio.CancelledError) as exc:
-            code = exc.code if isinstance(exc, AuthError) else "RUN_FAILED"
-            detail = exc.detail if isinstance(exc, AuthError) else "Agent run failed"
-            if not isinstance(exc, AuthError):
+            if isinstance(exc, (AuthError, GlobalChatModelError)):
+                error = {"error": exc.code, "message": exc.detail}
+                if isinstance(exc, GlobalChatModelError):
+                    error["status"] = exc.status_code
+            else:
+                error = {"error": "RUN_FAILED", "message": "Agent run failed"}
                 log.warning("Agent run failed", thread_id=str(thread_id), exc_info=True)
             try:
-                await publish("error", {"error": code, "message": detail})
+                await publish("error", error)
             except Exception:
                 log.warning(
                     "Could not publish run failure",

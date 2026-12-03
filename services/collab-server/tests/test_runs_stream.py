@@ -13,10 +13,10 @@ from collab_server.kb_client import KBClient
 from collab_server.models import Document
 from collab_server.sidecar_client import SidecarClient
 from psycopg.errors import StringDataRightTruncation
-from shared_py.db.models import AuditLog
+from shared_py.db.models import AiModelSlot, AuditLog
 from shared_py.db.session import rls_session_scope
 from shared_py.storage import ObjectStorage
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from test_agents import PARA, DeterministicModel
 
 THREADS = "/api/v1/threads"
@@ -428,6 +428,63 @@ async def test_disconnect_then_replay_chat_stream(run_api: RunAPI):
     state = final_value(events)
     assert state["messages"][-1] == complete[0]
     assert (await api.client.get(path + "/state", headers=headers)).json() == state
+
+
+async def test_chat_run_uses_legacy_slot_as_global_model(
+    infrastructure_api, monkeypatch
+):
+    api = infrastructure_api
+    hub = api.app.state.model_hub
+    run_api = RunAPI(api, [])
+    frames = await run_api.stream(await run_api.thread(), prompt="Discuss the paper")
+    assert frames[-1][1:] == (
+        "error",
+        {
+            "error": "MODEL_NOT_CONFIGURED",
+            "message": "No global chat model is configured",
+            "status": 404,
+        },
+    )
+
+    slot = AiModelSlot(
+        slot_key="agent_main",
+        slot_type="chat",
+        provider="vllm",
+        model_name="legacy-chat",
+        base_url="http://model.test/v1",
+    )
+    async with hub.sessions.begin() as session:
+        session.add(slot)
+
+    def init_chat_model(**options):
+        assert options["model"] == "legacy-chat"
+        return DeterministicModel(role="ws_owner")
+
+    monkeypatch.setattr("shared_py.ai_hub.init_chat_model", init_chat_model)
+    try:
+        frames = await run_api.stream(
+            await run_api.thread(), prompt="Discuss the paper"
+        )
+        assert final_value(frames)["messages"][-1]["content"] == "Academic discussion"
+        async with hub.sessions.begin() as session:
+            slot.enabled = False
+            session.add(slot)
+        frames = await run_api.stream(
+            await run_api.thread(), prompt="Discuss the paper"
+        )
+        assert frames[-1][1:] == (
+            "error",
+            {
+                "error": "MODEL_DISABLED",
+                "message": "All configured chat models are disabled",
+                "status": 409,
+            },
+        )
+    finally:
+        async with hub.sessions.begin() as session:
+            await session.execute(
+                delete(AiModelSlot).where(AiModelSlot.slot_key == "agent_main")
+            )
 
 
 async def test_chat_reads_workspace_memory_through_agent_tool(run_api: RunAPI):

@@ -5,6 +5,7 @@ from uuid import uuid4
 import httpx
 import pytest
 from collab_server.main import create_app as collab_app
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from kb_server.main import create_app as kb_app
 from kb_server.models import KB_EMBEDDING_DIM
@@ -273,6 +274,52 @@ def test_workspace_invites_csv_and_audit(service):
         headers=auditor,
         json={"username": "unused", "display_name": "Denied", "sys_role": "researcher"},
     )
+
+
+@pytest.mark.parametrize("service", ["collab"], indirect=True)
+def test_global_chat_model_follows_slot_changes(service):
+    api, admin, _ = service
+    base = "admin/model-slots"
+    legacy, newer = "agent_main", "global"
+    config = {
+        "slot_type": "chat",
+        "provider": "vllm",
+        "base_url": "http://model.test/v1",
+        "model_name": "legacy-chat",
+    }
+    portal = api.client.portal
+    hub = api.client.app.state.model_hub
+
+    async def model_name():
+        return (await hub.get_chat_model()).model_name
+
+    def put(key, **changes):
+        return api.call("PUT", f"{base}/{key}", headers=admin, json=config | changes)
+
+    def delete(key):
+        api.call("DELETE", f"{base}/{key}", 204, headers=admin)
+
+    def check_error(status, detail):
+        with pytest.raises(HTTPException) as error:
+            portal.call(hub.get_chat_model)
+        assert (error.value.status_code, error.value.detail) == (status, detail)
+
+    check_error(404, "No global chat model is configured")
+    put(legacy)
+    assert portal.call(model_name) == "legacy-chat"
+    assert portal.call(hub.slot, legacy).enabled  # Populate the named-slot cache.
+    put(newer, slot_type="vl", model_name="global-vl")
+    assert portal.call(model_name) == "global-vl"
+    assert portal.call(hub.slot, newer).slot_type == "vl"
+
+    put(legacy, model_name="updated-chat")
+    assert portal.call(model_name) == "updated-chat"
+    put(legacy, enabled=False)
+    assert portal.call(model_name) == "global-vl"
+    delete(newer)
+    check_error(409, "All configured chat models are disabled")
+    delete(legacy)
+    check_error(404, "No global chat model is configured")
 
 
 @pytest.mark.parametrize("service", ["collab", "kb"], indirect=True)

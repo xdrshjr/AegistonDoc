@@ -15,15 +15,12 @@ import { TopbarContent } from "@workspace/ui/components/sidebar"
 import { Action, Modal, QueryStatus } from "@workspace/ui/phase2/common"
 import { MemoryDialog } from "../components/document-dialogs"
 import { DocumentWorkspace } from "../components/document-workspace"
-import { ThreadPicker, useDocumentThreads } from "../components/thread-picker"
 import {
   documentDetailKey,
   documentOptions,
-  readSession,
   useWorkspaceDocuments,
   useWorkspaceMemories,
   useWorkspaceOptions,
-  writeSession,
 } from "../lib/collab-api"
 import "../workbench.css"
 
@@ -31,12 +28,10 @@ const libraryPath = "/workbench"
 
 function WorkspaceEditor({
   workspaceId,
-  userId,
   docId,
   writable,
 }: {
   workspaceId: string
-  userId: string
   docId: string
   writable: boolean
 }) {
@@ -62,15 +57,6 @@ function WorkspaceEditor({
   const [memoryPath, setMemoryPath] = useState<string>()
   const [dirty, setDirty] = useState(false)
   const [destination, setDestination] = useState<string>()
-  const threadKey = `collab-workbench:${userId}:${workspaceId}:thread:${docId}`
-  const threads = useDocumentThreads(options, selected?.id)
-  const [rememberedThread, setRememberedThread] = useState(() => readSession(threadKey))
-  const threadId = (threads.data?.find((item) => item.id === rememberedThread) ?? threads.data?.[0])
-    ?.id
-
-  useEffect(() => {
-    if (threadId) writeSession(threadKey, threadId)
-  }, [threadKey, threadId])
 
   function leave(path: string) {
     if (dirty) setDestination(path)
@@ -122,7 +108,6 @@ function WorkspaceEditor({
           />
           <DocumentWorkspace
             document={selected}
-            threadId={threadId}
             options={options}
             writable={writable}
             onDirty={setDirty}
@@ -144,19 +129,6 @@ function WorkspaceEditor({
                   ))}
                 </DropdownMenuContent>
               </DropdownMenu>
-            }
-            threadPicker={
-              <ThreadPicker
-                options={options}
-                docId={selected.id}
-                threads={threads}
-                threadId={threadId}
-                writable={writable}
-                select={(next) => {
-                  writeSession(threadKey, next)
-                  setRememberedThread(next)
-                }}
-              />
             }
           />
         </>
@@ -218,7 +190,6 @@ export default function WorkbenchEditorPage() {
     <WorkspaceEditor
       key={`${user.id}:${workspace.id}:${workspace.ws_role}:${docId}`}
       workspaceId={workspace.id}
-      userId={user.id}
       docId={docId}
       writable={workspace.ws_role === "ws_owner" || workspace.ws_role === "ws_editor"}
     />

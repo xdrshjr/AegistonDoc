@@ -490,7 +490,24 @@ it("exports a document, acquires and releases a lease, and saves editor bytes", 
   )
 })
 
-it("opens and edits a workspace memory file and creates an associated thread", async () => {
+it("opens and edits a workspace memory file, starts a new chat, and switches via history", async () => {
+  objectFetch.mockImplementation(async (url) => {
+    if (!String(url).endsWith("/runs/stream")) return makeObjectResponse()
+    return sse(
+      [
+        "10-0",
+        "values",
+        {
+          active_doc_id: paper.id,
+          messages: [
+            { type: "human", id: "u1", content: "章节讨论" },
+            { type: "ai", id: "a1", content: "已收到章节讨论请求" },
+          ],
+        },
+      ],
+      ["10-1", "end", null],
+    )
+  })
   const { calls } = workbench()
   await openFromLibrary()
   click("空间记忆")
@@ -505,24 +522,44 @@ it("opens and edits a workspace memory file and creates an associated thread", a
     path: "/outline.md",
     content_markdown: "# 更新",
   })
+
   const inspector = within(screen.getByRole("region", { name: "检查器" }))
-  const picker = within(inspector.getByRole("region", { name: "对话线程" }))
-  fireEvent.click(picker.getByRole("button", { name: "新建线程" }))
-  await screen.findByRole("dialog", { name: "新建对话线程" })
-  fill("线程名称", "章节讨论")
-  click("创建线程")
-  await screen.findByRole("option", { name: "章节讨论" })
+  expect(inspector.queryByLabelText("助手模式")).toBeNull()
+  expect(inspector.queryByLabelText("文稿提交方式")).toBeNull()
+  expect(inspector.queryByLabelText("切换对话线程")).toBeNull()
+  expect(inspector.queryByRole("region", { name: "历史记录" })).toBeNull()
+
+  fireEvent.click(inspector.getByRole("button", { name: "新对话" }))
+  await screen.findByText("输入问题或写作需求，开始对话。")
+  fill("对话输入", "章节讨论")
+  click("发送")
+  await screen.findByText("已收到章节讨论请求")
   expect(
     calls.find(({ method, path }) => path === "threads" && method === "post")?.body,
-  ).toMatchObject({ document_id: "paper", title: "章节讨论" })
+  ).toMatchObject({ document_id: "paper", title: "章节讨论", agent_mode: "chat" })
   const threadKey = `collab-workbench:${user.user.id}:${space.id}:thread:${paper.id}`
   expect(sessionStorage.getItem(threadKey)).toBe("new-thread")
-  fill("切换对话线程", thread.id)
+
+  fireEvent.click(inspector.getByRole("button", { name: "历史记录" }))
+  const history = within(await inspector.findByRole("region", { name: "历史记录" }))
+  expect(history.getByRole("button", { name: /章节讨论/ }).getAttribute("aria-current")).toBe(
+    "true",
+  )
+  fireEvent.click(history.getByRole("button", { name: /报告讨论/ }))
+  await waitFor(() => expect(inspector.queryByRole("region", { name: "历史记录" })).toBeNull())
+  expect(sessionStorage.getItem(threadKey)).toBe(thread.id)
+
   click("返回文档库")
   await openFromLibrary()
-  await waitFor(() =>
-    expect(screen.getByLabelText<HTMLSelectElement>("切换对话线程").value).toBe(thread.id),
+  fireEvent.click(
+    within(screen.getByRole("region", { name: "检查器" })).getByRole("button", {
+      name: "历史记录",
+    }),
   )
+  const reopenedHistory = within(await screen.findByRole("region", { name: "历史记录" }))
+  expect(
+    reopenedHistory.getByRole("button", { name: /报告讨论/ }).getAttribute("aria-current"),
+  ).toBe("true")
   expect(sessionStorage.getItem(threadKey)).toBe(thread.id)
 })
 
@@ -569,7 +606,6 @@ it("streams KaTeX, Shiki, todos and citations, then resumes with an edited outli
   await waitFor(() =>
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "发送" }).disabled).toBe(true),
   )
-  fill("助手模式", "planner")
   fill("对话输入", "规划报告")
   await waitFor(() =>
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "发送" }).disabled).toBe(false),
@@ -586,7 +622,6 @@ it("streams KaTeX, Shiki, todos and citations, then resumes with an edited outli
 
   fill("大纲 Markdown", "# 更新大纲")
   fill("反馈意见", "增加实验段落")
-  fill("后续推进模式", "drafting")
   click("确认并继续")
   await waitFor(() => expect(screen.queryByRole("heading", { name: "确认大纲" })).toBeNull())
   const wire = objectFetch.mock.calls.filter(([url]) => String(url).endsWith("/runs/stream"))
@@ -597,7 +632,7 @@ it("streams KaTeX, Shiki, todos and citations, then resumes with an edited outli
         approved: true,
         outline_markdown: "# 更新大纲",
         feedback: "增加实验段落",
-        next_mode: "drafting",
+        next_mode: null,
       },
     },
   })
@@ -685,9 +720,11 @@ it("keeps viewers read-only in the gallery, editor, memory and review panes", as
   expect(editor.dataset.readonly).toBe("true")
   expect(screen.getAllByText(/只读访问/).length).toBeGreaterThan(0)
   await screen.findByRole("heading", { name: "确认大纲" })
+  expect(screen.queryByLabelText("助手模式")).toBeNull()
   expect(screen.queryByLabelText("文稿提交方式")).toBeNull()
-  for (const name of ["新建线程", "获取编辑锁", "保存文档", "确认并继续", "发送"])
+  for (const name of ["新对话", "获取编辑锁", "保存文档", "确认并继续", "发送"])
     expect(screen.queryByRole("button", { name })).toBeNull()
+  expect(screen.getByRole("button", { name: "历史记录" })).toBeTruthy()
   await chooseMenu("空间记忆", "/glossary.md")
   const memory = await screen.findByLabelText<HTMLTextAreaElement>("记忆内容")
   expect(memory.readOnly).toBe(true)

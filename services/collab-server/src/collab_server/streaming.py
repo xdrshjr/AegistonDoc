@@ -128,11 +128,13 @@ class StreamEventBroker:
         cache: Redis,
         sessions: async_sessionmaker[AsyncSession],
         *,
+        blocking_cache: Redis,
         max_len: int,
         ttl_seconds: int,
         heartbeat_ms: int,
     ):
         self.cache = cache
+        self.blocking_cache = blocking_cache
         self.sessions = sessions
         self.max_len = max_len
         self.ttl_seconds = ttl_seconds
@@ -270,7 +272,7 @@ class StreamEventBroker:
             else:
                 batches = cast(
                     list[tuple[bytes | str, list[RedisEntry]]],
-                    await self.cache.xread(
+                    await self.blocking_cache.xread(
                         {key: cursor}, count=_BATCH_SIZE, block=self.heartbeat_ms
                     ),
                 )

@@ -1,10 +1,8 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { useStream } from "@langchain/langgraph-sdk/react"
 import type {
-  AgentMode,
   CitationItem,
   CollabAgentState,
-  CommitMode,
   InterruptPayload,
   OutlineDecision,
   StreamMessage,
@@ -14,19 +12,9 @@ import { useAuthClient } from "@workspace/ui/auth"
 import { Button } from "@workspace/ui/components/button"
 import { StatusRing } from "@workspace/ui/components/icons"
 import { Textarea } from "@workspace/ui/components/textarea"
-import { Action, Feedback, Field, Select } from "@workspace/ui/phase2/common"
+import { Action, Feedback, Field } from "@workspace/ui/phase2/common"
 import { createCollabTransport, mergeStreamMessages } from "../lib/collab-stream"
 import { RichMessage } from "./rich-message"
-
-const modes: Record<AgentMode, string> = {
-  planner: "主控规划",
-  research: "文献调研",
-  drafting: "文稿编制",
-  review: "三维审校",
-  chat: "自由对话",
-}
-
-const nextModes = ["research", "drafting", "review", "chat"] as const
 
 const status = {
   pending: ["todo", "待办"],
@@ -108,7 +96,6 @@ function OutlineCard({
 }) {
   const [outline, setOutline] = useState(interrupt.outline_markdown ?? "")
   const [feedback, setFeedback] = useState("")
-  const [nextMode, setNextMode] = useState<OutlineDecision["next_mode"]>(null)
   return (
     <section
       aria-label="大纲人工确认"
@@ -137,21 +124,6 @@ function OutlineCard({
               onChange={(event) => setFeedback(event.target.value)}
             />
           </Field>
-          <Field label="后续推进模式">
-            <Select
-              value={nextMode ?? ""}
-              onChange={(event) =>
-                setNextMode(nextModes.find((mode) => mode === event.target.value) ?? null)
-              }
-            >
-              <option value="">完成当前规划</option>
-              {nextModes.map((mode) => (
-                <option value={mode} key={mode}>
-                  {modes[mode]}
-                </option>
-              ))}
-            </Select>
-          </Field>
           <div className="flex flex-wrap gap-2">
             <Button
               size="sm"
@@ -161,7 +133,7 @@ function OutlineCard({
                   approved: true,
                   outline_markdown: outline.trim() || null,
                   feedback: feedback.trim() || null,
-                  next_mode: nextMode,
+                  next_mode: null,
                 })
               }
             >
@@ -175,6 +147,95 @@ function OutlineCard({
             </Action>
           </div>
         </>
+      )}
+    </section>
+  )
+}
+
+function ChatComposer({
+  value,
+  disabled,
+  submitDisabled,
+  onChange,
+  onSubmit,
+}: {
+  value: string
+  disabled?: boolean
+  submitDisabled?: boolean
+  onChange: (value: string) => void
+  onSubmit: () => void
+}) {
+  return (
+    <form
+      className="grid gap-2 border-t border-[var(--line-panel)] p-3"
+      onSubmit={(event) => {
+        event.preventDefault()
+        onSubmit()
+      }}
+    >
+      <Textarea
+        aria-label="对话输入"
+        placeholder="输入问题或写作需求"
+        value={value}
+        rows={3}
+        maxLength={50000}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.value)}
+        onKeyDown={(event) => {
+          if (
+            event.key === "Enter" &&
+            !event.shiftKey &&
+            !event.nativeEvent.isComposing &&
+            !submitDisabled
+          ) {
+            event.preventDefault()
+            onSubmit()
+          }
+        }}
+      />
+      <Button size="sm" type="submit" disabled={submitDisabled}>
+        发送
+      </Button>
+    </form>
+  )
+}
+
+export function EmptyChat({
+  writable,
+  busy,
+  error,
+  onSend,
+}: {
+  writable: boolean
+  busy: boolean
+  error: unknown
+  onSend: (text: string) => Promise<boolean>
+}) {
+  const [draft, setDraft] = useState("")
+
+  async function submit() {
+    const text = draft.trim()
+    if (!writable || !text || busy) return
+    const ok = await onSend(text)
+    if (ok) setDraft("")
+  }
+
+  return (
+    <section aria-label="AI 助手" className="flex min-h-0 flex-1 flex-col">
+      <div className="min-h-0 flex-1 space-y-4 overflow-auto p-3">
+        <Feedback error={error} />
+        <p className="py-8 text-center text-xs text-muted-foreground">
+          {writable ? "输入问题或写作需求，开始对话。" : "暂无对话记录。"}
+        </p>
+      </div>
+      {writable && (
+        <ChatComposer
+          value={draft}
+          disabled={busy}
+          submitDisabled={!draft.trim() || busy}
+          onChange={setDraft}
+          onSubmit={() => void submit()}
+        />
       )}
     </section>
   )
@@ -195,7 +256,8 @@ export function AgentInspector({
   docId,
   writable,
   leaseToken,
-  dirty,
+  initialMessage,
+  onInitialMessageConsumed,
   onState,
   onBusy,
   onCommitted,
@@ -206,7 +268,8 @@ export function AgentInspector({
   docId: string
   writable: boolean
   leaseToken?: string
-  dirty: boolean
+  initialMessage?: StreamMessage
+  onInitialMessageConsumed?: () => void
   onState: (state: CollabAgentState) => void
   onBusy: (busy: boolean, sidecar: boolean) => void
   onCommitted: () => void
@@ -218,8 +281,6 @@ export function AgentInspector({
     [auth, workspaceId, threadId, writable],
   )
   const [initial, setInitial] = useState<CollabAgentState>({})
-  const [mode, setMode] = useState<AgentMode>()
-  const [commit, setCommit] = useState<CommitMode>("live_preview")
   const [draft, setDraft] = useState("")
   const logRef = useRef<HTMLDivElement>(null)
   const followLatest = useRef(true)
@@ -261,9 +322,32 @@ export function AgentInspector({
     },
   })
   const values = stream.values
-  const activeMode = mode ?? values.agent_mode ?? "chat"
   const interrupt = values.interrupt
-  const activeCommit = writable && leaseToken && !dirty ? commit : "live_preview"
+
+  function submitMessage(message: StreamMessage) {
+    updateSidecar(false)
+    void stream.submit(
+      { messages: [message] },
+      {
+        context: {
+          document_id: docId,
+          agent_mode: "chat",
+          commit_mode: "live_preview",
+          lease_token: leaseToken,
+        },
+        optimisticValues: (state) => ({ messages: [...(state.messages ?? []), message] }),
+      },
+    )
+  }
+
+  const startStream = useEffectEvent(() => {
+    if (initialMessage) {
+      onInitialMessageConsumed?.()
+      submitMessage(initialMessage)
+    } else {
+      void stream.submit(undefined)
+    }
+  })
   const restore = useEffectEvent(() => void stream.submit(undefined))
   const stop = useEffectEvent(() => void stream.stop())
   const report = useEffectEvent(onState)
@@ -274,7 +358,7 @@ export function AgentInspector({
   useEffect(() => {
     let active = true
     queueMicrotask(() => {
-      if (active) restore()
+      if (active) startStream()
     })
     window.addEventListener("online", reconnectOnline)
     return () => {
@@ -303,59 +387,26 @@ export function AgentInspector({
       content: draft.trim(),
     }
     setDraft("")
-    updateSidecar(activeCommit === "sidecar_commit")
-    void stream.submit(
-      { messages: [message] },
-      {
-        context: {
-          document_id: docId,
-          agent_mode: activeMode,
-          commit_mode: activeCommit,
-          lease_token: leaseToken,
-        },
-        optimisticValues: (state) => ({ messages: [...(state.messages ?? []), message] }),
-      },
-    )
+    submitMessage(message)
   }
 
   function resume(decision: OutlineDecision) {
     if (!writable || stream.isLoading || !interrupt) return
-    updateSidecar(activeCommit === "sidecar_commit")
+    updateSidecar(false)
     void stream.submit(null, {
-      context: { commit_mode: activeCommit, lease_token: leaseToken },
+      context: { commit_mode: "live_preview", lease_token: leaseToken },
       command: { resume: decision },
     })
   }
 
+  const hasContent =
+    Boolean(values.messages?.length) ||
+    Boolean(values.todos?.length) ||
+    Boolean(values.citations?.length) ||
+    Boolean(interrupt)
+
   return (
     <section aria-label="AI 助手" className="flex min-h-0 flex-1 flex-col">
-      <div className="grid grid-cols-2 gap-2 border-b border-[var(--line-panel)] px-3 py-2">
-        <Field label="助手模式">
-          <Select
-            value={activeMode}
-            disabled={stream.isLoading || Boolean(interrupt) || !writable}
-            onChange={(event) => setMode(event.target.value as AgentMode)}
-          >
-            {Object.entries(modes).map(([value, label]) => (
-              <option value={value} key={value}>
-                {label}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        {writable && (
-          <Field label="文稿提交方式">
-            <Select
-              value={activeCommit}
-              disabled={stream.isLoading || !leaseToken || dirty}
-              onChange={(event) => setCommit(event.target.value as CommitMode)}
-            >
-              <option value="live_preview">在线预览</option>
-              <option value="sidecar_commit">后台落盘</option>
-            </Select>
-          </Field>
-        )}
-      </div>
       <div
         ref={logRef}
         className="min-h-0 flex-1 space-y-4 overflow-auto p-3"
@@ -380,19 +431,33 @@ export function AgentInspector({
           </p>
         )}
         {values.todos?.length ? <TodoList todos={values.todos} /> : null}
-        <ol aria-label="对话消息" className="space-y-4">
-          {values.messages?.map((message, index) => (
-            <li
-              key={message.id ?? index}
-              className="space-y-1 border-b border-[var(--line-subtle)] pb-3"
-            >
-              <p className="text-xs font-medium text-muted-foreground">
-                {message.type === "human" ? "你" : "AI 助手"}
-              </p>
-              <RichMessage text={messageText(message.content)} />
-            </li>
-          ))}
-        </ol>
+        {!hasContent && !stream.isLoading && !stream.error && (
+          <p className="py-8 text-center text-xs text-muted-foreground">
+            {writable ? "输入问题或写作需求，开始对话。" : "暂无对话记录。"}
+          </p>
+        )}
+        {values.messages?.length ? (
+          <ol aria-label="对话消息" className="space-y-3">
+            {values.messages.map((message, index) => {
+              const isHuman = message.type === "human"
+              return (
+                <li
+                  key={message.id ?? index}
+                  className={
+                    isHuman
+                      ? "space-y-1 rounded-md border border-[var(--line-subtle)] bg-[var(--bg-subtle)] px-3 py-2"
+                      : "space-y-1 border-b border-[var(--line-subtle)] pb-3 last:border-b-0"
+                  }
+                >
+                  <p className="text-xs font-medium text-muted-foreground">
+                    {isHuman ? "你" : "AI 助手"}
+                  </p>
+                  <RichMessage text={messageText(message.content)} />
+                </li>
+              )
+            })}
+          </ol>
+        ) : null}
         <CitationCards items={values.citations ?? []} onFormat={onFormatCitation} />
         {interrupt && (
           <OutlineCard
@@ -410,30 +475,13 @@ export function AgentInspector({
         )}
       </div>
       {writable && (
-        <form
-          className="grid gap-2 border-t border-[var(--line-panel)] p-3"
-          onSubmit={(event) => {
-            event.preventDefault()
-            send()
-          }}
-        >
-          <Textarea
-            aria-label="对话输入"
-            placeholder="输入协作指令"
-            value={draft}
-            rows={3}
-            maxLength={50000}
-            disabled={Boolean(interrupt)}
-            onChange={(event) => setDraft(event.target.value)}
-          />
-          <Button
-            size="sm"
-            type="submit"
-            disabled={!draft.trim() || stream.isLoading || Boolean(interrupt)}
-          >
-            发送
-          </Button>
-        </form>
+        <ChatComposer
+          value={draft}
+          disabled={Boolean(interrupt)}
+          submitDisabled={!draft.trim() || stream.isLoading || Boolean(interrupt)}
+          onChange={setDraft}
+          onSubmit={send}
+        />
       )}
     </section>
   )

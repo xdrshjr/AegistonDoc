@@ -10,7 +10,19 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     proxy: {
-      "/api": { target: "http://127.0.0.1:8000", changeOrigin: true },
+      "/api": {
+        target: "http://127.0.0.1:8000",
+        changeOrigin: true,
+        configure(proxy) {
+          proxy.on("proxyRes", (upstream, _request, downstream) => {
+            if (!upstream.headers["content-type"]?.startsWith("text/event-stream")) return
+            upstream.once("close", () => {
+              // A truncated upstream body does not end the downstream pipe.
+              if (!upstream.complete) downstream.destroy()
+            })
+          })
+        },
+      },
     },
   },
   resolve: {
