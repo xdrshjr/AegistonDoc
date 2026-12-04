@@ -37,6 +37,11 @@ jobs:
         run: uv run export-openapi && pnpm run codegen && git diff --exit-code
       - run: pnpm run typecheck
       - run: pnpm run test
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pandoc
+      # Ubuntu's distro pandoc omits embed_data_files and fails under --sandbox (exit 97).
+      - name: Install upstream Pandoc
+        run: |
+          curl -fsSL https://github.com/jgm/pandoc/releases/download/3.12.1/pandoc-3.12.1-linux-amd64.tar.gz \
+            | sudo tar -xz --strip-components=1 -C /usr/local
+          pandoc --version
       - run: uv run pytest
       - run: pnpm run build
