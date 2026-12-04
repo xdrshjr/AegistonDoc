@@ -23,7 +23,15 @@ SHARED = {
     "system_error_logs",
     "ai_model_slots",
 }
-COLLAB = {"workspaces", "workspace_members"}
+COLLAB = {
+    "workspaces",
+    "workspace_members",
+    "documents",
+    "chat_threads",
+    "project_memories",
+    "datasets",
+    "kb_connections",
+}
 
 
 def test_app_factories_and_export_are_offline(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -53,7 +61,8 @@ def test_offline_migration(service: str) -> None:
     ddl = sql.getvalue()
     for table in SHARED | {"alembic_version"}:
         assert f"CREATE TABLE public.{table} (" in ddl
-    assert ("CREATE TABLE public.workspaces (" in ddl) == (service == "collab")
+    for table in COLLAB:
+        assert (f"CREATE TABLE public.{table} (" in ddl) == (service == "collab")
     assert "USING pgroonga" in ddl
 
 
