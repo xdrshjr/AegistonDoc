@@ -37,5 +37,6 @@ jobs:
         run: uv run export-openapi && pnpm run codegen && git diff --exit-code
       - run: pnpm run typecheck
       - run: pnpm run test
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pandoc
       - run: uv run pytest
       - run: pnpm run build
