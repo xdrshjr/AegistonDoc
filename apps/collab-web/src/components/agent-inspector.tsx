@@ -342,6 +342,7 @@ export function AgentInspector({
   const messagesRef = useRef<HTMLOListElement>(null)
   const followLatest = useRef(true)
   const scrollOffset = useRef(0)
+  const [runSubmission, setRunSubmission] = useState(false)
   const [sidecarRun, setSidecarRun] = useState(false)
   const sidecarRef = useRef(false)
   function updateSidecar(active: boolean) {
@@ -350,6 +351,7 @@ export function AgentInspector({
   }
   function finished() {
     if (sidecarRef.current) onCommitted()
+    setRunSubmission(false)
     updateSidecar(false)
   }
   const stream = useStream<CollabAgentState>({
@@ -387,6 +389,7 @@ export function AgentInspector({
 
   function submitMessage(message: StreamMessage) {
     followLatest.current = true
+    setRunSubmission(true)
     updateSidecar(false)
     void stream.submit(
       { messages: [message] },
@@ -407,18 +410,19 @@ export function AgentInspector({
       onInitialMessageConsumed?.()
       submitMessage(initialMessage.message)
     } else {
-      void stream.submit(undefined)
+      restoreThread()
     }
   })
-  function restoreThread() {
+  function restoreThread(optimisticValues?: CollabAgentState) {
+    setRunSubmission(false)
     updateSidecar(false)
-    void stream.submit(undefined, { optimisticValues: values })
+    void stream.submit(undefined, { optimisticValues })
   }
   const stop = useEffectEvent(() => void stream.stop())
   const report = useEffectEvent((state: CollabAgentState) => onState?.(state))
   const reportBusy = useEffectEvent(onBusy)
   const reconnectOnline = useEffectEvent(() => {
-    if (stream.error && !stream.isLoading) restoreThread()
+    if (stream.error && !stream.isLoading) restoreThread(values)
   })
   useEffect(() => {
     let active = true
@@ -435,9 +439,12 @@ export function AgentInspector({
   useEffect(() => {
     if (Object.keys(values).length) report(values)
   }, [values])
-  useEffect(() => {
-    reportBusy(stream.isLoading, sidecarRun)
-  }, [stream.isLoading, sidecarRun])
+  // Checkpoint reads and replay share the stream's loading state with submitted runs.
+  const sidecarBusy = stream.isLoading && sidecarRun
+  const runBusy = stream.isLoading && (runSubmission || sidecarRun)
+  useLayoutEffect(() => {
+    reportBusy(runBusy, sidecarBusy)
+  }, [runBusy, sidecarBusy])
 
   useLayoutEffect(() => {
     const log = logRef.current
@@ -456,6 +463,7 @@ export function AgentInspector({
 
   function resume(decision: OutlineDecision) {
     if (!writable || stream.isLoading || !interrupt) return
+    setRunSubmission(true)
     updateSidecar(false)
     void stream.submit(null, {
       context: { commit_mode: "live_preview", lease_token: leaseToken },
@@ -483,7 +491,7 @@ export function AgentInspector({
             Math.abs(latestMessageScrollTop(log, messagesRef.current) - log.scrollTop) < 48
         }}
       >
-        <Feedback error={stream.error} onRetry={restoreThread} />
+        <Feedback error={stream.error} onRetry={() => restoreThread(values)} />
         {values.kb_degraded_reason && (
           <p
             role="status"

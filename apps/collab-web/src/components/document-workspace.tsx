@@ -1,4 +1,13 @@
-import { lazy, Suspense, useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react"
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import type { DocxEditorInstance } from "@docx-editor.dev/core/editor"
 import {
@@ -164,7 +173,8 @@ export function DocumentWorkspace({
     notify: setNotice,
   })
   const reportDirty = useEffectEvent(onDirty)
-  useEffect(() => {
+  // Publish the navigation guard before the page can handle another click.
+  useLayoutEffect(() => {
     reportDirty(dirty || task.busy || review.busy || sidecarBusy || conversationsBusy)
   }, [dirty, task.busy, review.busy, sidecarBusy, conversationsBusy])
   useEffect(() => {
@@ -588,12 +598,13 @@ function ConversationPane({
   }
   const [agent, setAgent] = useState<ConversationState>()
   const [running, setRunning] = useState<{ threadId: string; sidecar: boolean }>()
+  if (running && running.threadId !== threadId) setRunning(undefined)
   const busy = Boolean(threadId && running?.threadId === threadId)
   const sidecarBusy = busy && running?.sidecar === true
   const reportActivity = useEffectEvent(onActivity)
   const reportState = useEffectEvent((next: ConversationState | undefined) => onAgentState?.(next))
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     reportActivity({ busy, sidecarBusy, creating: createThreadTask.busy })
   }, [busy, sidecarBusy, createThreadTask.busy])
   useEffect(() => {

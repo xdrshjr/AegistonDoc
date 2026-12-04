@@ -409,7 +409,10 @@ it("bounds the editor and inspector panels so each active panel can scroll indep
   const draftingLog = within(drafting).getByRole("region", { name: "AI 助手" }).firstElementChild
   expect(draftingLog).not.toBe(log)
   expectClasses(draftingLog, "min-h-0", "flex-1", "overflow-auto")
-  tab("引文")
+  await act(async () => {
+    tab("引文")
+    await import("../src/components/citation-panel")
+  })
   const citations = screen.getByRole("tabpanel", { name: "引文" })
   const citationScroller = await within(citations).findByRole("region", { name: "引文管理" })
   expectClasses(citationScroller, "min-h-0", "flex-1", "overflow-auto")
@@ -639,7 +642,14 @@ it("exports a document, acquires and releases a lease, and saves editor bytes", 
 })
 
 it("opens and edits a workspace memory file, starts a new chat, and switches via history", async () => {
+  const replayPath = `/api/v1/threads/${thread.id}/stream`
+  let completeReplay!: (response: Response) => void
+  const replay = new Promise<Response>((resolve) => {
+    completeReplay = resolve
+  })
+  let restoringHistory = false
   objectFetch.mockImplementation(async (url, init) => {
+    if (String(url) === replayPath) return replay
     if (!String(url).endsWith("/runs/stream")) return makeObjectResponse()
     return sse(
       [
@@ -653,7 +663,12 @@ it("opens and edits a workspace memory file, starts a new chat, and switches via
       ["10-1", "end", null],
     )
   })
-  const { calls } = workbench()
+  const { calls } = workbench({
+    handler: ({ path }) => {
+      if (restoringHistory && path === `threads/${thread.id}`)
+        return { ...thread, last_stream_id: "20-0" }
+    },
+  })
   await openFromLibrary()
   click("空间记忆")
   await screen.findByRole("menuitem", { name: "/notes.md" })
@@ -662,7 +677,7 @@ it("opens and edits a workspace memory file, starts a new chat, and switches via
   expect((await screen.findByLabelText<HTMLTextAreaElement>("记忆内容")).value).toBe("# 记忆")
   fill("记忆内容", "# 更新")
   click("保存记忆")
-  await waitFor(() => expect(calls.some(({ method }) => method === "put")).toBe(true))
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
   expect(calls.find(({ method }) => method === "put")?.body).toEqual({
     path: "/outline.md",
     content_markdown: "# 更新",
@@ -692,13 +707,21 @@ it("opens and edits a workspace memory file, starts a new chat, and switches via
   )
   const threadReads = () => calls.filter(({ path }) => path === `threads/${thread.id}/state`).length
   const previousThreadReads = threadReads()
-  fireEvent.click(history.getByRole("button", { name: /报告讨论/ }))
-  await waitFor(() => expect(inspector.queryByRole("region", { name: "历史记录" })).toBeNull())
-  expect(sessionStorage.getItem(threadKey("chat"))).toBe(thread.id)
-  await waitFor(() => expect(threadReads()).toBeGreaterThan(previousThreadReads))
-  await waitFor(() => expect(inspector.queryByText("正在接收对话…")).toBeNull())
-
-  click("返回文档库")
+  restoringHistory = true
+  try {
+    fireEvent.click(history.getByRole("button", { name: /报告讨论/ }))
+    await waitFor(() => expect(inspector.queryByRole("region", { name: "历史记录" })).toBeNull())
+    expect(sessionStorage.getItem(threadKey("chat"))).toBe(thread.id)
+    await waitFor(() => expect(threadReads()).toBeGreaterThan(previousThreadReads))
+    await waitFor(() => expect(objectFetch).toHaveBeenCalledWith(replayPath, expect.anything()))
+    expect(inspector.getByText("正在接收对话…")).toBeTruthy()
+    click("返回文档库")
+    expect(screen.queryByRole("dialog", { name: "离开当前文档" })).toBeNull()
+    await waitFor(() => expect(screen.getByTestId("location").textContent).toBe("/workbench"))
+  } finally {
+    restoringHistory = false
+    completeReplay(sse(["20-0", "end", null]))
+  }
   await openFromLibrary()
   fireEvent.click(
     within(screen.getByRole("region", { name: "检查器" })).getByRole("button", {
@@ -786,6 +809,10 @@ it("isolates chat and drafting sessions while a drafting reply applies revisions
   tab("改稿")
   expect(chatRequest?.signal?.aborted).toBe(false)
   expect(within(drafting).queryByText(chatText)).toBeNull()
+  click("返回文档库")
+  await screen.findByRole("dialog", { name: "离开当前文档" })
+  click("继续编辑")
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
   fillMessage(draftingText)
   const submit = within(drafting).getByRole<HTMLButtonElement>("button", { name: "发送" })
   await waitFor(() => expect(submit.disabled).toBe(false))
@@ -1030,7 +1057,9 @@ it("streams KaTeX, Shiki, todos and citations, then resumes with an edited outli
 
   fill("大纲 Markdown", "# 更新大纲")
   fill("反馈意见", "增加实验段落")
-  click("确认并继续")
+  const resume = screen.getByRole<HTMLButtonElement>("button", { name: "确认并继续" })
+  await waitFor(() => expect(resume.disabled).toBe(false))
+  fireEvent.click(resume)
   await waitFor(() => expect(screen.queryByRole("heading", { name: "确认大纲" })).toBeNull())
   const wire = objectFetch.mock.calls.filter(([url]) => String(url).endsWith("/runs/stream"))
   expect(JSON.parse(String(wire[1][1]?.body))).toMatchObject({
@@ -1140,6 +1169,7 @@ it("keeps viewers read-only in the gallery, editor, memory and review panes", as
   expect(memory.readOnly).toBe(true)
   expect(screen.queryByRole("button", { name: "保存记忆" })).toBeNull()
   click("关闭")
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
   tab("审阅")
   await screen.findByText("需要证据")
   expect(screen.queryByRole("button", { name: "采纳" })).toBeNull()
