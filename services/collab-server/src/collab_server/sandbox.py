@@ -9,6 +9,7 @@ import stat
 import subprocess
 import sys
 import sysconfig
+from collections.abc import Callable
 from ctypes import wintypes
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
@@ -169,6 +170,12 @@ class _JOB_LIMITS(ctypes.Structure):
 
 
 class _WindowsJob:
+    # The platform guard makes these assignments unreachable for Linux type checking.
+    kernel: ctypes.CDLL
+    handle: int
+    _win_error: Callable[[int], OSError]
+    _last_error: Callable[[], int]
+
     def __init__(self) -> None:
         if sys.platform != "win32":
             raise RuntimeError("Job Objects require Windows")
