@@ -10,7 +10,7 @@ import {
 import { zCreateEvalItemRequest, zUpdateEvalItemRequest } from "@workspace/api-client/kb/zod"
 import { ListGroupHeader, TableCell, TableRow } from "@workspace/ui/components/table"
 import { Textarea } from "@workspace/ui/components/textarea"
-import { Action, Chip, Field, PageControls, QueryStatus } from "@workspace/ui/phase2/common"
+import { Action, Chip, Field, PageControls, QueryStatus } from "@workspace/ui/workbench/common"
 import { FormDialog, KbTable, ReviewWrite } from "../components/kb-controls"
 import { fieldText, numeric, pageSize, useKbOptions } from "../lib/kb-api"
 

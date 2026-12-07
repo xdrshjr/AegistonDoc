@@ -9,7 +9,7 @@ import {
 } from "@workspace/api-client/collab"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
-import { Action, Feedback, Field, Select, useAction } from "@workspace/ui/phase2/common"
+import { Action, Feedback, Field, Select, useAction } from "@workspace/ui/workbench/common"
 import type { WorkspaceOptions } from "../lib/collab-api"
 
 const operations: Record<CleanRule["op"], string> = {

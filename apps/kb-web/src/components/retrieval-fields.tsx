@@ -2,7 +2,7 @@ import { useState } from "react"
 import { zChannelName } from "@workspace/api-client/kb/zod"
 import { Input } from "@workspace/ui/components/input"
 import { Switch } from "@workspace/ui/components/switch"
-import { Action, Field } from "@workspace/ui/phase2/common"
+import { Action, Field } from "@workspace/ui/workbench/common"
 import { numeric } from "../lib/kb-api"
 
 export const channelNames = { keyword: "PGroonga", vector: "pgvector", graph: "Apache AGE" }

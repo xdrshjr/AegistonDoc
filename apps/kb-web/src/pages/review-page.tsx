@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { TabsContent } from "@workspace/ui/components/tabs"
-import { Segments } from "@workspace/ui/phase2/common"
+import { Segments } from "@workspace/ui/workbench/common"
 import { Documents } from "./review-documents"
 import { Triples } from "./review-triples"
 import { Conflicts, Glossary } from "./review-terms"

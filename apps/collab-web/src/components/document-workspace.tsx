@@ -26,7 +26,7 @@ import { Button } from "@workspace/ui/components/button"
 import { Icons } from "@workspace/ui/components/icons"
 import { TopbarContent } from "@workspace/ui/components/sidebar"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@workspace/ui/components/tabs"
-import { Action, Feedback, QueryStatus, Select, useAction } from "@workspace/ui/phase2/common"
+import { Action, Feedback, QueryStatus, Select, useAction } from "@workspace/ui/workbench/common"
 import {
   documentDetailKey,
   documentListKey,

@@ -12,7 +12,14 @@ import { Button } from "@workspace/ui/components/button"
 import { Icons, IconSlot } from "@workspace/ui/components/icons"
 import { Input } from "@workspace/ui/components/input"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@workspace/ui/components/tabs"
-import { Action, Feedback, Field, Modal, QueryStatus, useAction } from "@workspace/ui/phase2/common"
+import {
+  Action,
+  Feedback,
+  Field,
+  Modal,
+  QueryStatus,
+  useAction,
+} from "@workspace/ui/workbench/common"
 import DatasetCharts from "../components/dataset-charts"
 import { DatasetOverview } from "../components/dataset-overview"
 import { useWorkspaceOptions, workspaceKeys } from "../lib/collab-api"

@@ -4,7 +4,7 @@ import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from "pdfjs
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url"
 import { Icons } from "@workspace/ui/components/icons"
 import { ListGroupHeader } from "@workspace/ui/components/table"
-import { Action, Chip } from "@workspace/ui/phase2/common"
+import { Action, Chip } from "@workspace/ui/workbench/common"
 import { normalizeBboxRect } from "../lib/bbox"
 import { hasCanvas2D } from "../lib/canvas"
 import { formatBbox, numeric, storageUrl } from "../lib/kb-api"

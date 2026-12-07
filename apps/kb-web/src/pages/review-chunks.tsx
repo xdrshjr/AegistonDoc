@@ -21,7 +21,7 @@ import {
   PageControls,
   QueryStatus,
   useAction,
-} from "@workspace/ui/phase2/common"
+} from "@workspace/ui/workbench/common"
 import { Formula } from "../components/formula"
 import { Filter, FormDialog, KbTable, ReviewWrite } from "../components/kb-controls"
 import { fieldText, formatBbox, numeric, pageSize, storageUrl, useKbOptions } from "../lib/kb-api"

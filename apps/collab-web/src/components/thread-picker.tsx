@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { listThreads } from "@workspace/api-client/collab"
-import { QueryStatus } from "@workspace/ui/phase2/common"
+import { QueryStatus } from "@workspace/ui/workbench/common"
 import { workspaceKeys, type WorkspaceOptions } from "../lib/collab-api"
 import { formatRelativeTime } from "../lib/document-format"
 import type { ConversationMode } from "./agent-inspector"

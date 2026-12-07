@@ -8,7 +8,7 @@ import type {
 import type { CanonicalDocument } from "@workspace/docx-agent-bridge"
 import { Badge } from "@workspace/ui/components/badge"
 import { Input } from "@workspace/ui/components/input"
-import { Action, Feedback } from "@workspace/ui/phase2/common"
+import { Action, Feedback } from "@workspace/ui/workbench/common"
 import type { ReviewTarget } from "../lib/use-document-review"
 import { CitationCards } from "./agent-inspector"
 

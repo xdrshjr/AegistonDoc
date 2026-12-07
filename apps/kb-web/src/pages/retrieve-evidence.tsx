@@ -7,7 +7,7 @@ import {
   type ConflictComparison,
 } from "@workspace/api-client/kb"
 import { ListGroupHeader } from "@workspace/ui/components/table"
-import { Action, Chip, QueryStatus } from "@workspace/ui/phase2/common"
+import { Action, Chip, QueryStatus } from "@workspace/ui/workbench/common"
 import { Formula } from "../components/formula"
 import { PdfProvenanceViewer, type ProvenanceSource } from "../components/pdf-provenance-viewer"
 import { formatBbox, numeric, storageUrl, useKbOptions } from "../lib/kb-api"

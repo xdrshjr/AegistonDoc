@@ -14,7 +14,14 @@ import { Icons } from "@workspace/ui/components/icons"
 import { Input } from "@workspace/ui/components/input"
 import { TopbarContent } from "@workspace/ui/components/sidebar"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@workspace/ui/components/tabs"
-import { Action, Chip, Feedback, QueryStatus, Select, useAction } from "@workspace/ui/phase2/common"
+import {
+  Action,
+  Chip,
+  Feedback,
+  QueryStatus,
+  Select,
+  useAction,
+} from "@workspace/ui/workbench/common"
 import { DocumentCard, DocumentListTable, type DocumentActions } from "../components/document-card"
 import {
   CreateDocumentDialog,

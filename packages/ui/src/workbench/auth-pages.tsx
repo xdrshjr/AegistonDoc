@@ -44,7 +44,7 @@ function AuthLayout({ force = false, children }: { force?: boolean; children: Re
             {force
               ? "首次激活需更新管理员签发的一次性初始密码"
               : collab
-                ? "中国电科 36 所 · 生成式智能学术人机协作系统"
+                ? "生成式智能学术人机协作系统"
                 : "信号处理多模态解析、混合检索与知识图谱平台"}
           </p>
         </header>

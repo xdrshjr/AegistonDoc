@@ -12,7 +12,7 @@ import {
 } from "@workspace/ui/components/dropdown-menu"
 import { Icons } from "@workspace/ui/components/icons"
 import { TopbarContent } from "@workspace/ui/components/sidebar"
-import { Action, Modal, QueryStatus } from "@workspace/ui/phase2/common"
+import { Action, Modal, QueryStatus } from "@workspace/ui/workbench/common"
 import { MemoryDialog } from "../components/document-dialogs"
 import { DocumentWorkspace } from "../components/document-workspace"
 import {

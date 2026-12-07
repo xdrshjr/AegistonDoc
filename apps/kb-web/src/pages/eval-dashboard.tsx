@@ -18,7 +18,7 @@ import {
   QueryStatus,
   Select,
   useAction,
-} from "@workspace/ui/phase2/common"
+} from "@workspace/ui/workbench/common"
 import {
   buildEvalMetricChartOption,
   buildEvalTrendChartOption,

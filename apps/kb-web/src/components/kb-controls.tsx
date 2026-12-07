@@ -9,7 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from "@workspace/ui/components/table"
-import { Action, Chip, Feedback, Modal, Select, useAction } from "@workspace/ui/phase2/common"
+import { Action, Chip, Feedback, Modal, Select, useAction } from "@workspace/ui/workbench/common"
 import { kbEditors, kbStatus, numeric } from "../lib/kb-api"
 
 export function ReviewWrite({ children }: { children: ReactNode }) {

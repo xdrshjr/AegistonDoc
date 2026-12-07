@@ -104,7 +104,7 @@ AegistonDoc 的协作端和知识库端共用工作台、组件和排版规则�
 | 字体注册、明暗和组件语义令牌 | `packages/ui/src/styles/globals.css` |
 | 主题选择、持久化与快速切换 | `packages/ui/src/components/theme-provider.tsx` |
 | 基础控件、状态标记、列表与指标 | `packages/ui/src/components/` |
-| 导航外壳、工具栏与认证表单 | `packages/ui/src/phase2/app.tsx`、`packages/ui/src/phase2/auth-pages.tsx` |
+| 导航外壳、工具栏与认证表单 | `packages/ui/src/workbench/app.tsx`、`packages/ui/src/workbench/auth-pages.tsx` |
 | 协作文稿与知识库业务视图 | `apps/collab-web/`、`apps/kb-web/` |
 
 先用一个知识库列表页和一个协作文稿页确认基准。用中文长标题、中英混排、代码、空列表和多状态数据检查浅色、深色及窄屏下的层级、换行、焦点和滚动，再将同类调整收进共享组件。

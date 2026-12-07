@@ -13,7 +13,7 @@ import { useAuthClient } from "@workspace/ui/auth"
 import { Button } from "@workspace/ui/components/button"
 import { StatusRing } from "@workspace/ui/components/icons"
 import { Textarea } from "@workspace/ui/components/textarea"
-import { Action, Feedback, Field } from "@workspace/ui/phase2/common"
+import { Action, Feedback, Field } from "@workspace/ui/workbench/common"
 import {
   createCollabTransport,
   createHumanMessage,

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { TabsContent } from "@workspace/ui/components/tabs"
-import { Action, Segments } from "@workspace/ui/phase2/common"
+import { Action, Segments } from "@workspace/ui/workbench/common"
 import type { ProvenanceSource } from "../components/pdf-provenance-viewer"
 import { RetrieveClaims } from "./retrieve-claims"
 import { RetrieveProvenance } from "./retrieve-evidence"

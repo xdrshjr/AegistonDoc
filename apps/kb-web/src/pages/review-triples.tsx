@@ -29,7 +29,7 @@ import {
   QueryStatus,
   Select,
   useAction,
-} from "@workspace/ui/phase2/common"
+} from "@workspace/ui/workbench/common"
 import { Filter, FormDialog, KbTable, ReviewWrite, Status } from "../components/kb-controls"
 import { fieldText, formatBbox, numeric, pageSize, useKbOptions } from "../lib/kb-api"
 

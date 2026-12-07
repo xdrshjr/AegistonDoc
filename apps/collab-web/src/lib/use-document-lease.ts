@@ -7,7 +7,7 @@ import {
   type GrantedDocumentLease,
 } from "@workspace/api-client/collab"
 import { useAuthClient } from "@workspace/ui/auth"
-import { useAction } from "@workspace/ui/phase2/common"
+import { useAction } from "@workspace/ui/workbench/common"
 import { documentOptions, workspaceKeys, type WorkspaceOptions } from "./collab-api"
 
 const ttlSeconds = 120

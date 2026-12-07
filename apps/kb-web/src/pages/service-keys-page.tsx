@@ -26,7 +26,7 @@ import {
   PageControls,
   QueryStatus,
   useAction,
-} from "@workspace/ui/phase2/common"
+} from "@workspace/ui/workbench/common"
 import { FormDialog, KbTable, Metric } from "../components/kb-controls"
 import { fieldText, numeric, pageSize, useKbOptions } from "../lib/kb-api"
 import { collectPages } from "../lib/paginated"

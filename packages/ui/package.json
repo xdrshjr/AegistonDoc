@@ -9,8 +9,8 @@
     "./components/*": "./src/components/*.tsx",
     "./hooks/*": "./src/hooks/*.ts",
     "./auth": "./src/auth/index.tsx",
-    "./phase2": "./src/phase2/app.tsx",
-    "./phase2/common": "./src/phase2/common.tsx"
+    "./workbench": "./src/workbench/app.tsx",
+    "./workbench/common": "./src/workbench/common.tsx"
   },
   "scripts": {
     "lint": "oxlint --config ../../.oxlintrc.json",

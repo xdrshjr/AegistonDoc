@@ -2,8 +2,8 @@ import { lazy, Suspense } from "react"
 import { Link } from "react-router"
 import { Icons, IconSlot } from "@workspace/ui/components/icons"
 import { ListGroupHeader, ListRow } from "@workspace/ui/components/table"
-import { WorkbenchApp, type WorkbenchExtraRoute } from "@workspace/ui/phase2"
-import { QueryStatus } from "@workspace/ui/phase2/common"
+import { WorkbenchApp, type WorkbenchExtraRoute } from "@workspace/ui/workbench"
+import { QueryStatus } from "@workspace/ui/workbench/common"
 
 const WorkbenchPage = lazy(() => import("./pages/workbench-page"))
 const WorkbenchEditorPage = lazy(() => import("./pages/workbench-editor-page"))

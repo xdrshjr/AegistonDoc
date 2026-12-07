@@ -2,7 +2,7 @@
 import { fireEvent, screen, within } from "@testing-library/react"
 import { expect, it } from "vitest"
 import { Icons } from "../src/components/icons"
-import { WorkbenchApp, type WorkbenchExtraRoute } from "../src/phase2/app"
+import { WorkbenchApp, type WorkbenchExtraRoute } from "../src/workbench/app"
 import { mount, session } from "./workbench-harness"
 
 const routes: WorkbenchExtraRoute[] = [

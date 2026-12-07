@@ -11,7 +11,7 @@ import {
 } from "@workspace/api-client/kb"
 import { Icons } from "@workspace/ui/components/icons"
 import { ListGroupHeader, ListRow } from "@workspace/ui/components/table"
-import { Action, Chip, QueryStatus, Select } from "@workspace/ui/phase2/common"
+import { Action, Chip, QueryStatus, Select } from "@workspace/ui/workbench/common"
 import { Status } from "../components/kb-controls"
 import { PdfProvenanceViewer } from "../components/pdf-provenance-viewer"
 import type { GraphSelection } from "../lib/graph-model"

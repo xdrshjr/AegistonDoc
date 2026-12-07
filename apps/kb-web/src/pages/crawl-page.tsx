@@ -46,7 +46,7 @@ import {
   Segments,
   Select,
   useAction,
-} from "@workspace/ui/phase2/common"
+} from "@workspace/ui/workbench/common"
 import { Filter, FormDialog, KbTable, Metric, Status } from "../components/kb-controls"
 import { fieldText, httpUrl, numeric, pageSize, useKbOptions } from "../lib/kb-api"
 

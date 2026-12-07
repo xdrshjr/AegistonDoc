@@ -1,6 +1,6 @@
 import { useState } from "react"
 import katex from "katex"
-import { Action } from "@workspace/ui/phase2/common"
+import { Action } from "@workspace/ui/workbench/common"
 
 const wrappers = [
   ["$$", "$$"],

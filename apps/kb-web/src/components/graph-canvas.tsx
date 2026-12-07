@@ -4,7 +4,7 @@ import type { GraphEdgeItem, GraphNodeItem, GraphSubgraphResponse } from "@works
 import { Icons } from "@workspace/ui/components/icons"
 import { ListGroupHeader, ListRow } from "@workspace/ui/components/table"
 import { useTheme } from "@workspace/ui/components/theme-provider"
-import { Action, Chip } from "@workspace/ui/phase2/common"
+import { Action, Chip } from "@workspace/ui/workbench/common"
 import { hasCanvas2D } from "../lib/canvas"
 import {
   buildG6GraphData,

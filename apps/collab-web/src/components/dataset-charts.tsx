@@ -24,7 +24,7 @@ import {
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 import { useTheme } from "@workspace/ui/components/theme-provider"
-import { Feedback, Field, QueryStatus, Select, useAction } from "@workspace/ui/phase2/common"
+import { Feedback, Field, QueryStatus, Select, useAction } from "@workspace/ui/workbench/common"
 import { workspaceKeys, type WorkspaceOptions } from "../lib/collab-api"
 
 const chartTypes: Record<ChartType, string> = {

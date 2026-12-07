@@ -22,7 +22,7 @@ import {
   Modal,
   QueryStatus,
   useAction,
-} from "@workspace/ui/phase2/common"
+} from "@workspace/ui/workbench/common"
 
 const queryKey = ["collab", "admin", "kb-connection"] as const
 const sources = {

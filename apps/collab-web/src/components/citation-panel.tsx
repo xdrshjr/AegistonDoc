@@ -2,7 +2,7 @@ import { useMemo, useState } from "react"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 import { Textarea } from "@workspace/ui/components/textarea"
-import { Action, Feedback, Field, Select, useAction } from "@workspace/ui/phase2/common"
+import { Action, Feedback, Field, Select, useAction } from "@workspace/ui/workbench/common"
 import {
   citationFromFields,
   citationStyles,

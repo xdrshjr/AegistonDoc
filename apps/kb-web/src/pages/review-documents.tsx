@@ -25,7 +25,7 @@ import {
   PageControls,
   QueryStatus,
   useAction,
-} from "@workspace/ui/phase2/common"
+} from "@workspace/ui/workbench/common"
 import { Filter, FormDialog, KbTable, Metric, ReviewWrite, Status } from "../components/kb-controls"
 import { fieldText, numeric, pageSize, storageUrl, useKbOptions } from "../lib/kb-api"
 import { Chunks } from "./review-chunks"

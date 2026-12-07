@@ -4,7 +4,7 @@ import { listKbConflicts, listKbDocuments, listKbTriples } from "@workspace/api-
 import { PermissionGate } from "@workspace/ui/auth"
 import { Icons, IconSlot } from "@workspace/ui/components/icons"
 import { ListGroupHeader, ListRow, MetricStrip } from "@workspace/ui/components/table"
-import type { WorkbenchNavItem } from "@workspace/ui/phase2"
+import type { WorkbenchNavItem } from "@workspace/ui/workbench"
 import { Metric } from "../components/kb-controls"
 import { kbReaders, useKbOptions } from "../lib/kb-api"
 

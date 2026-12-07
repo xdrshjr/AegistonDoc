@@ -34,7 +34,7 @@ import {
   Segments,
   Select,
   useAction,
-} from "@workspace/ui/phase2/common"
+} from "@workspace/ui/workbench/common"
 import { FormDialog, ReviewWrite } from "../components/kb-controls"
 import { ChannelToggles, ToggleField, TopK } from "../components/retrieval-fields"
 import { fieldText, numeric, useKbOptions } from "../lib/kb-api"
