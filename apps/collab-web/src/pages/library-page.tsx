@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, type RefCallback } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "react-router"
 import {
@@ -29,8 +29,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@workspace/ui/components/select"
+import { TopbarContent } from "@workspace/ui/components/sidebar"
 import { ListGroupHeader, ListRow, MetricCell, MetricStrip } from "@workspace/ui/components/table"
-import { TabsContent } from "@workspace/ui/components/tabs"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@workspace/ui/components/tabs"
 import { Textarea } from "@workspace/ui/components/textarea"
 import {
   Action,
@@ -39,9 +40,16 @@ import {
   Field,
   PageControls,
   QueryStatus,
-  Segments,
   useAction,
 } from "@workspace/ui/workbench/common"
+import {
+  DocumentType,
+  LibraryDocumentCard,
+  LibraryDocumentList,
+  libraryDocTypes,
+  titleButton,
+  type OpenDocument,
+} from "../components/library-card"
 import {
   citationFromFields,
   citationStyles,
@@ -50,18 +58,22 @@ import {
   type CitationFields,
   type CitationStyle,
 } from "../lib/citations"
+import "../workbench.css"
 
 const tabs = ["文献目录", "知识检索", "溯源问答"]
-const docTypes: Record<LibraryDocType, string> = {
-  paper: "论文",
-  datasheet: "数据手册",
-  manual: "手册",
-  book: "图书",
-  report: "报告",
-  standard: "标准",
-  other: "其他",
+const viewModeKey = "collab-library:view-mode"
+type ViewMode = "grid" | "list"
+
+function readViewMode(): ViewMode {
+  try {
+    if (localStorage.getItem(viewModeKey) === "list") return "list"
+  } catch {
+    // Storage may be disabled.
+  }
+  return "grid"
 }
-const typeItems = Object.entries(docTypes).map(([value, label]) => ({ value, label }))
+
+const typeItems = Object.entries(libraryDocTypes).map(([value, label]) => ({ value, label }))
 const formatItems = Object.entries({ ...citationStyles, bibtex: "BibTeX" }).map(
   ([value, label]) => ({
     value,
@@ -80,10 +92,7 @@ const contentTypes: Record<string, string> = {
   figure: "图像",
 }
 type Format = CitationStyle | "bibtex"
-type OpenDocument = (id: string, trigger: HTMLElement) => void
 type CopyStatus = { copied: true } | { copied: false; reason?: string | null }
-const titleButton =
-  "block h-auto max-w-full border-0 p-0 text-left text-[14px] leading-[21px] whitespace-normal text-foreground wrap-anywhere"
 const inspectorHeader =
   "sticky top-0 z-10 flex items-center justify-between border-b border-[var(--line-subtle)] bg-[var(--bg-panel)] px-4 py-1"
 
@@ -166,11 +175,17 @@ function TypeSelect({
   )
 }
 
-function DocumentType({ value }: { value: string }) {
-  return <Chip>{docTypes[value as LibraryDocType] ?? value}</Chip>
-}
-
-function Catalog({ selected, open }: { selected?: string; open: OpenDocument }) {
+function Catalog({
+  selected,
+  viewMode,
+  open,
+  selectedTriggerRef,
+}: {
+  selected?: string
+  viewMode: ViewMode
+  open: OpenDocument
+  selectedTriggerRef: RefCallback<HTMLButtonElement>
+}) {
   const options = useLibraryOptions()
   const [draft, setDraft] = useState("")
   const [keyword, setKeyword] = useState("")
@@ -183,6 +198,16 @@ function Catalog({ selected, open }: { selected?: string; open: OpenDocument }) 
     }),
   )
   const docs = list.isSuccess && !list.data.degraded ? (list.data.items ?? []) : []
+  const DocumentItem = viewMode === "grid" ? LibraryDocumentCard : LibraryDocumentList
+  const items = docs.map((doc) => (
+    <DocumentItem
+      key={doc.id}
+      doc={doc}
+      selected={selected === doc.id}
+      onOpen={open}
+      triggerRef={selected === doc.id ? selectedTriggerRef : undefined}
+    />
+  ))
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line-subtle)] px-4 py-2">
@@ -241,34 +266,13 @@ function Catalog({ selected, open }: { selected?: string; open: OpenDocument }) 
         }}
         emptyMessage={keyword || type ? "未找到匹配的文献" : "暂无已审核开放的文献"}
       />
-      {docs.map((doc) => (
-        <ListRow
-          key={doc.id}
-          twoLine
-          className="relative data-[selected=true]:bg-[var(--bg-hover)]"
-          data-selected={selected === doc.id}
-        >
-          <div className="min-w-0">
-            <Button
-              variant="link"
-              aria-expanded={selected === doc.id}
-              className={`${titleButton} after:absolute after:inset-0`}
-              onClick={(event) => open(doc.id, event.currentTarget)}
-            >
-              {doc.title}
-            </Button>
-            <p className="text-[12px] leading-[18px] text-muted-foreground wrap-anywhere">
-              {[doc.authors?.join("、"), doc.venue, doc.published_year]
-                .filter(Boolean)
-                .join(" · ") || "出版信息未收录"}
-            </p>
-          </div>
-          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 text-[12px] text-muted-foreground">
-            <DocumentType value={doc.doc_type} />
-            <span className="tabular-nums">{doc.page_count ?? 0} 页</span>
-          </div>
-        </ListRow>
-      ))}
+      {viewMode === "grid" && docs.length > 0 ? (
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,14rem),1fr))] gap-3 p-4">
+          {items}
+        </div>
+      ) : (
+        items
+      )}
     </>
   )
 }
@@ -738,6 +742,7 @@ function Search({ qa = false, open }: { qa?: boolean; open: OpenDocument }) {
 export default function LibraryPage() {
   const [tab, setTab] = useState(tabs[0])
   const [doc, setDoc] = useState<string>()
+  const [viewMode, setViewMode] = useState(readViewMode)
   const trigger = useRef<HTMLElement | null>(null)
   const open: OpenDocument = (id, clicked) => {
     trigger.current = clicked
@@ -747,21 +752,71 @@ export default function LibraryPage() {
     setDoc(undefined)
     trigger.current?.focus()
   }
+  function changeViewMode(mode: ViewMode) {
+    setViewMode(mode)
+    try {
+      localStorage.setItem(viewModeKey, mode)
+    } catch {
+      // The catalog still works when storage is disabled.
+    }
+  }
   return (
-    <Segments
-      items={tabs}
+    <Tabs
+      className="h-full min-h-0"
       value={tab}
-      change={(next) => {
+      onValueChange={(next) => {
         setDoc(undefined)
         setTab(next)
       }}
-      variant="topbar"
-      className="h-full min-h-0"
     >
+      <TopbarContent
+        leading={
+          <TabsList variant="topbar" aria-label="文献中心功能">
+            {tabs.map((item) => (
+              <TabsTrigger key={item} value={item} variant="topbar">
+                {item}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        }
+        actions={
+          tab === tabs[0] ? (
+            <div role="group" aria-label="视图方式" className="flex items-center gap-0.5">
+              <Action
+                size="icon-sm"
+                aria-label="网格视图"
+                title="网格视图"
+                aria-pressed={viewMode === "grid"}
+                className="aria-pressed:bg-accent aria-pressed:text-foreground"
+                onClick={() => changeViewMode("grid")}
+              >
+                <Icons.Grid />
+              </Action>
+              <Action
+                size="icon-sm"
+                aria-label="列表视图"
+                title="列表视图"
+                aria-pressed={viewMode === "list"}
+                className="aria-pressed:bg-accent aria-pressed:text-foreground"
+                onClick={() => changeViewMode("list")}
+              >
+                <Icons.List />
+              </Action>
+            </div>
+          ) : undefined
+        }
+      />
       <div className="flex h-full min-h-0">
         <div className="min-w-0 flex-1 overflow-auto">
           <TabsContent value={tabs[0]} keepMounted className="mt-0 focus-visible:ring-inset">
-            <Catalog selected={doc} open={open} />
+            <Catalog
+              selected={tab === tabs[0] ? doc : undefined}
+              viewMode={viewMode}
+              open={open}
+              selectedTriggerRef={(button) => {
+                if (button) trigger.current = button
+              }}
+            />
           </TabsContent>
           <TabsContent value={tabs[1]} keepMounted className="mt-0 focus-visible:ring-inset">
             <Search open={open} />
@@ -774,6 +829,6 @@ export default function LibraryPage() {
           <DocumentInspector key={doc} id={doc} close={close} returnFocus={() => trigger.current} />
         )}
       </div>
-    </Segments>
+    </Tabs>
   )
 }

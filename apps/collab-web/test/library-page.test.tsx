@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { fireEvent, screen, waitFor, within } from "@testing-library/react"
-import { afterEach, expect, it, vi } from "vitest"
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react"
+import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { App } from "../src/App"
 import {
   click,
@@ -16,10 +16,12 @@ const docId = "b25fd57b-8580-451d-92f5-d791e6c96d0e"
 const documents = "library/documents"
 const detail = `${documents}/${docId}`
 const chunks = `${detail}/chunks`
+const viewModeKey = "collab-library:view-mode"
 const doc = {
   id: docId,
   title: "Receiver Measurements",
   doc_type: "paper",
+  mime_type: "application/pdf",
   authors: ["Alice Chen"],
   venue: "Signal Processing",
   published_year: 2026,
@@ -93,7 +95,91 @@ function findCatalogDocument() {
   return screen.findByRole("button", { name: doc.title }, { timeout: 4000 })
 }
 
+beforeEach(() => localStorage.clear())
 afterEach(() => vi.unstubAllGlobals())
+
+it("defaults to grid cards with document and publication information", async () => {
+  library()
+  const button = await findCatalogDocument()
+  const switcher = within(screen.getByRole("group", { name: "视图方式" }))
+  expect(switcher.getByRole("button", { name: "网格视图" }).getAttribute("aria-pressed")).toBe(
+    "true",
+  )
+  expect(switcher.getByRole("button", { name: "列表视图" }).getAttribute("aria-pressed")).toBe(
+    "false",
+  )
+  const card = screen.getByRole("article")
+  expect(button.closest("article")).toBe(card)
+  expect(within(card).getByText("PDF")).toBeTruthy()
+  expect(within(card).getByTitle("Alice Chen · Signal Processing · 2026")).toBeTruthy()
+  expect(within(card).getByText("12 页")).toBeTruthy()
+})
+
+it("persists the selected catalog view across mounts", async () => {
+  library()
+  await findCatalogDocument()
+  click("列表视图")
+  expect(screen.getByRole("button", { name: "列表视图", pressed: true })).toBeTruthy()
+  expect(screen.getByRole("button", { name: "网格视图", pressed: false })).toBeTruthy()
+  expect((await findCatalogDocument()).closest('[data-slot="list-row"]')).toBeTruthy()
+  expect(screen.queryByRole("article")).toBeNull()
+  expect(localStorage.getItem(viewModeKey)).toBe("list")
+
+  cleanup()
+  library()
+  expect((await findCatalogDocument()).closest('[data-slot="list-row"]')).toBeTruthy()
+  expect(screen.getByRole("button", { name: "列表视图", pressed: true })).toBeTruthy()
+
+  click("网格视图")
+  expect(screen.getByRole("button", { name: "网格视图", pressed: true })).toBeTruthy()
+  expect((await findCatalogDocument()).closest("article")).toBeTruthy()
+  expect(localStorage.getItem(viewModeKey)).toBe("grid")
+})
+
+it.each([
+  ["网格视图", "article"],
+  ["列表视图", '[data-slot="list-row"]'],
+])("selects the document and restores focus in %s", async (mode, selector) => {
+  library()
+  await findCatalogDocument()
+  click(mode)
+  const button = await findCatalogDocument()
+  const item = button.closest(selector)
+  fireEvent.click(button)
+  await within(screen.getByRole("complementary", { name: "文献详情" })).findByText(doc.doi)
+  expect(item?.getAttribute("data-selected")).toBe("true")
+  expect(button.getAttribute("aria-expanded")).toBe("true")
+
+  click("关闭文献详情")
+  expect(screen.queryByRole("complementary", { name: "文献详情" })).toBeNull()
+  expect(item?.getAttribute("data-selected")).toBe("false")
+  expect(button.getAttribute("aria-expanded")).toBe("false")
+  expect(document.activeElement).toBe(button)
+})
+
+it("restores focus to the selected document in the new view after switching with details open", async () => {
+  library()
+  fireEvent.click(await findCatalogDocument())
+  click("列表视图")
+  const button = await findCatalogDocument()
+  expect(button.closest('[data-slot="list-row"]')?.getAttribute("data-selected")).toBe("true")
+  click("关闭文献详情")
+  expect(document.activeElement).toBe(button)
+})
+
+it("shows the view switcher only on the catalog tab", async () => {
+  library()
+  await findCatalogDocument()
+  click("列表视图")
+  for (const name of ["知识检索", "溯源问答"]) {
+    tab(name)
+    expect(screen.queryByRole("group", { name: "视图方式" })).toBeNull()
+    expect(screen.queryByRole("button", { name: /^(网格|列表)视图$/ })).toBeNull()
+  }
+  tab("文献目录")
+  expect(screen.getByRole("group", { name: "视图方式" })).toBeTruthy()
+  expect(screen.getByRole("button", { name: "列表视图", pressed: true })).toBeTruthy()
+})
 
 it("loads, searches, filters, pages, and refreshes the catalog", async () => {
   const { calls } = library("researcher", (call) => {

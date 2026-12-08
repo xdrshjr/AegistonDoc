@@ -152,6 +152,13 @@
   }
 }
 
+.collab-gallery-card[data-selected="true"] {
+  border-color: var(--accent-line);
+  box-shadow:
+    0 0 0 1px var(--accent-line),
+    var(--gallery-shadow);
+}
+
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .collab-gallery-card {
     transition:
