@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react"
-import { Link } from "react-router"
+import { Link, Navigate } from "react-router"
 import { Icons, IconSlot } from "@workspace/ui/components/icons"
 import { ListGroupHeader, ListRow } from "@workspace/ui/components/table"
 import { WorkbenchApp, type WorkbenchExtraRoute } from "@workspace/ui/workbench"
@@ -7,7 +7,7 @@ import { QueryStatus } from "@workspace/ui/workbench/common"
 
 const WorkbenchPage = lazy(() => import("./pages/workbench-page"))
 const WorkbenchEditorPage = lazy(() => import("./pages/workbench-editor-page"))
-const DatasetsPage = lazy(() => import("./pages/datasets-page"))
+const AnalyticsPage = lazy(() => import("./pages/analytics-page"))
 const KbConnectionPage = lazy(() => import("./pages/kb-connection-page"))
 const routes: WorkbenchExtraRoute[] = [
   {
@@ -32,14 +32,21 @@ const routes: WorkbenchExtraRoute[] = [
     ),
   },
   {
-    path: "/datasets",
+    path: "/analytics",
     label: "数据分析",
     icon: Icons.Chart,
     element: (
       <Suspense fallback={<QueryStatus pending error={null} />}>
-        <DatasetsPage />
+        <AnalyticsPage />
       </Suspense>
     ),
+  },
+  {
+    path: "/datasets",
+    label: "数据分析",
+    icon: Icons.Chart,
+    hidden: true,
+    element: <Navigate to="/analytics" replace />,
   },
   {
     path: "/admin/kb-connection",

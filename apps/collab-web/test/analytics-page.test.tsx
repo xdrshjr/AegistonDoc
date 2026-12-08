@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { fireEvent, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, expect, it, vi } from "vitest"
-import type { DatasetDetail } from "@workspace/api-client/collab"
+import type { DataTableDetail } from "@workspace/api-client/collab"
 import { App } from "../src/App"
 import { click, fill, mount, session, tab } from "../../../packages/ui/test/workbench-harness"
 
@@ -12,7 +12,7 @@ const canvas = vi.hoisted(() => ({
   dispose: vi.fn(),
   getDataURL: vi.fn(() => "data:image/png;base64,AA=="),
 }))
-vi.mock("../src/components/dataset-chart-runtime", () => ({
+vi.mock("../src/components/data-table-chart-runtime", () => ({
   init: (element: HTMLElement) => {
     canvas.init(element)
     return {
@@ -32,7 +32,7 @@ const workspace = {
   owner_id: user.user.id,
 }
 const date = "2026-12-01T10:00:00Z"
-const record: DatasetDetail = {
+const record: DataTableDetail = {
   id: "measurements",
   name: "波束测量",
   description: "实验组数据",
@@ -70,14 +70,14 @@ const record: DatasetDetail = {
     { 组别: "甲", 增益: null },
   ],
 }
-const cleaned: DatasetDetail = {
+const cleaned: DataTableDetail = {
   ...record,
   row_count: 2,
   preview_rows: record.preview_rows.slice(0, 2),
 }
 const uploaded = { ...record, id: "uploaded", name: "二次测量" }
 
-function page(role: "ws_editor" | "ws_viewer", path = "/datasets") {
+function page(role: "ws_editor" | "ws_viewer", path = "/analytics") {
   let entries = [record]
   return mount(
     <App />,
@@ -86,11 +86,11 @@ function page(role: "ws_editor" | "ws_viewer", path = "/datasets") {
     (call) => {
       if (call.path === "auth/me")
         return { ...user.user, workspaces: [{ ...workspace, ws_role: role }] }
-      if (call.path === "datasets" && call.method === "post") {
+      if (call.path === "data-tables" && call.method === "post") {
         entries = [uploaded, ...entries]
         return uploaded
       }
-      if (call.path === "datasets") return entries
+      if (call.path === "data-tables") return entries
       if (call.path.endsWith("/clean")) {
         const body = call.body as { preview_only: boolean }
         if (!body.preview_only)
@@ -101,7 +101,7 @@ function page(role: "ws_editor" | "ws_viewer", path = "/datasets") {
           columns: cleaned.columns_json,
           summary: { null_count: 0 },
           preview_rows: cleaned.preview_rows,
-          dataset: body.preview_only ? null : cleaned,
+          table: body.preview_only ? null : cleaned,
         }
       }
       if (call.path.endsWith("/aggregate")) {
@@ -123,7 +123,7 @@ function page(role: "ws_editor" | "ws_viewer", path = "/datasets") {
           stats: { row_count: 3, matched_rows: 3, displayed_items: 2, truncated: false },
         }
       }
-      if (call.path.startsWith("datasets/")) {
+      if (call.path.startsWith("data-tables/")) {
         if (call.method === "delete") {
           entries = entries.filter((item) => item.id !== call.path.split("/")[1])
           return null
@@ -147,33 +147,38 @@ it("opens from home, uploads a file and confirms deletion", async () => {
   const quickLinks = await screen.findByRole("region", { name: "快捷入口" })
   fireEvent.click(within(quickLinks).getByRole("link", { name: "数据分析" }))
   await screen.findByRole("heading", { name: "波束测量" })
-  click("上传数据集")
-  const dialog = await screen.findByRole("dialog", { name: "上传数据集" })
+  expect(screen.getByTestId("location").textContent).toBe("/analytics")
+  click("上传表格")
+  const dialog = await screen.findByRole("dialog", { name: "上传表格" })
   const file = new File(["x,y\n1,2"], "points.csv", { type: "text/csv" })
   const input = within(dialog).getByLabelText("数据文件")
   fireEvent.change(input, { target: { files: [file] } })
   fill("名称（可选）", uploaded.name)
   fireEvent.submit(input.closest("form")!)
   await screen.findByRole("heading", { name: uploaded.name })
-  const request = calls.find(({ path, method }) => path === "datasets" && method === "post")
+  const request = calls.find(({ path, method }) => path === "data-tables" && method === "post")
   expect(request).toMatchObject({ workspace: workspace.id })
   const body = request?.body
   expect(body).toBeInstanceOf(FormData)
   if (!(body instanceof FormData)) throw new Error("Expected multipart upload")
   expect(body.get("file")).toBe(file)
   expect(body.get("name")).toBe(uploaded.name)
-  click("删除数据集")
-  await screen.findByRole("dialog", { name: "删除数据集" })
+  click("删除数据表")
+  const deleteDialog = await screen.findByRole("dialog", { name: "删除数据表" })
+  expect(
+    within(deleteDialog).getByText(`确定删除「${uploaded.name}」？此操作会移除该数据表及其文件。`),
+  ).toBeTruthy()
   click("确认删除")
   await screen.findByRole("heading", { name: record.name })
   expect(
-    calls.some(({ method, path }) => method === "delete" && path === "datasets/uploaded"),
+    calls.some(({ method, path }) => method === "delete" && path === "data-tables/uploaded"),
   ).toBe(true)
 })
 
 it("previews and saves a composable cleaning pipeline", async () => {
   const { calls } = page("ws_editor")
   await screen.findByRole("region", { name: "数据预览" })
+  expect(screen.getByRole("checkbox", { name: "另存为新数据表" })).toBeTruthy()
   fill("清洗列", "增益")
   click("添加规则")
   fill("清洗操作", "deduplicate")
@@ -206,7 +211,7 @@ it("renders ECharts aggregation, exports and preserves viewer permissions", asyn
   vi.stubGlobal("navigator", Object.assign(Object.create(navigator), { clipboard: { writeText } }))
 
   await screen.findByRole("region", { name: "数据预览" })
-  for (const name of ["上传数据集", "删除数据集", "保存清洗结果"])
+  for (const name of ["上传表格", "删除数据表", "保存清洗结果"])
     expect(screen.queryByRole("button", { name })).toBeNull()
   click("添加规则")
   click("预览清洗效果")

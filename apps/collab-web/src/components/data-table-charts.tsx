@@ -14,12 +14,12 @@ import type {
 } from "echarts/components"
 import type { ComposeOption, ECharts } from "echarts/core"
 import {
-  aggregateDataset,
-  type AggregateDataset,
+  aggregateDataTable,
+  type AggregateDataTable,
   type Aggregation,
   type ChartData,
   type ChartType,
-  type DatasetDetail,
+  type DataTableDetail,
 } from "@workspace/api-client/collab"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
@@ -56,7 +56,7 @@ type ChartOption = ComposeOption<
 
 function chartOption(
   data: ChartData,
-  request: Pick<AggregateDataset, "chart_type" | "group_by" | "aggregation">,
+  request: Pick<AggregateDataTable, "chart_type" | "group_by" | "aggregation">,
   dark: boolean,
 ): ChartOption {
   const text = dark ? "#ededf0" : "#16171a"
@@ -169,7 +169,7 @@ function Chart({
   name,
 }: {
   data: ChartData
-  request: AggregateDataset
+  request: AggregateDataTable
   name: string
 }) {
   const container = useRef<HTMLDivElement>(null)
@@ -185,7 +185,7 @@ function Chart({
     if (!element || !supported) return
     let active = true
     let observer: ResizeObserver | undefined
-    void import("./dataset-chart-runtime")
+    void import("./data-table-chart-runtime")
       .then(({ init }) => {
         if (!active) return
         function draw() {
@@ -241,7 +241,7 @@ function Chart({
   )
 }
 
-function chartMarkdown(name: string, data: ChartData, request: AggregateDataset) {
+function chartMarkdown(name: string, data: ChartData, request: AggregateDataTable) {
   const escape = (value: string) => value.replace(/[\\|*_#<>]/g, "\\$&").replaceAll(/\r?\n/g, " ")
   const cell = (value: number | null | undefined) =>
     value == null ? "—" : value.toPrecision(7).replace(/(\.\d*?[1-9])0+($|e)|\.0+($|e)/g, "$1$2$3")
@@ -278,11 +278,11 @@ function chartMarkdown(name: string, data: ChartData, request: AggregateDataset)
   ].join("\n")
 }
 
-export default function DatasetCharts({
-  dataset,
+export default function DataTableCharts({
+  table,
   options,
 }: {
-  dataset: DatasetDetail
+  table: DataTableDetail
   options: WorkspaceOptions
 }) {
   const [chartType, setChartType] = useState<ChartType>("bar")
@@ -295,7 +295,7 @@ export default function DatasetCharts({
   const copy = useAction()
   const isNumericX = chartType === "histogram" || chartType === "scatter"
   const needsY = chartType === "scatter" || (chartType !== "histogram" && aggregation !== "count")
-  const scalar = dataset.columns_json.filter(
+  const scalar = table.columns_json.filter(
     ({ dtype }) => !/^(List|Array|Struct|Object)/.test(dtype),
   )
   const numeric = scalar.filter((column) => column.numeric)
@@ -305,7 +305,7 @@ export default function DatasetCharts({
     ? (numeric.find(({ name }) => name === y)?.name ?? numeric[0]?.name)
     : null
   const selectedGroup = scalar.find(({ name }) => name === group)?.name ?? null
-  const request: AggregateDataset = {
+  const request: AggregateDataTable = {
     chart_type: chartType,
     x_column: selectedX ?? "",
     y_column: selectedY,
@@ -317,19 +317,19 @@ export default function DatasetCharts({
   const valid = Boolean(selectedX && (!needsY || selectedY))
   const query = useQuery({
     queryKey: [
-      ...workspaceKeys(dataset.workspace_id),
-      "datasets",
-      dataset.id,
+      ...workspaceKeys(table.workspace_id),
+      "data-tables",
+      table.id,
       "aggregate",
-      dataset.updated_at,
+      table.updated_at,
       request,
     ],
     enabled: valid,
     queryFn: async ({ signal }) =>
       (
-        await aggregateDataset({
+        await aggregateDataTable({
           ...options,
-          path: { dataset_id: dataset.id },
+          path: { table_id: table.id },
           body: request,
           signal,
         })
@@ -339,7 +339,7 @@ export default function DatasetCharts({
   function copySummary(data: ChartData) {
     setCopied(false)
     void copy.run(async () => {
-      await navigator.clipboard.writeText(chartMarkdown(dataset.name, data, request))
+      await navigator.clipboard.writeText(chartMarkdown(table.name, data, request))
       setCopied(true)
     })
   }
@@ -462,7 +462,7 @@ export default function DatasetCharts({
             匹配 {query.data.stats.matched_rows} / {query.data.stats.row_count} 行 · 显示{" "}
             {query.data.stats.displayed_items} 项{query.data.stats.truncated && " · 已截取"}
           </p>
-          <Chart data={query.data} request={request} name={dataset.name} />
+          <Chart data={query.data} request={request} name={table.name} />
           <Button
             className="ml-2"
             size="sm"

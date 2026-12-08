@@ -196,10 +196,10 @@ class ProjectMemory(WorkspaceRecord, CollabBase):
     )
 
 
-class Dataset(WorkspaceRecord, CollabBase):
-    __tablename__ = "datasets"
+class DataTable(WorkspaceRecord, CollabBase):
+    __tablename__ = "data_tables"
     __table_args__ = (
-        Index("ix_datasets_workspace_name", "workspace_id", "name"),
+        Index("ix_data_tables_workspace_name", "workspace_id", "name"),
         CheckConstraint("row_count >= 0", name="row_count"),
     )
 

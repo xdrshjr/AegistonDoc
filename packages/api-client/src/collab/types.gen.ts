@@ -42,9 +42,9 @@ export type AddCommentOp = {
 export type AgentMode = 'planner' | 'research' | 'drafting' | 'review' | 'chat';
 
 /**
- * AggregateDataset
+ * AggregateDataTable
  */
-export type AggregateDataset = {
+export type AggregateDataTable = {
     aggregation?: Aggregation | null;
     /**
      * Bins
@@ -111,9 +111,9 @@ export type AuditInfo = {
 };
 
 /**
- * Body_createDataset
+ * Body_createDataTable
  */
-export type BodyCreateDataset = {
+export type BodyCreateDataTable = {
     /**
      * Description
      */
@@ -443,9 +443,9 @@ export type CleanCounts = {
 };
 
 /**
- * CleanDataset
+ * CleanDataTable
  */
-export type CleanDataset = {
+export type CleanDataTable = {
     /**
      * Operations
      */
@@ -469,13 +469,13 @@ export type CleanResult = {
     /**
      * Columns
      */
-    columns: Array<DatasetColumn>;
-    dataset?: DatasetInfo | null;
+    columns: Array<DataTableColumn>;
     /**
      * Preview Rows
      */
     preview_rows: Array<PreviewRow>;
-    summary: DatasetSummary;
+    summary: DataTableSummary;
+    table?: DataTableInfo | null;
 };
 
 /**
@@ -759,9 +759,9 @@ export type CreateWorkspace = {
 };
 
 /**
- * DatasetColumn
+ * DataTableColumn
  */
-export type DatasetColumn = {
+export type DataTableColumn = {
     /**
      * Dtype
      */
@@ -789,13 +789,13 @@ export type DatasetColumn = {
 };
 
 /**
- * DatasetDetail
+ * DataTableDetail
  */
-export type DatasetDetail = {
+export type DataTableDetail = {
     /**
      * Columns Json
      */
-    columns_json: Array<DatasetColumn>;
+    columns_json: Array<DataTableColumn>;
     /**
      * Created At
      */
@@ -825,7 +825,7 @@ export type DatasetDetail = {
      * Row Count
      */
     row_count: number | null;
-    summary_json: DatasetSummary;
+    summary_json: DataTableSummary;
     /**
      * Updated At
      */
@@ -837,13 +837,13 @@ export type DatasetDetail = {
 };
 
 /**
- * DatasetInfo
+ * DataTableInfo
  */
-export type DatasetInfo = {
+export type DataTableInfo = {
     /**
      * Columns Json
      */
-    columns_json: Array<DatasetColumn>;
+    columns_json: Array<DataTableColumn>;
     /**
      * Created At
      */
@@ -869,7 +869,7 @@ export type DatasetInfo = {
      * Row Count
      */
     row_count: number | null;
-    summary_json: DatasetSummary;
+    summary_json: DataTableSummary;
     /**
      * Updated At
      */
@@ -881,9 +881,9 @@ export type DatasetInfo = {
 };
 
 /**
- * DatasetSummary
+ * DataTableSummary
  */
-export type DatasetSummary = {
+export type DataTableSummary = {
     /**
      * Null Count
      */
@@ -3351,7 +3351,7 @@ export type RegisterByInviteResponses = {
 
 export type RegisterByInviteResponse = RegisterByInviteResponses[keyof RegisterByInviteResponses];
 
-export type ListDatasetsData = {
+export type ListDataTablesData = {
     body?: never;
     headers: {
         /**
@@ -3361,31 +3361,31 @@ export type ListDatasetsData = {
     };
     path?: never;
     query?: never;
-    url: '/api/v1/datasets';
+    url: '/api/v1/data-tables';
 };
 
-export type ListDatasetsErrors = {
+export type ListDataTablesErrors = {
     /**
      * Validation Error
      */
     422: HttpValidationError;
 };
 
-export type ListDatasetsError = ListDatasetsErrors[keyof ListDatasetsErrors];
+export type ListDataTablesError = ListDataTablesErrors[keyof ListDataTablesErrors];
 
-export type ListDatasetsResponses = {
+export type ListDataTablesResponses = {
     /**
-     * Response Listdatasets
+     * Response Listdatatables
      *
      * Successful Response
      */
-    200: Array<DatasetInfo>;
+    200: Array<DataTableInfo>;
 };
 
-export type ListDatasetsResponse = ListDatasetsResponses[keyof ListDatasetsResponses];
+export type ListDataTablesResponse = ListDataTablesResponses[keyof ListDataTablesResponses];
 
-export type CreateDatasetData = {
-    body: BodyCreateDataset;
+export type CreateDataTableData = {
+    body: BodyCreateDataTable;
     headers: {
         /**
          * X-Workspace-Id
@@ -3394,28 +3394,28 @@ export type CreateDatasetData = {
     };
     path?: never;
     query?: never;
-    url: '/api/v1/datasets';
+    url: '/api/v1/data-tables';
 };
 
-export type CreateDatasetErrors = {
+export type CreateDataTableErrors = {
     /**
      * Validation Error
      */
     422: HttpValidationError;
 };
 
-export type CreateDatasetError = CreateDatasetErrors[keyof CreateDatasetErrors];
+export type CreateDataTableError = CreateDataTableErrors[keyof CreateDataTableErrors];
 
-export type CreateDatasetResponses = {
+export type CreateDataTableResponses = {
     /**
      * Successful Response
      */
-    201: DatasetInfo;
+    201: DataTableInfo;
 };
 
-export type CreateDatasetResponse = CreateDatasetResponses[keyof CreateDatasetResponses];
+export type CreateDataTableResponse = CreateDataTableResponses[keyof CreateDataTableResponses];
 
-export type DeleteDatasetData = {
+export type DeleteDataTableData = {
     body?: never;
     headers: {
         /**
@@ -3425,33 +3425,33 @@ export type DeleteDatasetData = {
     };
     path: {
         /**
-         * Dataset Id
+         * Table Id
          */
-        dataset_id: string;
+        table_id: string;
     };
     query?: never;
-    url: '/api/v1/datasets/{dataset_id}';
+    url: '/api/v1/data-tables/{table_id}';
 };
 
-export type DeleteDatasetErrors = {
+export type DeleteDataTableErrors = {
     /**
      * Validation Error
      */
     422: HttpValidationError;
 };
 
-export type DeleteDatasetError = DeleteDatasetErrors[keyof DeleteDatasetErrors];
+export type DeleteDataTableError = DeleteDataTableErrors[keyof DeleteDataTableErrors];
 
-export type DeleteDatasetResponses = {
+export type DeleteDataTableResponses = {
     /**
      * Successful Response
      */
     204: void;
 };
 
-export type DeleteDatasetResponse = DeleteDatasetResponses[keyof DeleteDatasetResponses];
+export type DeleteDataTableResponse = DeleteDataTableResponses[keyof DeleteDataTableResponses];
 
-export type GetDatasetData = {
+export type GetDataTableData = {
     body?: never;
     headers: {
         /**
@@ -3461,9 +3461,9 @@ export type GetDatasetData = {
     };
     path: {
         /**
-         * Dataset Id
+         * Table Id
          */
-        dataset_id: string;
+        table_id: string;
     };
     query?: {
         /**
@@ -3471,29 +3471,29 @@ export type GetDatasetData = {
          */
         preview_limit?: number;
     };
-    url: '/api/v1/datasets/{dataset_id}';
+    url: '/api/v1/data-tables/{table_id}';
 };
 
-export type GetDatasetErrors = {
+export type GetDataTableErrors = {
     /**
      * Validation Error
      */
     422: HttpValidationError;
 };
 
-export type GetDatasetError = GetDatasetErrors[keyof GetDatasetErrors];
+export type GetDataTableError = GetDataTableErrors[keyof GetDataTableErrors];
 
-export type GetDatasetResponses = {
+export type GetDataTableResponses = {
     /**
      * Successful Response
      */
-    200: DatasetDetail;
+    200: DataTableDetail;
 };
 
-export type GetDatasetResponse = GetDatasetResponses[keyof GetDatasetResponses];
+export type GetDataTableResponse = GetDataTableResponses[keyof GetDataTableResponses];
 
-export type AggregateDatasetData = {
-    body: AggregateDataset;
+export type AggregateDataTableData = {
+    body: AggregateDataTable;
     headers: {
         /**
          * X-Workspace-Id
@@ -3502,34 +3502,34 @@ export type AggregateDatasetData = {
     };
     path: {
         /**
-         * Dataset Id
+         * Table Id
          */
-        dataset_id: string;
+        table_id: string;
     };
     query?: never;
-    url: '/api/v1/datasets/{dataset_id}/aggregate';
+    url: '/api/v1/data-tables/{table_id}/aggregate';
 };
 
-export type AggregateDatasetErrors = {
+export type AggregateDataTableErrors = {
     /**
      * Validation Error
      */
     422: HttpValidationError;
 };
 
-export type AggregateDatasetError = AggregateDatasetErrors[keyof AggregateDatasetErrors];
+export type AggregateDataTableError = AggregateDataTableErrors[keyof AggregateDataTableErrors];
 
-export type AggregateDatasetResponses = {
+export type AggregateDataTableResponses = {
     /**
      * Successful Response
      */
     200: ChartData;
 };
 
-export type AggregateDatasetResponse = AggregateDatasetResponses[keyof AggregateDatasetResponses];
+export type AggregateDataTableResponse = AggregateDataTableResponses[keyof AggregateDataTableResponses];
 
-export type CleanDatasetData = {
-    body: CleanDataset;
+export type CleanDataTableData = {
+    body: CleanDataTable;
     headers: {
         /**
          * X-Workspace-Id
@@ -3538,31 +3538,31 @@ export type CleanDatasetData = {
     };
     path: {
         /**
-         * Dataset Id
+         * Table Id
          */
-        dataset_id: string;
+        table_id: string;
     };
     query?: never;
-    url: '/api/v1/datasets/{dataset_id}/clean';
+    url: '/api/v1/data-tables/{table_id}/clean';
 };
 
-export type CleanDatasetErrors = {
+export type CleanDataTableErrors = {
     /**
      * Validation Error
      */
     422: HttpValidationError;
 };
 
-export type CleanDatasetError = CleanDatasetErrors[keyof CleanDatasetErrors];
+export type CleanDataTableError = CleanDataTableErrors[keyof CleanDataTableErrors];
 
-export type CleanDatasetResponses = {
+export type CleanDataTableResponses = {
     /**
      * Successful Response
      */
     200: CleanResult;
 };
 
-export type CleanDatasetResponse = CleanDatasetResponses[keyof CleanDatasetResponses];
+export type CleanDataTableResponse = CleanDataTableResponses[keyof CleanDataTableResponses];
 
 export type ListDocumentsData = {
     body?: never;

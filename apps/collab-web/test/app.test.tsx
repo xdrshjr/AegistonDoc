@@ -31,7 +31,7 @@ const team = {
 function app(path: string, handler: Handler, initial?: typeof admin) {
   return mount(<App />, "collab", path, handler, initial)
 }
-it("offers only the article library in the home shortcuts and sidebar", async () => {
+it("links to the article library and analytics in the home shortcuts and sidebar", async () => {
   app(
     "/",
     (c) => (c.path === "auth/me" ? { ...researcher.user, workspaces: [personal] } : empty),
@@ -40,11 +40,28 @@ it("offers only the article library in the home shortcuts and sidebar", async ()
   const shortcuts = within(await screen.findByRole("region", { name: "快捷入口" }))
   expect(shortcuts.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
     "/workbench",
-    "/datasets",
+    "/analytics",
   ])
   expect(shortcuts.getByRole("link", { name: "文章编纂" })).toBeTruthy()
   const sidebar = within(screen.getByRole("complementary"))
   expect(sidebar.getByRole("link", { name: "文章编纂" }).getAttribute("href")).toBe("/workbench")
+  expect(sidebar.getByRole("link", { name: "数据分析" }).getAttribute("href")).toBe("/analytics")
+})
+it("redirects legacy dataset links to analytics and shows guidance for an empty workspace", async () => {
+  app(
+    "/datasets",
+    (c) => {
+      if (c.path === "auth/me") return { ...researcher.user, workspaces: [personal] }
+      return c.path === "data-tables" ? [] : empty
+    },
+    researcher,
+  )
+  const list = await screen.findByRole("complementary", { name: "数据表列表" })
+  expect(screen.getByTestId("location").textContent).toBe("/analytics")
+  expect(within(list).getByRole("heading", { name: "数据表" })).toBeTruthy()
+  await within(list).findByText("当前空间没有数据表，可上传 CSV、XLSX 等表格文件进行清洗与出图")
+  const details = screen.getByRole("region", { name: "数据表详情" })
+  expect(within(details).getByText("选择工作空间中的数据表开始清洗分析与出图")).toBeTruthy()
 })
 it("restores a cookie session when refreshing the login page", async () => {
   const { calls } = app("/login", (c) =>

@@ -70,7 +70,7 @@
         ],
         "type": "string"
       },
-      "AggregateDataset": {
+      "AggregateDataTable": {
         "additionalProperties": false,
         "properties": {
           "aggregation": {
@@ -128,7 +128,7 @@
           "chart_type",
           "x_column"
         ],
-        "title": "AggregateDataset",
+        "title": "AggregateDataTable",
         "type": "object"
       },
       "Aggregation": {
@@ -234,7 +234,7 @@
         "title": "AuditInfo",
         "type": "object"
       },
-      "Body_createDataset": {
+      "Body_createDataTable": {
         "properties": {
           "description": {
             "anyOf": [
@@ -271,7 +271,7 @@
         "required": [
           "file"
         ],
-        "title": "Body_createDataset",
+        "title": "Body_createDataTable",
         "type": "object"
       },
       "Body_importUsersCsv": {
@@ -846,7 +846,7 @@
         "title": "CleanCounts",
         "type": "object"
       },
-      "CleanDataset": {
+      "CleanDataTable": {
         "additionalProperties": false,
         "properties": {
           "operations": {
@@ -872,7 +872,7 @@
         "required": [
           "operations"
         ],
-        "title": "CleanDataset",
+        "title": "CleanDataTable",
         "type": "object"
       },
       "CleanResult": {
@@ -886,20 +886,10 @@
           },
           "columns": {
             "items": {
-              "$ref": "#/components/schemas/DatasetColumn"
+              "$ref": "#/components/schemas/DataTableColumn"
             },
             "title": "Columns",
             "type": "array"
-          },
-          "dataset": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/DatasetInfo"
-              },
-              {
-                "type": "null"
-              }
-            ]
           },
           "preview_rows": {
             "items": {
@@ -909,7 +899,17 @@
             "type": "array"
           },
           "summary": {
-            "$ref": "#/components/schemas/DatasetSummary"
+            "$ref": "#/components/schemas/DataTableSummary"
+          },
+          "table": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DataTableInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -1585,7 +1585,7 @@
         "title": "CreateWorkspace",
         "type": "object"
       },
-      "DatasetColumn": {
+      "DataTableColumn": {
         "additionalProperties": false,
         "properties": {
           "dtype": {
@@ -1621,15 +1621,15 @@
           "unique_count",
           "missing_rate"
         ],
-        "title": "DatasetColumn",
+        "title": "DataTableColumn",
         "type": "object"
       },
-      "DatasetDetail": {
+      "DataTableDetail": {
         "additionalProperties": false,
         "properties": {
           "columns_json": {
             "items": {
-              "$ref": "#/components/schemas/DatasetColumn"
+              "$ref": "#/components/schemas/DataTableColumn"
             },
             "title": "Columns Json",
             "type": "array"
@@ -1686,7 +1686,7 @@
             "title": "Row Count"
           },
           "summary_json": {
-            "$ref": "#/components/schemas/DatasetSummary"
+            "$ref": "#/components/schemas/DataTableSummary"
           },
           "updated_at": {
             "format": "date-time",
@@ -1713,15 +1713,15 @@
           "updated_at",
           "preview_rows"
         ],
-        "title": "DatasetDetail",
+        "title": "DataTableDetail",
         "type": "object"
       },
-      "DatasetInfo": {
+      "DataTableInfo": {
         "additionalProperties": false,
         "properties": {
           "columns_json": {
             "items": {
-              "$ref": "#/components/schemas/DatasetColumn"
+              "$ref": "#/components/schemas/DataTableColumn"
             },
             "title": "Columns Json",
             "type": "array"
@@ -1771,7 +1771,7 @@
             "title": "Row Count"
           },
           "summary_json": {
-            "$ref": "#/components/schemas/DatasetSummary"
+            "$ref": "#/components/schemas/DataTableSummary"
           },
           "updated_at": {
             "format": "date-time",
@@ -1797,10 +1797,10 @@
           "created_at",
           "updated_at"
         ],
-        "title": "DatasetInfo",
+        "title": "DataTableInfo",
         "type": "object"
       },
-      "DatasetSummary": {
+      "DataTableSummary": {
         "additionalProperties": false,
         "properties": {
           "null_count": {
@@ -1816,7 +1816,7 @@
             "type": "object"
           }
         },
-        "title": "DatasetSummary",
+        "title": "DataTableSummary",
         "type": "object"
       },
       "DeleteParagraphOp": {
@@ -6440,9 +6440,9 @@
         ]
       }
     },
-    "/api/v1/datasets": {
+    "/api/v1/data-tables": {
       "get": {
-        "operationId": "listDatasets",
+        "operationId": "listDataTables",
         "parameters": [
           {
             "in": "header",
@@ -6461,9 +6461,9 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/DatasetInfo"
+                    "$ref": "#/components/schemas/DataTableInfo"
                   },
-                  "title": "Response Listdatasets",
+                  "title": "Response Listdatatables",
                   "type": "array"
                 }
               }
@@ -6486,13 +6486,13 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "List Datasets",
+        "summary": "List Data Tables",
         "tags": [
-          "datasets"
+          "data-tables"
         ]
       },
       "post": {
-        "operationId": "createDataset",
+        "operationId": "createDataTable",
         "parameters": [
           {
             "in": "header",
@@ -6509,7 +6509,7 @@
           "content": {
             "multipart/form-data": {
               "schema": {
-                "$ref": "#/components/schemas/Body_createDataset"
+                "$ref": "#/components/schemas/Body_createDataTable"
               }
             }
           },
@@ -6520,7 +6520,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DatasetInfo"
+                  "$ref": "#/components/schemas/DataTableInfo"
                 }
               }
             },
@@ -6542,23 +6542,23 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Create Dataset",
+        "summary": "Create Data Table",
         "tags": [
-          "datasets"
+          "data-tables"
         ]
       }
     },
-    "/api/v1/datasets/{dataset_id}": {
+    "/api/v1/data-tables/{table_id}": {
       "delete": {
-        "operationId": "deleteDataset",
+        "operationId": "deleteDataTable",
         "parameters": [
           {
             "in": "path",
-            "name": "dataset_id",
+            "name": "table_id",
             "required": true,
             "schema": {
               "format": "uuid",
-              "title": "Dataset Id",
+              "title": "Table Id",
               "type": "string"
             }
           },
@@ -6593,21 +6593,21 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Delete Dataset",
+        "summary": "Delete Data Table",
         "tags": [
-          "datasets"
+          "data-tables"
         ]
       },
       "get": {
-        "operationId": "getDataset",
+        "operationId": "getDataTable",
         "parameters": [
           {
             "in": "path",
-            "name": "dataset_id",
+            "name": "table_id",
             "required": true,
             "schema": {
               "format": "uuid",
-              "title": "Dataset Id",
+              "title": "Table Id",
               "type": "string"
             }
           },
@@ -6639,7 +6639,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DatasetDetail"
+                  "$ref": "#/components/schemas/DataTableDetail"
                 }
               }
             },
@@ -6661,23 +6661,23 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Get Dataset",
+        "summary": "Get Data Table",
         "tags": [
-          "datasets"
+          "data-tables"
         ]
       }
     },
-    "/api/v1/datasets/{dataset_id}/aggregate": {
+    "/api/v1/data-tables/{table_id}/aggregate": {
       "post": {
-        "operationId": "aggregateDataset",
+        "operationId": "aggregateDataTable",
         "parameters": [
           {
             "in": "path",
-            "name": "dataset_id",
+            "name": "table_id",
             "required": true,
             "schema": {
               "format": "uuid",
-              "title": "Dataset Id",
+              "title": "Table Id",
               "type": "string"
             }
           },
@@ -6696,7 +6696,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AggregateDataset"
+                "$ref": "#/components/schemas/AggregateDataTable"
               }
             }
           },
@@ -6729,23 +6729,23 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Aggregate Dataset",
+        "summary": "Aggregate Data Table",
         "tags": [
-          "datasets"
+          "data-tables"
         ]
       }
     },
-    "/api/v1/datasets/{dataset_id}/clean": {
+    "/api/v1/data-tables/{table_id}/clean": {
       "post": {
-        "operationId": "cleanDataset",
+        "operationId": "cleanDataTable",
         "parameters": [
           {
             "in": "path",
-            "name": "dataset_id",
+            "name": "table_id",
             "required": true,
             "schema": {
               "format": "uuid",
-              "title": "Dataset Id",
+              "title": "Table Id",
               "type": "string"
             }
           },
@@ -6764,7 +6764,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CleanDataset"
+                "$ref": "#/components/schemas/CleanDataTable"
               }
             }
           },
@@ -6797,9 +6797,9 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Clean Dataset",
+        "summary": "Clean Data Table",
         "tags": [
-          "datasets"
+          "data-tables"
         ]
       }
     },

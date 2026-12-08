@@ -20,7 +20,7 @@ TABLES = [
         "content_markdown",
     ),
     (
-        "datasets",
+        "data_tables",
         "name, file_format, storage_key, created_by_id",
         "'Data', 'csv', 'files/data.csv', :owner",
         "name",

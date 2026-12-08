@@ -48,9 +48,9 @@ export const zAuditInfo = z.object({
 });
 
 /**
- * Body_createDataset
+ * Body_createDataTable
  */
-export const zBodyCreateDataset = z.object({
+export const zBodyCreateDataTable = z.object({
     description: z.string().max(4000).nullish(),
     file: z.string(),
     name: z.string().min(1).max(255).regex(/^[^\x00-\x1f\x7f]+$/).nullish()
@@ -229,9 +229,9 @@ export const zCollabSlotType = z.enum(['chat', 'vl']);
 export const zColumnName = z.string().min(1).max(255).regex(/^[^\x00-\x1f\x7f]+$/);
 
 /**
- * AggregateDataset
+ * AggregateDataTable
  */
-export const zAggregateDataset = z.object({
+export const zAggregateDataTable = z.object({
     aggregation: zAggregation.nullish(),
     bins: z.int().gte(2).lte(100).optional().default(10),
     chart_type: zChartType,
@@ -268,9 +268,9 @@ export const zCleanRule = z.object({
 });
 
 /**
- * CleanDataset
+ * CleanDataTable
  */
-export const zCleanDataset = z.object({
+export const zCleanDataTable = z.object({
     operations: z.array(zCleanRule).min(1).max(20),
     preview_only: z.boolean().optional().default(true),
     save_as_new: z.boolean().optional().default(false)
@@ -312,9 +312,9 @@ export const zCreateWorkspace = z.object({
 });
 
 /**
- * DatasetColumn
+ * DataTableColumn
  */
-export const zDatasetColumn = z.object({
+export const zDataTableColumn = z.object({
     dtype: z.string(),
     missing_rate: z.number(),
     name: z.string(),
@@ -753,18 +753,18 @@ export const zNumericStats = z.object({
 });
 
 /**
- * DatasetSummary
+ * DataTableSummary
  */
-export const zDatasetSummary = z.object({
+export const zDataTableSummary = z.object({
     null_count: z.int().optional().default(0),
     numeric: z.record(z.string(), zNumericStats).optional()
 });
 
 /**
- * DatasetInfo
+ * DataTableInfo
  */
-export const zDatasetInfo = z.object({
-    columns_json: z.array(zDatasetColumn),
+export const zDataTableInfo = z.object({
+    columns_json: z.array(zDataTableColumn),
     created_at: z.iso.datetime(),
     created_by_id: z.uuid(),
     description: z.string().nullable(),
@@ -772,7 +772,7 @@ export const zDatasetInfo = z.object({
     id: z.uuid(),
     name: z.string(),
     row_count: z.int().nullable(),
-    summary_json: zDatasetSummary,
+    summary_json: zDataTableSummary,
     updated_at: z.iso.datetime(),
     workspace_id: z.uuid()
 });
@@ -1022,17 +1022,17 @@ export const zPreviewRow = z.record(z.string(), zScalar);
 export const zCleanResult = z.object({
     after: zCleanCounts,
     before: zCleanCounts,
-    columns: z.array(zDatasetColumn),
-    dataset: zDatasetInfo.nullish(),
+    columns: z.array(zDataTableColumn),
     preview_rows: z.array(zPreviewRow),
-    summary: zDatasetSummary
+    summary: zDataTableSummary,
+    table: zDataTableInfo.nullish()
 });
 
 /**
- * DatasetDetail
+ * DataTableDetail
  */
-export const zDatasetDetail = z.object({
-    columns_json: z.array(zDatasetColumn),
+export const zDataTableDetail = z.object({
+    columns_json: z.array(zDataTableColumn),
     created_at: z.iso.datetime(),
     created_by_id: z.uuid(),
     description: z.string().nullable(),
@@ -1041,7 +1041,7 @@ export const zDatasetDetail = z.object({
     name: z.string(),
     preview_rows: z.array(zPreviewRow),
     row_count: z.int().nullable(),
-    summary_json: zDatasetSummary,
+    summary_json: zDataTableSummary,
     updated_at: z.iso.datetime(),
     workspace_id: z.uuid()
 });
@@ -1626,87 +1626,87 @@ export const zRegisterByInviteBody = zRegisterRequest;
  */
 export const zRegisterByInviteResponse = zTokenResponseCollabRole;
 
-export const zListDatasetsHeaders = z.object({
+export const zListDataTablesHeaders = z.object({
     'X-Workspace-ID': z.uuid()
 });
 
 /**
- * Response Listdatasets
+ * Response Listdatatables
  *
  * Successful Response
  */
-export const zListDatasetsResponse = z.array(zDatasetInfo);
+export const zListDataTablesResponse = z.array(zDataTableInfo);
 
-export const zCreateDatasetBody = zBodyCreateDataset;
+export const zCreateDataTableBody = zBodyCreateDataTable;
 
-export const zCreateDatasetHeaders = z.object({
+export const zCreateDataTableHeaders = z.object({
     'X-Workspace-ID': z.uuid()
 });
 
 /**
  * Successful Response
  */
-export const zCreateDatasetResponse = zDatasetInfo;
+export const zCreateDataTableResponse = zDataTableInfo;
 
-export const zDeleteDatasetHeaders = z.object({
+export const zDeleteDataTableHeaders = z.object({
     'X-Workspace-ID': z.uuid()
 });
 
-export const zDeleteDatasetPath = z.object({
-    dataset_id: z.uuid()
+export const zDeleteDataTablePath = z.object({
+    table_id: z.uuid()
 });
 
 /**
  * Successful Response
  */
-export const zDeleteDatasetResponse = z.void();
+export const zDeleteDataTableResponse = z.void();
 
-export const zGetDatasetHeaders = z.object({
+export const zGetDataTableHeaders = z.object({
     'X-Workspace-ID': z.uuid()
 });
 
-export const zGetDatasetPath = z.object({
-    dataset_id: z.uuid()
+export const zGetDataTablePath = z.object({
+    table_id: z.uuid()
 });
 
-export const zGetDatasetQuery = z.object({
+export const zGetDataTableQuery = z.object({
     preview_limit: z.int().gte(1).lte(100).optional().default(50)
 });
 
 /**
  * Successful Response
  */
-export const zGetDatasetResponse = zDatasetDetail;
+export const zGetDataTableResponse = zDataTableDetail;
 
-export const zAggregateDatasetBody = zAggregateDataset;
+export const zAggregateDataTableBody = zAggregateDataTable;
 
-export const zAggregateDatasetHeaders = z.object({
+export const zAggregateDataTableHeaders = z.object({
     'X-Workspace-ID': z.uuid()
 });
 
-export const zAggregateDatasetPath = z.object({
-    dataset_id: z.uuid()
+export const zAggregateDataTablePath = z.object({
+    table_id: z.uuid()
 });
 
 /**
  * Successful Response
  */
-export const zAggregateDatasetResponse = zChartData;
+export const zAggregateDataTableResponse = zChartData;
 
-export const zCleanDatasetBody = zCleanDataset;
+export const zCleanDataTableBody = zCleanDataTable;
 
-export const zCleanDatasetHeaders = z.object({
+export const zCleanDataTableHeaders = z.object({
     'X-Workspace-ID': z.uuid()
 });
 
-export const zCleanDatasetPath = z.object({
-    dataset_id: z.uuid()
+export const zCleanDataTablePath = z.object({
+    table_id: z.uuid()
 });
 
 /**
  * Successful Response
  */
-export const zCleanDatasetResponse = zCleanResult;
+export const zCleanDataTableResponse = zCleanResult;
 
 export const zListDocumentsHeaders = z.object({
     'X-Workspace-ID': z.uuid()

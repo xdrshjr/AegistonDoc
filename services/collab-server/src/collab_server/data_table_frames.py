@@ -39,7 +39,7 @@ class NumericStats(Schema):
     std: float | None
 
 
-class DatasetColumn(Schema):
+class DataTableColumn(Schema):
     name: str
     dtype: str
     numeric: bool
@@ -48,7 +48,7 @@ class DatasetColumn(Schema):
     missing_rate: float
 
 
-class DatasetSummary(Schema):
+class DataTableSummary(Schema):
     null_count: int = 0
     numeric: dict[str, NumericStats] = Field(default_factory=dict)
 
@@ -90,7 +90,7 @@ class CleanRule(Schema):
         return self
 
 
-class CleanDataset(Schema):
+class CleanDataTable(Schema):
     operations: list[CleanRule] = Field(min_length=1, max_length=20)
     preview_only: bool = True
     save_as_new: bool = False
@@ -101,7 +101,7 @@ class CleanCounts(Schema):
     null_count: int
 
 
-class AggregateDataset(Schema):
+class AggregateDataTable(Schema):
     chart_type: ChartType
     x_column: ColumnName
     y_column: ColumnName | None = None
@@ -147,7 +147,7 @@ class ChartData(Schema):
 
 
 def _invalid(detail: str) -> AuthError:
-    return AuthError(422, "INVALID_DATASET", detail)
+    return AuthError(422, "INVALID_DATA_TABLE", detail)
 
 
 def _check_columns(names: list[str]) -> None:
@@ -166,7 +166,9 @@ def _check_columns(names: list[str]) -> None:
 
 def _check_shape(rows: int, columns: int) -> None:
     if rows > MAX_ROWS or rows * columns > MAX_CELLS:
-        raise _invalid(f"Datasets are limited to {MAX_ROWS} rows and {MAX_CELLS} cells")
+        raise _invalid(
+            f"Data tables are limited to {MAX_ROWS} rows and {MAX_CELLS} cells"
+        )
 
 
 def _xlsx(content: bytes) -> pl.DataFrame:
@@ -183,7 +185,7 @@ def _xlsx(content: bytes) -> pl.DataFrame:
     try:
         sheet = workbook.worksheets[0]
         if sheet.max_column and sheet.max_column > MAX_COLUMNS:
-            raise _invalid(f"Datasets are limited to {MAX_COLUMNS} columns")
+            raise _invalid(f"Data tables are limited to {MAX_COLUMNS} columns")
         # Ignore cached dimensions, which may be inaccurate in externally generated XLSX files.
         sheet.reset_dimensions()  # type: ignore[attr-defined]
         rows = sheet.iter_rows(values_only=True)
@@ -220,7 +222,7 @@ def _json(content: bytes) -> pl.DataFrame:
         names.update(dict.fromkeys(row))
         _check_shape(len(rows), len(names))
         if len(names) > MAX_COLUMNS:
-            raise _invalid(f"Datasets are limited to {MAX_COLUMNS} columns")
+            raise _invalid(f"Data tables are limited to {MAX_COLUMNS} columns")
     _check_columns(list(names))
     return pl.from_dicts(rows, infer_schema_length=None, strict=False)
 
@@ -240,7 +242,7 @@ def _normalize(frame: pl.DataFrame) -> pl.DataFrame:
 
 def read_frame(content: bytes, file_format: FileFormat) -> pl.DataFrame:
     if len(content) > MAX_FRAME_BYTES:
-        raise _invalid("The stored dataset exceeds the size limit")
+        raise _invalid("The stored data table exceeds the size limit")
     try:
         match file_format:
             case "csv":
@@ -266,7 +268,7 @@ def read_frame(content: bytes, file_format: FileFormat) -> pl.DataFrame:
         _check_columns(frame.columns)
         _check_shape(frame.height, frame.width)
         if frame.estimated_size() > MAX_FRAME_BYTES:
-            raise _invalid("The expanded dataset exceeds the size limit")
+            raise _invalid("The expanded data table exceeds the size limit")
         return _normalize(frame)
     except AuthError:
         raise
@@ -280,7 +282,7 @@ def parquet_bytes(frame: pl.DataFrame) -> bytes:
     try:
         frame.write_parquet(output)
     except (pl.exceptions.PolarsError, ValueError, TypeError) as exc:
-        raise _invalid("The dataset contains unsupported column values") from exc
+        raise _invalid("The data table contains unsupported column values") from exc
     return output.getvalue()
 
 
@@ -321,14 +323,14 @@ def _number(value: object) -> float | None:
     return None
 
 
-def describe(frame: pl.DataFrame) -> tuple[list[DatasetColumn], DatasetSummary]:
+def describe(frame: pl.DataFrame) -> tuple[list[DataTableColumn], DataTableSummary]:
     columns = []
     numeric = {}
     for name, dtype in frame.schema.items():
         values = frame[name]
         missing = values.null_count()
         columns.append(
-            DatasetColumn(
+            DataTableColumn(
                 name=name,
                 dtype=str(dtype),
                 numeric=dtype.is_numeric(),
@@ -346,7 +348,7 @@ def describe(frame: pl.DataFrame) -> tuple[list[DatasetColumn], DatasetSummary]:
                 median=_number(numbers.median()),
                 std=_number(numbers.std()),
             )
-    return columns, DatasetSummary(
+    return columns, DataTableSummary(
         null_count=sum(col.null_count for col in columns), numeric=numeric
     )
 
@@ -415,7 +417,7 @@ def clean_frame(frame: pl.DataFrame, rules: list[CleanRule]) -> pl.DataFrame:
         except (pl.exceptions.PolarsError, TypeError, ValueError) as exc:
             raise _invalid(f"Invalid data or parameters for {rule.op}") from exc
         if frame.estimated_size() > MAX_FRAME_BYTES:
-            raise _invalid("The cleaned dataset exceeds the size limit")
+            raise _invalid("The cleaned data table exceeds the size limit")
     return _normalize(frame)
 
 
@@ -425,7 +427,7 @@ def _label(value: object) -> str:
 
 
 def _chart(
-    frame: pl.DataFrame, data: AggregateDataset, *, x: pl.Expr, y: pl.Expr | None
+    frame: pl.DataFrame, data: AggregateDataTable, *, x: pl.Expr, y: pl.Expr | None
 ) -> ChartData:
     source = frame.select(
         x.alias("x"),
@@ -540,7 +542,7 @@ def _chart(
     )
 
 
-def aggregate(frame: pl.DataFrame, data: AggregateDataset) -> ChartData:
+def aggregate(frame: pl.DataFrame, data: AggregateDataTable) -> ChartData:
     _require_columns(
         frame, [name for name in (data.x_column, data.y_column, data.group_by) if name]
     )

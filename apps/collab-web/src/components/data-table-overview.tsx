@@ -1,10 +1,10 @@
 import { useState } from "react"
 import {
-  cleanDataset,
+  cleanDataTable,
   type CleanRule,
   type CleanResult,
-  type DatasetDetail,
-  type DatasetInfo,
+  type DataTableDetail,
+  type DataTableInfo,
   type PreviewRow,
 } from "@workspace/api-client/collab"
 import { Button } from "@workspace/ui/components/button"
@@ -32,7 +32,7 @@ function PreviewTable({
   columns,
   rows,
 }: {
-  columns: DatasetDetail["columns_json"]
+  columns: DataTableDetail["columns_json"]
   rows: PreviewRow[]
 }) {
   if (!rows.length) return <p className="text-muted-foreground">没有可预览的数据行。</p>
@@ -72,16 +72,16 @@ function PreviewTable({
   )
 }
 
-export function DatasetOverview({
-  dataset,
+export function DataTableOverview({
+  table,
   options,
   writable,
   onSaved,
 }: {
-  dataset: DatasetDetail
+  table: DataTableDetail
   options: WorkspaceOptions
   writable: boolean
-  onSaved: (dataset: DatasetInfo) => Promise<void>
+  onSaved: (table: DataTableInfo) => Promise<void>
 }) {
   const [rules, setRules] = useState<CleanRule[]>([])
   const [op, setOp] = useState<CleanRule["op"]>("drop_nulls")
@@ -102,7 +102,7 @@ export function DatasetOverview({
               ? { ...item, numeric: true }
               : item,
         ),
-      dataset.columns_json,
+      table.columns_json,
     )
     .filter((item) => op !== "filter_range" || item.numeric)
     .filter((item) => op !== "trim_whitespace" || item.dtype === "String")
@@ -118,9 +118,9 @@ export function DatasetOverview({
     if (!rules.length || (!previewOnly && !writable)) return
     setSaved(false)
     void task.run(async () => {
-      const { data } = await cleanDataset({
+      const { data } = await cleanDataTable({
         ...options,
-        path: { dataset_id: dataset.id },
+        path: { table_id: table.id },
         body: {
           operations: rules,
           preview_only: previewOnly,
@@ -128,10 +128,10 @@ export function DatasetOverview({
         },
       })
       setResult(data)
-      if (data.dataset) {
+      if (data.table) {
         setRules([])
         setSaved(true)
-        await onSaved(data.dataset)
+        await onSaved(data.table)
       }
     })
   }
@@ -163,8 +163,8 @@ export function DatasetOverview({
               </tr>
             </thead>
             <tbody>
-              {dataset.columns_json.map((column) => {
-                const stats = dataset.summary_json.numeric?.[column.name]
+              {table.columns_json.map((column) => {
+                const stats = table.summary_json.numeric?.[column.name]
                 return (
                   <tr key={column.name}>
                     <th scope="row" className={cell + " font-medium"}>
@@ -193,7 +193,7 @@ export function DatasetOverview({
 
       <section aria-label="数据预览" className="space-y-2">
         <h2 className="text-sm font-semibold">数据预览</h2>
-        <PreviewTable columns={dataset.columns_json} rows={dataset.preview_rows} />
+        <PreviewTable columns={table.columns_json} rows={table.preview_rows} />
       </section>
 
       <section aria-label="数据清洗" className="space-y-3 border-t border-[var(--line-panel)] pt-4">
@@ -325,7 +325,7 @@ export function DatasetOverview({
                   disabled={task.busy}
                   onChange={(event) => setSaveAsNew(event.target.checked)}
                 />
-                另存为新数据集
+                另存为新数据表
               </label>
             </>
           )}
