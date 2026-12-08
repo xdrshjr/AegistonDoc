@@ -1,7 +1,21 @@
 <!doctype html>
-<html lang="zh-CN" class="dark" data-app="kb">
+<html lang="zh-CN" data-app="kb">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      ;(() => {
+        let saved = null
+        try {
+          saved = localStorage.getItem("theme")
+        } catch {}
+        const theme =
+          saved === "light" || saved === "dark" || saved === "system" ? saved : "system"
+        const dark =
+          theme === "dark" ||
+          (theme === "system" && window.matchMedia?.("(prefers-color-scheme: dark)")?.matches)
+        document.documentElement.classList.add(dark ? "dark" : "light")
+      })()
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>学术知识库构建与服务平台 · AegistonDoc</title>
   </head>

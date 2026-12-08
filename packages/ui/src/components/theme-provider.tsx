@@ -22,6 +22,10 @@ function isTheme(value: string | null): value is Theme {
   return value === "light" || value === "dark" || value === "system"
 }
 
+function getSystemDarkMedia() {
+  return window.matchMedia?.("(prefers-color-scheme: dark)") ?? null
+}
+
 const ThemeContext = createContext<{
   theme: Theme
   dark: boolean
@@ -31,20 +35,27 @@ const ThemeContext = createContext<{
 export function ThemeProvider({
   children,
   app,
-  defaultTheme = "dark",
+  defaultTheme = "system",
   storageKey = "theme",
 }: ThemeProviderProps) {
   const [theme, updateTheme] = useState<Theme>(() => {
-    const saved = localStorage.getItem(storageKey)
-    return isTheme(saved) ? saved : defaultTheme
+    try {
+      const saved = localStorage.getItem(storageKey)
+      if (isTheme(saved)) return saved
+    } catch {
+      // Storage can be unavailable when browser access is restricted.
+    }
+    return defaultTheme
   })
 
-  const [dark, setDark] = useState(theme === "dark")
+  const [dark, setDark] = useState(
+    () => theme === "dark" || (theme === "system" && getSystemDarkMedia()?.matches === true),
+  )
 
   useLayoutEffect(() => {
     const root = document.documentElement
     if (app) root.dataset.app = app
-    const media = theme === "system" ? window.matchMedia("(prefers-color-scheme: dark)") : null
+    const media = theme === "system" ? getSystemDarkMedia() : null
     function apply() {
       const dark = theme === "dark" || media?.matches === true
       setDark(dark)
@@ -58,16 +69,24 @@ export function ThemeProvider({
 
   useEffect(() => {
     function sync(event: StorageEvent) {
-      if (event.storageArea === localStorage && (event.key === storageKey || event.key === null)) {
-        updateTheme(isTheme(event.newValue) ? event.newValue : defaultTheme)
+      if (event.key !== storageKey && event.key !== null) return
+      try {
+        if (event.storageArea !== localStorage) return
+      } catch {
+        return
       }
+      updateTheme(isTheme(event.newValue) ? event.newValue : defaultTheme)
     }
     window.addEventListener("storage", sync)
     return () => window.removeEventListener("storage", sync)
   }, [storageKey, defaultTheme])
 
   function setTheme(next: Theme) {
-    localStorage.setItem(storageKey, next)
+    try {
+      localStorage.setItem(storageKey, next)
+    } catch {
+      // Keep the selection for this tab even when it cannot be saved.
+    }
     updateTheme(next)
   }
   return <ThemeContext.Provider value={{ theme, dark, setTheme }}>{children}</ThemeContext.Provider>

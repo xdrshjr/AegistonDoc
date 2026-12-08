@@ -8,7 +8,12 @@ import { Alert } from "../src/components/alert"
 import { Badge } from "../src/components/badge"
 import { Button } from "../src/components/button"
 import { Input } from "../src/components/input"
-import { ThemeProvider, ThemeToggle, ThemeCycleButton } from "../src/components/theme-provider"
+import {
+  ThemeProvider,
+  ThemeToggle,
+  ThemeCycleButton,
+  useTheme,
+} from "../src/components/theme-provider"
 
 import { Icons, IconSlot, StatusRing, LoadBars } from "../src/components/icons"
 import {
@@ -22,73 +27,128 @@ import { ListGroupHeader, ListRow } from "../src/components/table"
 
 const root = document.documentElement
 
+function mockSystemTheme(matches: boolean) {
+  const media = Object.assign(new EventTarget(), { matches })
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn(() => media),
+  )
+  return (matches: boolean) => {
+    media.matches = matches
+    act(() => {
+      media.dispatchEvent(new Event("change"))
+    })
+  }
+}
+
 afterEach(() => {
   cleanup()
   root.classList.remove("dark", "light")
   delete root.dataset.app
+  vi.restoreAllMocks()
   localStorage.clear()
   vi.unstubAllGlobals()
 })
 
-it.each(["collab", "kb"] as const)("defaults the %s workbench to dark", (app) => {
-  render(
-    <ThemeProvider app={app}>
-      <ThemeToggle />
-    </ThemeProvider>,
-  )
-  expect(root.dataset.app).toBe(app)
-  expect(root.classList.contains("light")).toBe(false)
-  expect(root.classList.contains("dark")).toBe(true)
-})
+it.each([
+  ["collab", undefined, "light"],
+  ["collab", false, "light"],
+  ["collab", true, "dark"],
+  ["kb", undefined, "light"],
+  ["kb", false, "light"],
+  ["kb", true, "dark"],
+] as const)(
+  "defaults the %s workbench to system (prefers dark: %s, appearance: %s)",
+  (app, matches, appearance) => {
+    if (matches === undefined) vi.stubGlobal("matchMedia", undefined)
+    else mockSystemTheme(matches)
 
-it("cycles dark and light, persists the choice and ignores the unmodified d key", () => {
+    const renderedDark: boolean[] = []
+    function ThemeProbe() {
+      const { dark } = useTheme()
+      renderedDark.push(dark)
+      return <ThemeToggle />
+    }
+
+    render(
+      <ThemeProvider app={app}>
+        <ThemeProbe />
+      </ThemeProvider>,
+    )
+    expect(screen.getByRole<HTMLSelectElement>("combobox", { name: "界面主题" }).value).toBe(
+      "system",
+    )
+    expect(renderedDark[0]).toBe(appearance === "dark")
+    expect(root.dataset.app).toBe(app)
+    expect(root.classList.contains("light")).toBe(appearance === "light")
+    expect(root.classList.contains("dark")).toBe(appearance === "dark")
+  },
+)
+
+it("cycles light and dark, persists the choice and ignores the unmodified d key", () => {
+  mockSystemTheme(false)
   const shell = (
     <ThemeProvider app="kb">
       <ThemeCycleButton />
     </ThemeProvider>
   )
   const view = render(shell)
-  fireEvent.click(screen.getByRole("button", { name: "切换至亮色" }))
-  expect(root.classList.contains("light")).toBe(true)
-  expect(localStorage.getItem("theme")).toBe("light")
-  fireEvent.keyDown(document.body, { key: "d" })
-  expect(root.classList.contains("light")).toBe(true)
-  view.unmount()
-  root.classList.remove("light")
-  render(shell)
   expect(root.classList.contains("light")).toBe(true)
   fireEvent.click(screen.getByRole("button", { name: "切换至暗色" }))
   expect(root.classList.contains("dark")).toBe(true)
   expect(localStorage.getItem("theme")).toBe("dark")
+  fireEvent.keyDown(document.body, { key: "d" })
+  expect(root.classList.contains("dark")).toBe(true)
+  expect(localStorage.getItem("theme")).toBe("dark")
+  view.unmount()
+  root.classList.remove("dark")
+  render(shell)
+  expect(root.classList.contains("dark")).toBe(true)
+  fireEvent.click(screen.getByRole("button", { name: "切换至亮色" }))
+  expect(root.classList.contains("light")).toBe(true)
+  expect(localStorage.getItem("theme")).toBe("light")
 })
 
-it("tracks system changes only while the explicit system option is selected", () => {
-  const media = Object.assign(new EventTarget(), { matches: true })
-  vi.stubGlobal(
-    "matchMedia",
-    vi.fn(() => media),
-  )
+it("tracks system changes by default and keeps explicit light and dark choices", () => {
+  const setSystemDark = mockSystemTheme(true)
   render(
     <ThemeProvider>
       <ThemeToggle />
     </ThemeProvider>,
   )
   const toggle = screen.getByRole("combobox", { name: "界面主题" })
-  fireEvent.change(toggle, { target: { value: "system" } })
   expect(root.classList.contains("dark")).toBe(true)
-  expect(localStorage.getItem("theme")).toBe("system")
-  media.matches = false
-  act(() => {
-    media.dispatchEvent(new Event("change"))
-  })
+  setSystemDark(false)
   expect(root.classList.contains("light")).toBe(true)
   fireEvent.change(toggle, { target: { value: "light" } })
-  media.matches = true
-  act(() => {
-    media.dispatchEvent(new Event("change"))
-  })
-  expect(root.classList.contains("dark")).toBe(false)
+  setSystemDark(true)
+  expect(root.classList.contains("light")).toBe(true)
   expect(localStorage.getItem("theme")).toBe("light")
+  fireEvent.change(toggle, { target: { value: "dark" } })
+  setSystemDark(false)
+  expect(root.classList.contains("dark")).toBe(true)
+  expect(localStorage.getItem("theme")).toBe("dark")
+})
+
+it("falls back to system and keeps in-tab choices when storage throws", () => {
+  mockSystemTheme(true)
+  vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+    throw new DOMException("Storage access denied", "SecurityError")
+  })
+  vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    throw new DOMException("Storage access denied", "SecurityError")
+  })
+  render(
+    <ThemeProvider>
+      <ThemeToggle />
+    </ThemeProvider>,
+  )
+  const toggle = screen.getByRole<HTMLSelectElement>("combobox", { name: "界面主题" })
+  expect(toggle.value).toBe("system")
+  expect(root.classList.contains("dark")).toBe(true)
+  fireEvent.change(toggle, { target: { value: "light" } })
+  expect(toggle.value).toBe("light")
+  expect(root.classList.contains("light")).toBe(true)
 })
 
 it.each([

@@ -1,7 +1,21 @@
 <!doctype html>
-<html lang="zh-CN" class="dark" data-app="collab">
+<html lang="zh-CN" data-app="collab">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      ;(() => {
+        let saved = null
+        try {
+          saved = localStorage.getItem("theme")
+        } catch {}
+        const theme =
+          saved === "light" || saved === "dark" || saved === "system" ? saved : "system"
+        const dark =
+          theme === "dark" ||
+          (theme === "system" && window.matchMedia?.("(prefers-color-scheme: dark)")?.matches)
+        document.documentElement.classList.add(dark ? "dark" : "light")
+      })()
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>生成式智能学术人机协作系统 · AegistonDoc</title>
   </head>
