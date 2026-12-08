@@ -4,8 +4,8 @@ import { type DefaultError, type InfiniteData, infiniteQueryOptions, queryOption
 import type { AxiosError } from 'axios';
 
 import { client } from '../client.gen';
-import { acquireDocumentLease, addMember, aggregateDataTable, changePassword, cleanDataTable, completeDocumentUpload, convertDocumentContent, createDataTable, createDocument, createInviteCode, createThread, createUser, createWorkspace, deleteDataTable, deleteDocument, deleteKbConnection, deleteMemoryFile, deleteModelSlot, deleteThread, exportDocument, getAuthMe, getDataTable, getDocument, getDocumentLease, getHealth, getKbConnection, getThread, getThreadState, importUsersCsv, inspectDocument, listAuditLogs, listDataTables, listDocuments, listErrorLogs, listInviteCodes, listMembers, listMemoryFiles, listModelSlots, listThreads, listUsers, listWorkspaces, login, logout, type Options, presignDocumentDownload, presignDocumentUpload, putModelSlot, readMemoryFile, recordReviewDecision, refresh, registerByInvite, releaseDocumentLease, removeMember, resetPassword, revokeInviteCode, saveKbConnection, searchPreferences, testKbConnection, testModelSlot, updateDocument, updateMember, updateThread, updateUser, writeMemoryFile, writePreference } from '../sdk.gen';
-import type { AcquireDocumentLeaseData, AcquireDocumentLeaseError, AcquireDocumentLeaseResponse, AddMemberData, AddMemberError, AddMemberResponse, AggregateDataTableData, AggregateDataTableError, AggregateDataTableResponse, ChangePasswordData, ChangePasswordError, ChangePasswordResponse, CleanDataTableData, CleanDataTableError, CleanDataTableResponse, CompleteDocumentUploadData, CompleteDocumentUploadError, CompleteDocumentUploadResponse, ConvertDocumentContentData, ConvertDocumentContentError, ConvertDocumentContentResponse, CreateDataTableData, CreateDataTableError, CreateDataTableResponse, CreateDocumentData, CreateDocumentError, CreateDocumentResponse, CreateInviteCodeData, CreateInviteCodeError, CreateInviteCodeResponse, CreateThreadData, CreateThreadError, CreateThreadResponse, CreateUserData, CreateUserError, CreateUserResponse, CreateWorkspaceData, CreateWorkspaceError, CreateWorkspaceResponse, DeleteDataTableData, DeleteDataTableError, DeleteDataTableResponse, DeleteDocumentData, DeleteDocumentError, DeleteDocumentResponse, DeleteKbConnectionData, DeleteKbConnectionResponse, DeleteMemoryFileData, DeleteMemoryFileError, DeleteMemoryFileResponse, DeleteModelSlotData, DeleteModelSlotError, DeleteModelSlotResponse, DeleteThreadData, DeleteThreadError, DeleteThreadResponse, ExportDocumentData, ExportDocumentError, ExportDocumentResponse, GetAuthMeData, GetAuthMeResponse, GetDataTableData, GetDataTableError, GetDataTableResponse, GetDocumentData, GetDocumentError, GetDocumentLeaseData, GetDocumentLeaseError, GetDocumentLeaseResponse, GetDocumentResponse, GetHealthData, GetHealthResponse, GetKbConnectionData, GetKbConnectionResponse, GetThreadData, GetThreadError, GetThreadResponse, GetThreadStateData, GetThreadStateError, GetThreadStateResponse, ImportUsersCsvData, ImportUsersCsvError, ImportUsersCsvResponse, InspectDocumentData, InspectDocumentError, InspectDocumentResponse, ListAuditLogsData, ListAuditLogsError, ListAuditLogsResponse, ListDataTablesData, ListDataTablesError, ListDataTablesResponse, ListDocumentsData, ListDocumentsError, ListDocumentsResponse, ListErrorLogsData, ListErrorLogsError, ListErrorLogsResponse, ListInviteCodesData, ListInviteCodesError, ListInviteCodesResponse, ListMembersData, ListMembersError, ListMembersResponse, ListMemoryFilesData, ListMemoryFilesError, ListMemoryFilesResponse, ListModelSlotsData, ListModelSlotsResponse, ListThreadsData, ListThreadsError, ListThreadsResponse, ListUsersData, ListUsersError, ListUsersResponse, ListWorkspacesData, ListWorkspacesResponse, LoginData, LoginError, LoginResponse, LogoutData, LogoutError, LogoutResponse, PresignDocumentDownloadData, PresignDocumentDownloadError, PresignDocumentDownloadResponse, PresignDocumentUploadData, PresignDocumentUploadError, PresignDocumentUploadResponse, PutModelSlotData, PutModelSlotError, PutModelSlotResponse, ReadMemoryFileData, ReadMemoryFileError, ReadMemoryFileResponse, RecordReviewDecisionData, RecordReviewDecisionError, RecordReviewDecisionResponse, RefreshData, RefreshError, RefreshResponse, RegisterByInviteData, RegisterByInviteError, RegisterByInviteResponse, ReleaseDocumentLeaseData, ReleaseDocumentLeaseError, ReleaseDocumentLeaseResponse, RemoveMemberData, RemoveMemberError, RemoveMemberResponse, ResetPasswordData, ResetPasswordError, ResetPasswordResponse, RevokeInviteCodeData, RevokeInviteCodeError, RevokeInviteCodeResponse, SaveKbConnectionData, SaveKbConnectionError, SaveKbConnectionResponse, SearchPreferencesData, SearchPreferencesError, SearchPreferencesResponse, TestKbConnectionData, TestKbConnectionError, TestKbConnectionResponse, TestModelSlotData, TestModelSlotError, TestModelSlotResponse, UpdateDocumentData, UpdateDocumentError, UpdateDocumentResponse, UpdateMemberData, UpdateMemberError, UpdateMemberResponse, UpdateThreadData, UpdateThreadError, UpdateThreadResponse, UpdateUserData, UpdateUserError, UpdateUserResponse, WriteMemoryFileData, WriteMemoryFileError, WriteMemoryFileResponse, WritePreferenceData, WritePreferenceError, WritePreferenceResponse } from '../types.gen';
+import { acquireDocumentLease, addMember, aggregateDataTable, askLibraryQuestion, changePassword, cleanDataTable, completeDocumentUpload, convertDocumentContent, createDataTable, createDocument, createInviteCode, createThread, createUser, createWorkspace, deleteDataTable, deleteDocument, deleteKbConnection, deleteMemoryFile, deleteModelSlot, deleteThread, exportDocument, getAuthMe, getDataTable, getDocument, getDocumentLease, getHealth, getKbConnection, getLibraryDocument, getThread, getThreadState, importUsersCsv, inspectDocument, listAuditLogs, listDataTables, listDocuments, listErrorLogs, listInviteCodes, listLibraryDocumentChunks, listLibraryDocuments, listMembers, listMemoryFiles, listModelSlots, listThreads, listUsers, listWorkspaces, login, logout, type Options, presignDocumentDownload, presignDocumentUpload, putModelSlot, readMemoryFile, recordReviewDecision, refresh, registerByInvite, releaseDocumentLease, removeMember, resetPassword, retrieveLibrary, revokeInviteCode, saveKbConnection, searchPreferences, testKbConnection, testModelSlot, updateDocument, updateMember, updateThread, updateUser, writeMemoryFile, writePreference } from '../sdk.gen';
+import type { AcquireDocumentLeaseData, AcquireDocumentLeaseError, AcquireDocumentLeaseResponse, AddMemberData, AddMemberError, AddMemberResponse, AggregateDataTableData, AggregateDataTableError, AggregateDataTableResponse, AskLibraryQuestionData, AskLibraryQuestionError, AskLibraryQuestionResponse, ChangePasswordData, ChangePasswordError, ChangePasswordResponse, CleanDataTableData, CleanDataTableError, CleanDataTableResponse, CompleteDocumentUploadData, CompleteDocumentUploadError, CompleteDocumentUploadResponse, ConvertDocumentContentData, ConvertDocumentContentError, ConvertDocumentContentResponse, CreateDataTableData, CreateDataTableError, CreateDataTableResponse, CreateDocumentData, CreateDocumentError, CreateDocumentResponse, CreateInviteCodeData, CreateInviteCodeError, CreateInviteCodeResponse, CreateThreadData, CreateThreadError, CreateThreadResponse, CreateUserData, CreateUserError, CreateUserResponse, CreateWorkspaceData, CreateWorkspaceError, CreateWorkspaceResponse, DeleteDataTableData, DeleteDataTableError, DeleteDataTableResponse, DeleteDocumentData, DeleteDocumentError, DeleteDocumentResponse, DeleteKbConnectionData, DeleteKbConnectionResponse, DeleteMemoryFileData, DeleteMemoryFileError, DeleteMemoryFileResponse, DeleteModelSlotData, DeleteModelSlotError, DeleteModelSlotResponse, DeleteThreadData, DeleteThreadError, DeleteThreadResponse, ExportDocumentData, ExportDocumentError, ExportDocumentResponse, GetAuthMeData, GetAuthMeResponse, GetDataTableData, GetDataTableError, GetDataTableResponse, GetDocumentData, GetDocumentError, GetDocumentLeaseData, GetDocumentLeaseError, GetDocumentLeaseResponse, GetDocumentResponse, GetHealthData, GetHealthResponse, GetKbConnectionData, GetKbConnectionResponse, GetLibraryDocumentData, GetLibraryDocumentError, GetLibraryDocumentResponse, GetThreadData, GetThreadError, GetThreadResponse, GetThreadStateData, GetThreadStateError, GetThreadStateResponse, ImportUsersCsvData, ImportUsersCsvError, ImportUsersCsvResponse, InspectDocumentData, InspectDocumentError, InspectDocumentResponse, ListAuditLogsData, ListAuditLogsError, ListAuditLogsResponse, ListDataTablesData, ListDataTablesError, ListDataTablesResponse, ListDocumentsData, ListDocumentsError, ListDocumentsResponse, ListErrorLogsData, ListErrorLogsError, ListErrorLogsResponse, ListInviteCodesData, ListInviteCodesError, ListInviteCodesResponse, ListLibraryDocumentChunksData, ListLibraryDocumentChunksError, ListLibraryDocumentChunksResponse, ListLibraryDocumentsData, ListLibraryDocumentsError, ListLibraryDocumentsResponse, ListMembersData, ListMembersError, ListMembersResponse, ListMemoryFilesData, ListMemoryFilesError, ListMemoryFilesResponse, ListModelSlotsData, ListModelSlotsResponse, ListThreadsData, ListThreadsError, ListThreadsResponse, ListUsersData, ListUsersError, ListUsersResponse, ListWorkspacesData, ListWorkspacesResponse, LoginData, LoginError, LoginResponse, LogoutData, LogoutError, LogoutResponse, PresignDocumentDownloadData, PresignDocumentDownloadError, PresignDocumentDownloadResponse, PresignDocumentUploadData, PresignDocumentUploadError, PresignDocumentUploadResponse, PutModelSlotData, PutModelSlotError, PutModelSlotResponse, ReadMemoryFileData, ReadMemoryFileError, ReadMemoryFileResponse, RecordReviewDecisionData, RecordReviewDecisionError, RecordReviewDecisionResponse, RefreshData, RefreshError, RefreshResponse, RegisterByInviteData, RegisterByInviteError, RegisterByInviteResponse, ReleaseDocumentLeaseData, ReleaseDocumentLeaseError, ReleaseDocumentLeaseResponse, RemoveMemberData, RemoveMemberError, RemoveMemberResponse, ResetPasswordData, ResetPasswordError, ResetPasswordResponse, RetrieveLibraryData, RetrieveLibraryError, RetrieveLibraryResponse, RevokeInviteCodeData, RevokeInviteCodeError, RevokeInviteCodeResponse, SaveKbConnectionData, SaveKbConnectionError, SaveKbConnectionResponse, SearchPreferencesData, SearchPreferencesError, SearchPreferencesResponse, TestKbConnectionData, TestKbConnectionError, TestKbConnectionResponse, TestModelSlotData, TestModelSlotError, TestModelSlotResponse, UpdateDocumentData, UpdateDocumentError, UpdateDocumentResponse, UpdateMemberData, UpdateMemberError, UpdateMemberResponse, UpdateThreadData, UpdateThreadError, UpdateThreadResponse, UpdateUserData, UpdateUserError, UpdateUserResponse, WriteMemoryFileData, WriteMemoryFileError, WriteMemoryFileResponse, WritePreferenceData, WritePreferenceError, WritePreferenceResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseURL' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -985,6 +985,154 @@ export const getHealthOptions = (options?: Options<GetHealthData>) => queryOptio
     },
     queryKey: getHealthQueryKey(options)
 });
+
+export const listLibraryDocumentsQueryKey = (options?: Options<ListLibraryDocumentsData>) => createQueryKey('listLibraryDocuments', options);
+
+/**
+ * List Documents
+ */
+export const listLibraryDocumentsOptions = (options?: Options<ListLibraryDocumentsData>) => queryOptions<ListLibraryDocumentsResponse, AxiosError<ListLibraryDocumentsError>, ListLibraryDocumentsResponse, ReturnType<typeof listLibraryDocumentsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listLibraryDocuments({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listLibraryDocumentsQueryKey(options)
+});
+
+export const listLibraryDocumentsInfiniteQueryKey = (options?: Options<ListLibraryDocumentsData>): QueryKey<Options<ListLibraryDocumentsData>> => createQueryKey('listLibraryDocuments', options, true);
+
+/**
+ * List Documents
+ */
+export const listLibraryDocumentsInfiniteOptions = (options?: Options<ListLibraryDocumentsData>) => {
+    const opts = infiniteQueryOptions<ListLibraryDocumentsResponse, AxiosError<ListLibraryDocumentsError>, InfiniteData<ListLibraryDocumentsResponse>, QueryKey<Options<ListLibraryDocumentsData>>, number | Pick<QueryKey<Options<ListLibraryDocumentsData>>[0], 'body' | 'headers' | 'path' | 'query'>>(
+    // @ts-ignore
+    {
+        queryFn: async ({ pageParam, queryKey, signal }) => {
+            // @ts-ignore
+            const page: Pick<QueryKey<Options<ListLibraryDocumentsData>>[0], 'body' | 'headers' | 'path' | 'query'> = typeof pageParam === 'object' ? pageParam : {
+                query: {
+                    page: pageParam
+                }
+            };
+            const params = createInfiniteParams(queryKey, page);
+            const { data } = await listLibraryDocuments({
+                ...options,
+                ...params,
+                signal,
+                throwOnError: true
+            });
+            return data;
+        },
+        queryKey: listLibraryDocumentsInfiniteQueryKey(options)
+    });
+    return opts as Omit<typeof opts, 'initialData'>;
+};
+
+export const getLibraryDocumentQueryKey = (options: Options<GetLibraryDocumentData>) => createQueryKey('getLibraryDocument', options);
+
+/**
+ * Get Document
+ */
+export const getLibraryDocumentOptions = (options: Options<GetLibraryDocumentData>) => queryOptions<GetLibraryDocumentResponse, AxiosError<GetLibraryDocumentError>, GetLibraryDocumentResponse, ReturnType<typeof getLibraryDocumentQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getLibraryDocument({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getLibraryDocumentQueryKey(options)
+});
+
+export const listLibraryDocumentChunksQueryKey = (options: Options<ListLibraryDocumentChunksData>) => createQueryKey('listLibraryDocumentChunks', options);
+
+/**
+ * List Document Chunks
+ */
+export const listLibraryDocumentChunksOptions = (options: Options<ListLibraryDocumentChunksData>) => queryOptions<ListLibraryDocumentChunksResponse, AxiosError<ListLibraryDocumentChunksError>, ListLibraryDocumentChunksResponse, ReturnType<typeof listLibraryDocumentChunksQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listLibraryDocumentChunks({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listLibraryDocumentChunksQueryKey(options)
+});
+
+export const listLibraryDocumentChunksInfiniteQueryKey = (options: Options<ListLibraryDocumentChunksData>): QueryKey<Options<ListLibraryDocumentChunksData>> => createQueryKey('listLibraryDocumentChunks', options, true);
+
+/**
+ * List Document Chunks
+ */
+export const listLibraryDocumentChunksInfiniteOptions = (options: Options<ListLibraryDocumentChunksData>) => {
+    const opts = infiniteQueryOptions<ListLibraryDocumentChunksResponse, AxiosError<ListLibraryDocumentChunksError>, InfiniteData<ListLibraryDocumentChunksResponse>, QueryKey<Options<ListLibraryDocumentChunksData>>, number | Pick<QueryKey<Options<ListLibraryDocumentChunksData>>[0], 'body' | 'headers' | 'path' | 'query'>>(
+    // @ts-ignore
+    {
+        queryFn: async ({ pageParam, queryKey, signal }) => {
+            // @ts-ignore
+            const page: Pick<QueryKey<Options<ListLibraryDocumentChunksData>>[0], 'body' | 'headers' | 'path' | 'query'> = typeof pageParam === 'object' ? pageParam : {
+                query: {
+                    page: pageParam
+                }
+            };
+            const params = createInfiniteParams(queryKey, page);
+            const { data } = await listLibraryDocumentChunks({
+                ...options,
+                ...params,
+                signal,
+                throwOnError: true
+            });
+            return data;
+        },
+        queryKey: listLibraryDocumentChunksInfiniteQueryKey(options)
+    });
+    return opts as Omit<typeof opts, 'initialData'>;
+};
+
+/**
+ * Question
+ */
+export const askLibraryQuestionMutation = (options?: Partial<Options<AskLibraryQuestionData>>): UseMutationOptions<AskLibraryQuestionResponse, AxiosError<AskLibraryQuestionError>, Options<AskLibraryQuestionData>> => {
+    const mutationOptions: UseMutationOptions<AskLibraryQuestionResponse, AxiosError<AskLibraryQuestionError>, Options<AskLibraryQuestionData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await askLibraryQuestion({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Retrieve
+ */
+export const retrieveLibraryMutation = (options?: Partial<Options<RetrieveLibraryData>>): UseMutationOptions<RetrieveLibraryResponse, AxiosError<RetrieveLibraryError>, Options<RetrieveLibraryData>> => {
+    const mutationOptions: UseMutationOptions<RetrieveLibraryResponse, AxiosError<RetrieveLibraryError>, Options<RetrieveLibraryData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await retrieveLibrary({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
 
 /**
  * Delete Memory File

@@ -2,11 +2,15 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request
+from shared_py.auth.admin import Paging
 from shared_py.auth.dependencies import Session
+from shared_py.auth.schemas import Page
 from shared_py.auth.security import AuthError
+from sqlalchemy import func, or_, select
 
-from .crawl_routes import Reader
+from .crawl_routes import DocType, KbDocumentInfo, Reader
 from .m2m_auth import require_service_api_key
+from .models import KbConflict, KbDocument, KbDocumentChunk, KbTriple
 from .rag_qa import answer_kb_question, verify_kb_claims
 from .retrieval import hybrid_retrieve
 from .retrieval_graph import get_provenance, get_subgraph
@@ -22,6 +26,7 @@ from .retrieval_schemas import (
     VerifyClaimsResponse,
     VertexLabel,
 )
+from .review_schemas import KbDocumentChunkInfo, KbDocumentDetail
 
 
 async def _require_reader(actor: Reader) -> None:
@@ -119,6 +124,120 @@ def retrieval_routers() -> tuple[APIRouter, APIRouter]:
             request.app.state.storage,
             entity_name=name or None,
             triple_id=triple_id,
+        )
+
+    @external.get(
+        "/documents",
+        operation_id="openListKbDocuments",
+        response_model=Page[KbDocumentInfo],
+        dependencies=[
+            Depends(
+                require_service_api_key(
+                    "kb:retrieve", audit_action="open_api.kb.documents.list"
+                )
+            )
+        ],
+    )
+    async def open_documents(
+        session: Session,
+        paging: Paging,
+        q: Annotated[str | None, Query(max_length=256)] = None,
+        doc_type: DocType | None = None,
+    ):
+        query = select(KbDocument).where(KbDocument.review_status == "approved")
+        if doc_type:
+            query = query.where(KbDocument.doc_type == doc_type)
+        term = q.strip() if q else None
+        if term:
+            query = query.where(
+                or_(
+                    KbDocument.title.bool_op("&@")(term),
+                    KbDocument.venue.bool_op("&@")(term),
+                )
+            )
+        return await paging.fetch(session, query, KbDocument)
+
+    @external.get(
+        "/documents/{doc_id}",
+        operation_id="openGetKbDocumentDetail",
+        response_model=KbDocumentDetail,
+        dependencies=[
+            Depends(
+                require_service_api_key(
+                    "kb:retrieve", audit_action="open_api.kb.documents.detail"
+                )
+            )
+        ],
+    )
+    async def open_document_detail(doc_id: UUID, session: Session) -> KbDocumentDetail:
+        triples = select(KbTriple.id).where(KbTriple.document_id == doc_id)
+        result = (
+            await session.execute(
+                select(
+                    KbDocument,
+                    select(func.count())
+                    .select_from(KbDocumentChunk)
+                    .where(KbDocumentChunk.document_id == doc_id)
+                    .scalar_subquery(),
+                    select(func.count())
+                    .select_from(triples.subquery())
+                    .scalar_subquery(),
+                    select(func.count())
+                    .select_from(KbConflict)
+                    .where(
+                        KbConflict.resolution_status == "open",
+                        or_(
+                            KbConflict.triple_a_id.in_(triples),
+                            KbConflict.triple_b_id.in_(triples),
+                        ),
+                    )
+                    .scalar_subquery(),
+                ).where(KbDocument.id == doc_id, KbDocument.review_status == "approved")
+            )
+        ).one_or_none()
+        if result is None:
+            raise AuthError(404, "KB_DOCUMENT_NOT_FOUND", "Document not found")
+        row, chunk_count, triple_count, open_conflict_count = result
+        return KbDocumentDetail(
+            **KbDocumentInfo.model_validate(row).model_dump(),
+            chunk_count=chunk_count,
+            triple_count=triple_count,
+            open_conflict_count=open_conflict_count,
+        )
+
+    @external.get(
+        "/documents/{doc_id}/chunks",
+        operation_id="openListKbDocumentChunks",
+        response_model=Page[KbDocumentChunkInfo],
+        dependencies=[
+            Depends(
+                require_service_api_key(
+                    "kb:retrieve", audit_action="open_api.kb.documents.chunks"
+                )
+            )
+        ],
+    )
+    async def open_document_chunks(
+        doc_id: UUID,
+        session: Session,
+        paging: Paging,
+        content_type: Annotated[str | None, Query(max_length=32)] = None,
+        page_no: Annotated[int | None, Query(ge=1)] = None,
+    ):
+        approved = select(KbDocument.id).where(
+            KbDocument.id == doc_id, KbDocument.review_status == "approved"
+        )
+        if await session.scalar(approved) is None:
+            raise AuthError(404, "KB_DOCUMENT_NOT_FOUND", "Document not found")
+        query = select(KbDocumentChunk).where(
+            KbDocumentChunk.document_id == doc_id, approved.exists()
+        )
+        if content_type:
+            query = query.where(KbDocumentChunk.content_type == content_type)
+        if page_no is not None:
+            query = query.where(KbDocumentChunk.page_no == page_no)
+        return await paging.fetch(
+            session, query.order_by(KbDocumentChunk.chunk_index), KbDocumentChunk
         )
 
     return internal, external

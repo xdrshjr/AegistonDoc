@@ -411,6 +411,108 @@ async def test_hybrid_retrieval_qa_and_graph(service, literature):
     assert (await client.post(f"{INTERNAL}/retrieve", json=query)).status_code == 401
 
 
+@pytest.fixture
+async def library_documents(service):
+    app, _, _ = service
+    suffix = uuid4().hex
+    async with app.state.db.session_factory.begin() as session:
+        docs = [
+            KbDocument(
+                title=f"Receiver {suffix} {status}",
+                venue=f"Journal {suffix}",
+                doc_type="paper" if status != "rejected" else "standard",
+                sha256=uuid4().hex,
+                file_name="receiver.pdf",
+                oss_key=f"papers/{suffix}/{status}.pdf",
+                review_status=status,
+                parse_status="parsed",
+                page_count=4,
+            )
+            for status in ("approved", "pending", "rejected")
+        ]
+        session.add_all(docs)
+        await session.flush()
+        for doc in docs:
+            session.add_all(
+                [
+                    KbDocumentChunk(
+                        document_id=doc.id,
+                        chunk_index=1,
+                        content_type="formula",
+                        page_no=4,
+                        content="Receiver SNR",
+                        latex_content=FORMULA,
+                    ),
+                    KbDocumentChunk(
+                        document_id=doc.id,
+                        chunk_index=0,
+                        content_type="text",
+                        page_no=1,
+                        content="Abstract",
+                    ),
+                ]
+            )
+
+    try:
+        yield docs, suffix
+    finally:
+        async with app.state.db.session_factory.begin() as session:
+            await session.execute(
+                delete(KbDocument).where(KbDocument.id.in_([doc.id for doc in docs]))
+            )
+
+
+async def test_open_library_requires_a_read_key_and_filters_unreviewed_documents(
+    service, library_documents
+):
+    _, client, roles = service
+    docs, suffix = library_documents
+    issued = await client.post(
+        "/api/v1/admin/service-keys",
+        headers=roles["kb_admin"],
+        json={"name": suffix, "scopes": ["kb:retrieve"]},
+    )
+    assert issued.status_code == 201, issued.text
+    key = {"X-KB-API-Key": issued.json()["api_key"]}
+    directory = f"{OPEN}/documents"
+    detail = f"{directory}/{docs[0].id}"
+    chunks = f"{detail}/chunks"
+    for path in (directory, detail, chunks):
+        for auth in ({}, {"X-KB-API-Key": "kb_live_unknown"}):
+            response = await client.get(path, headers=auth)
+            assert response.status_code == 401
+            assert response.json()["code"] == "INVALID_API_KEY"
+
+    result = assert_ok(
+        await client.get(directory, headers=key, params={"q": f" {suffix} "})
+    )
+    assert result["total"] == 1
+    assert [(item["id"], item["review_status"]) for item in result["items"]] == [
+        (str(docs[0].id), "approved")
+    ]
+    assert assert_ok(
+        await client.get(
+            directory, headers=key, params={"q": suffix, "doc_type": "standard"}
+        )
+    ) == {"items": [], "total": 0}
+    assert assert_ok(await client.get(detail, headers=key))["chunk_count"] == 2
+    first_page = assert_ok(
+        await client.get(chunks, headers=key, params={"page_size": 1})
+    )
+    assert first_page["total"] == 2 and first_page["items"][0]["chunk_index"] == 0
+    formula = assert_ok(
+        await client.get(
+            chunks, headers=key, params={"content_type": "formula", "page_no": 4}
+        )
+    )
+    assert formula["total"] == 1 and formula["items"][0]["latex_content"] == FORMULA
+    for doc_id in (docs[1].id, docs[2].id, uuid4()):
+        for path in (f"{directory}/{doc_id}", f"{directory}/{doc_id}/chunks"):
+            response = await client.get(path, headers=key)
+            assert response.status_code == 404
+            assert response.json()["code"] == "KB_DOCUMENT_NOT_FOUND"
+
+
 async def test_open_routes_scopes_audit_rate_limit_and_claim_verdicts(
     service, literature
 ):

@@ -106,6 +106,10 @@ export function parseBibTeX(source: string): CitationRecord[] {
   }))
 }
 
+export function formatBibTeX(entries: CitationRecord[]): string {
+  return new Cite(entries).format("bibtex").trim()
+}
+
 export function formatCitations(entries: CitationRecord[], style: CitationStyle) {
   if (!entries.length) return []
   const cite = new Cite(entries)

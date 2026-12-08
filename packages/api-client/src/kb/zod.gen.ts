@@ -1930,6 +1930,58 @@ export const zListKbKnowledgeVersionsQuery = z.object({
  */
 export const zListKbKnowledgeVersionsResponse = zPageKbKnowledgeVersionInfo;
 
+export const zOpenListKbDocumentsHeaders = z.object({
+    'X-KB-API-Key': z.string().nullish(),
+    'X-Caller-Trace': z.string().nullish()
+});
+
+export const zOpenListKbDocumentsQuery = z.object({
+    q: z.string().max(256).nullish(),
+    doc_type: zDocType.nullish(),
+    page: z.int().gte(1).optional().default(1),
+    page_size: z.int().gte(1).lte(200).optional().default(50)
+});
+
+/**
+ * Successful Response
+ */
+export const zOpenListKbDocumentsResponse = zPageKbDocumentInfo;
+
+export const zOpenGetKbDocumentDetailHeaders = z.object({
+    'X-KB-API-Key': z.string().nullish(),
+    'X-Caller-Trace': z.string().nullish()
+});
+
+export const zOpenGetKbDocumentDetailPath = z.object({
+    doc_id: z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zOpenGetKbDocumentDetailResponse = zKbDocumentDetail;
+
+export const zOpenListKbDocumentChunksHeaders = z.object({
+    'X-KB-API-Key': z.string().nullish(),
+    'X-Caller-Trace': z.string().nullish()
+});
+
+export const zOpenListKbDocumentChunksPath = z.object({
+    doc_id: z.uuid()
+});
+
+export const zOpenListKbDocumentChunksQuery = z.object({
+    content_type: z.string().max(32).nullish(),
+    page_no: z.int().gte(1).nullish(),
+    page: z.int().gte(1).optional().default(1),
+    page_size: z.int().gte(1).lte(200).optional().default(50)
+});
+
+/**
+ * Successful Response
+ */
+export const zOpenListKbDocumentChunksResponse = zPageKbDocumentChunkInfo;
+
 export const zOpenAskKbQuestionBody = zQaRequest;
 
 export const zOpenAskKbQuestionHeaders = z.object({

@@ -396,6 +396,221 @@ async def test_open_protocol_and_aligned_audits_without_docker(tmp_path, monkeyp
     assert set(collab.state.redis.data.values()) == {b"null"}
 
 
+async def test_library_routes_proxy_approved_literature_and_audit(tmp_path):
+    actor = user("researcher")
+    workspace_id, doc_id = uuid4(), uuid4()
+    trace_id = uuid4().hex
+    settings = CollabSettings(
+        log_dir=tmp_path,
+        phoenix_enabled=False,
+        kb_open_api_base_url=KB_URL,
+        kb_service_api_key="test-key",
+    )
+    collab = create_collab(settings)
+    database = MemorySession(actor=actor)
+    redis = MemoryRedis()
+    collab.state.db = SimpleNamespace(session_factory=database)
+    collab.state.redis = redis
+    api = "/api/v1/library"
+    collection = "/open/v1/kb/documents"
+    doc = {
+        "id": str(doc_id),
+        "title": "Receiver measurements",
+        "doc_type": "paper",
+        "created_at": "2026-12-01T10:00:00Z",
+        "updated_at": "2026-12-01T10:00:00Z",
+    }
+
+    def upstream(request: httpx.Request) -> httpx.Response:
+        assert request.headers["X-KB-API-Key"] == "test-key"
+        assert request.headers["X-Caller-Trace"] == "library-browser"
+        assert request.headers["traceparent"].split("-")[1] == trace_id
+        assert "X-Workspace-ID" not in request.headers
+        path = request.url.path
+        if path in {"/open/v1/kb/retrieve", "/open/v1/kb/qa"}:
+            assert request.method == "POST"
+            body = json.loads(request.content)
+            expected = {"query": "receiver", "top_k": 8, "approved_only": True}
+            if path.endswith("/retrieve"):
+                assert body == {**expected, "doc_types": ["paper"]}
+                return httpx.Response(
+                    200, json={"items": [], "channel_status": {"keyword": "ok"}}
+                )
+            assert body == expected
+            return httpx.Response(
+                200, json={"answer": "Grounded answer", "citations": []}
+            )
+        assert request.method == "GET" and not request.content
+        if path == collection:
+            query = request.url.params
+            if query.get("q") == "offline":
+                return httpx.Response(503)
+            if query.get("q") == "malformed":
+                return httpx.Response(200, json={})
+            assert dict(query) == {
+                "q": "接收机",
+                "doc_type": "paper",
+                "page": "2",
+                "page_size": "5",
+            }
+            return httpx.Response(200, json={"items": [doc], "total": 7})
+        if path == f"{collection}/{doc_id}":
+            return httpx.Response(200, json={**doc, "chunk_count": 12})
+        if path == f"{collection}/{doc_id}/chunks":
+            assert dict(request.url.params) == {
+                "page": "2",
+                "page_size": "3",
+                "content_type": "formula",
+                "page_no": "4",
+            }
+            item = {
+                "id": str(uuid4()),
+                "document_id": str(doc_id),
+                "chunk_index": 3,
+                "content_type": "formula",
+                "page_no": 4,
+                "content": "Signal power ratio",
+                "latex_content": r"\frac{P_s}{P_n}",
+            }
+            return httpx.Response(200, json={"items": [item], "total": 5})
+        return httpx.Response(404)
+
+    async with (
+        httpx.AsyncClient(transport=httpx.MockTransport(upstream)) as network,
+        httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=collab), base_url="http://collab"
+        ) as browser,
+    ):
+        hub = ModelHub(
+            settings, collab.state.db.session_factory, collab.state.redis, network
+        )
+        store = KBConnectionStore(settings, hub)
+        collab.state.kb_client = KBClient(network, connections=store)
+        auth = {
+            **headers(settings, actor, "library-browser", trace_id),
+            "X-Workspace-ID": str(workspace_id),
+        }
+        auth_bad_workspace = {**auth, "X-Workspace-ID": "invalid"}
+        for path in (
+            "/documents",
+            f"/documents/{doc_id}",
+            f"/documents/{doc_id}/chunks",
+        ):
+            assert (await browser.get(api + path)).status_code == 401
+        for path in ("/retrieve", "/qa"):
+            assert (
+                await browser.post(api + path, json={"query": "receiver"})
+            ).status_code == 401
+
+        response = await browser.get(
+            f"{api}/documents",
+            headers=auth,
+            params={"q": "接收机", "doc_type": "paper", "page": 2, "page_size": 5},
+        )
+        assert response.status_code == 200
+        data = response.json()
+        assert data["items"][0]["id"] == str(doc_id)
+        assert (data["total"], data["page"], data["page_size"], data["degraded"]) == (
+            7,
+            2,
+            5,
+            False,
+        )
+        response = await browser.get(
+            f"{api}/documents/{doc_id}", headers=auth_bad_workspace
+        )
+        assert (
+            response.status_code == 200
+            and response.json()["document"]["chunk_count"] == 12
+        )
+        response = await browser.get(
+            f"{api}/documents/{doc_id}/chunks",
+            headers=auth,
+            params={"content_type": "formula", "page_no": 4, "page": 2, "page_size": 3},
+        )
+        assert response.status_code == 200
+        data = response.json()
+        assert (data["page"], data["page_size"], data["total"]) == (2, 3, 5)
+        assert data["items"][0]["latex_content"] == r"\frac{P_s}{P_n}"
+        response = await browser.post(
+            f"{api}/retrieve",
+            headers=auth,
+            json={"query": " receiver ", "doc_types": ["paper"]},
+        )
+        assert response.status_code == 200 and response.json()["channel_status"] == {
+            "keyword": "ok"
+        }
+        response = await browser.post(
+            f"{api}/qa", headers=auth, json={"query": "receiver"}
+        )
+        assert (
+            response.status_code == 200
+            and response.json()["answer"] == "Grounded answer"
+        )
+        assert (
+            await browser.get(f"{api}/documents?page_size=101", headers=auth)
+        ).status_code == 422
+
+        missing = uuid4()
+        for suffix in ("", "/chunks"):
+            response = await browser.get(
+                f"{api}/documents/{missing}{suffix}", headers=auth
+            )
+            assert response.status_code == 404
+            assert response.json()["code"] == "LIBRARY_DOCUMENT_NOT_FOUND"
+        for query, reason in [
+            ("offline", "KB returned HTTP 503"),
+            ("malformed", "KB response did not match its contract"),
+        ]:
+            response = await browser.get(
+                f"{api}/documents", headers=auth, params={"q": query}
+            )
+            assert response.status_code == 200
+            assert response.json()["degraded"] and response.json()["reason"] == reason
+
+        client = KBClient(network)
+        result = await client.list_documents(
+            page=3, request_id="unconfigured", traceparent=None
+        )
+        assert result.degraded and result.page == 3 and not result.items
+
+    assert [entry.action for entry in database.audits] == [
+        f"kb.open_api.{action}"
+        for action in (
+            "documents_list",
+            "documents_detail",
+            "documents_chunks",
+            "retrieve",
+            "qa",
+            "documents_detail",
+            "documents_chunks",
+            "documents_list",
+            "documents_list",
+        )
+    ]
+    assert all(
+        entry.actor_user_id == actor.id and entry.trace_id == trace_id
+        for entry in database.audits
+    )
+    assert [entry.workspace_id for entry in database.audits[:3]] == [
+        workspace_id,
+        None,
+        workspace_id,
+    ]
+    assert [entry.details["status"] for entry in database.audits[-4:]] == [
+        404,
+        404,
+        503,
+        200,
+    ]
+    assert [entry.details["degraded"] for entry in database.audits[-4:]] == [
+        False,
+        False,
+        True,
+        True,
+    ]
+
+
 async def test_unconfigured_kb_does_not_block_drafting(monkeypatch):
     reference = {
         "document": {"paragraphs": [{"para_id": PARA, "text": "Receiver measurements"}]}

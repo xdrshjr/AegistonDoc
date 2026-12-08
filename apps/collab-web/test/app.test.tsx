@@ -31,7 +31,7 @@ const team = {
 function app(path: string, handler: Handler, initial?: typeof admin) {
   return mount(<App />, "collab", path, handler, initial)
 }
-it("links to the article library and analytics in the home shortcuts and sidebar", async () => {
+it("links to article editing, literature, and analytics in the home shortcuts and sidebar", async () => {
   app(
     "/",
     (c) => (c.path === "auth/me" ? { ...researcher.user, workspaces: [personal] } : empty),
@@ -40,12 +40,20 @@ it("links to the article library and analytics in the home shortcuts and sidebar
   const shortcuts = within(await screen.findByRole("region", { name: "快捷入口" }))
   expect(shortcuts.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
     "/workbench",
+    "/library",
     "/analytics",
   ])
   expect(shortcuts.getByRole("link", { name: "文章编纂" })).toBeTruthy()
   const sidebar = within(screen.getByRole("complementary"))
-  expect(sidebar.getByRole("link", { name: "文章编纂" }).getAttribute("href")).toBe("/workbench")
-  expect(sidebar.getByRole("link", { name: "数据分析" }).getAttribute("href")).toBe("/analytics")
+  expect(
+    sidebar.getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")]),
+  ).toEqual([
+    ["工作台", "/"],
+    ["文章编纂", "/workbench"],
+    ["文献中心", "/library"],
+    ["数据分析", "/analytics"],
+  ])
+  expect(screen.getByRole("heading", { level: 1, name: "工作台" })).toBeTruthy()
 })
 it("redirects legacy dataset links to analytics and shows guidance for an empty workspace", async () => {
   app(
@@ -165,8 +173,8 @@ it("opens the command panel from the sidebar and with Ctrl+K", async () => {
   app("/", (c) => (c.path === "auth/me" ? admin.user : empty), admin)
   const sidebar = within(screen.getByRole("complementary"))
   const command = sidebar.getByRole("button", { name: "命令面板" })
-  expect(sidebar.getByRole("link", { name: "协同" })).toBeTruthy()
-  expect(screen.getByRole("heading", { level: 1, name: "协同" })).toBeTruthy()
+  expect(sidebar.getByRole("link", { name: "工作台" })).toBeTruthy()
+  expect(screen.getByRole("heading", { level: 1, name: "工作台" })).toBeTruthy()
   expect(within(command).getByText("搜索或跳转…")).toBeTruthy()
   expect(within(command).getByText("⌘K")).toBeTruthy()
 

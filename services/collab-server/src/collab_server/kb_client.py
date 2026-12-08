@@ -1,6 +1,8 @@
 """Client for the KB service's open retrieval endpoints."""
 
+from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime
 from time import monotonic
 from typing import Annotated, Any, Literal, Self
 from uuid import UUID, uuid4
@@ -18,6 +20,7 @@ from pydantic import (
     model_validator,
 )
 from shared_py.auth.dependencies import PrincipalContext
+from shared_py.auth.schemas import Page
 from shared_py.observability.tracing import inject_trace_headers, propagator
 from shared_py.schemas.stream import CitationItem, ClaimVerdict
 
@@ -31,6 +34,47 @@ from .kb_connection import (
 QueryText = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)
 ]
+type LibraryDocType = Literal[
+    "paper", "datasheet", "manual", "book", "report", "standard", "other"
+]
+
+
+class LibraryDocumentInfo(BaseModel):
+    id: UUID
+    title: str
+    doc_type: str
+    authors: list[str] = Field(default_factory=list)
+    venue: str = ""
+    published_year: int | None = None
+    doi: str | None = None
+    external_id: str | None = None
+    source_url: str = ""
+    file_name: str = ""
+    mime_type: str = "application/pdf"
+    parse_status: str = "pending"
+    review_status: str = "approved"
+    page_count: int = 0
+    version: int = 1
+    created_at: datetime
+    updated_at: datetime
+
+
+class LibraryDocumentDetail(LibraryDocumentInfo):
+    chunk_count: int = 0
+    triple_count: int = 0
+    open_conflict_count: int = 0
+
+
+class LibraryDocumentChunkInfo(BaseModel):
+    id: UUID
+    document_id: UUID
+    chunk_index: int
+    content_type: str
+    section_path: str = ""
+    content: str
+    latex_content: str | None = None
+    page_no: int = 1
+    version: int = 1
 
 
 class ClaimInput(BaseModel):
@@ -81,6 +125,26 @@ class ClaimResult(BaseModel):
 class KBResult(BaseModel):
     degraded: bool = False
     reason: str | None = None
+
+
+class DocumentListResult(KBResult):
+    items: list[LibraryDocumentInfo] = Field(default_factory=list)
+    total: int = 0
+    page: int = 1
+    page_size: int = 20
+
+
+class DocumentDetailResult(KBResult):
+    document: LibraryDocumentDetail | None = None
+    not_found: bool = False
+
+
+class DocumentChunkListResult(KBResult):
+    items: list[LibraryDocumentChunkInfo] = Field(default_factory=list)
+    total: int = 0
+    page: int = 1
+    page_size: int = 20
+    not_found: bool = False
 
 
 class RetrievedChunk(CitationItem):
@@ -164,12 +228,16 @@ class KBClient:
     async def _exchange[T: KBResult](
         self,
         endpoint: str,
-        body: dict[str, Any],
         result: type[T],
         *,
         connection: EffectiveConnection,
         request_id: str,
         traceparent: str | None = None,
+        method: Literal["GET", "POST"] = "POST",
+        params: dict[str, Any] | None = None,
+        body: dict[str, Any] | None = None,
+        allow_not_found: bool = False,
+        parser: Callable[[bytes], T] | None = None,
     ) -> KBExchange[T]:
         headers, trace_id = request_trace(request_id, traceparent)
         start = monotonic()
@@ -179,16 +247,22 @@ class KBClient:
         if reason is None and connection.api_key is not None:
             headers["X-KB-API-Key"] = connection.api_key.get_secret_value()
             try:
-                response = await self.http.post(
+                response = await self.http.request(
+                    method,
                     f"{connection.base_url}/open/v1/kb/{endpoint}",
+                    params=params,
                     json=body,
                     headers=headers,
                     timeout=connection.timeout_seconds,
                     follow_redirects=False,
                 )
                 status_code = response.status_code
-                response.raise_for_status()
-                data = result.model_validate_json(response.content)
+                if allow_not_found and status_code == 404:
+                    data = result.model_validate({"not_found": True})
+                else:
+                    response.raise_for_status()
+                    parse = parser or result.model_validate_json
+                    data = parse(response.content)
             except httpx.HTTPStatusError:
                 reason = f"KB returned HTTP {status_code}"
             except httpx.TimeoutException:
@@ -209,25 +283,34 @@ class KBClient:
             round((monotonic() - start) * 1000),
         )
 
-    async def _post[T: KBResult](
+    async def _call[T: KBResult](
         self,
         endpoint: str,
-        body: dict[str, Any],
         result: type[T],
         *,
         request_id: str,
         traceparent: str | None,
         principal: PrincipalContext | None,
+        method: Literal["GET", "POST"] = "POST",
+        params: dict[str, Any] | None = None,
+        body: dict[str, Any] | None = None,
+        allow_not_found: bool = False,
+        parser: Callable[[bytes], T] | None = None,
+        action: str | None = None,
     ) -> T:
         store = self.connections
         connection = await store.resolve() if store is not None else self.fallback
         exchange = await self._exchange(
             endpoint,
-            body,
             result,
             connection=connection,
             request_id=request_id,
             traceparent=traceparent,
+            method=method,
+            params=params,
+            body=body,
+            allow_not_found=allow_not_found,
+            parser=parser,
         )
         if store is not None:
             # Keep the audit outside the agent's workspace transaction.
@@ -235,7 +318,7 @@ class KBClient:
                 session.add(
                     connection_audit(
                         principal,
-                        f"kb.open_api.{endpoint.replace('-', '_')}",
+                        action or f"kb.open_api.{endpoint.replace('-', '_')}",
                         exchange.trace_id,
                         caller_trace=exchange.caller_trace,
                         endpoint=f"/open/v1/kb/{endpoint}",
@@ -251,10 +334,10 @@ class KBClient:
     ) -> KBProbeResult:
         exchange = await self._exchange(
             "retrieve",
-            {"query": "信号处理", "top_k": 1, "use_rerank": False},
             RetrieveResult,
             connection=connection,
             request_id=request_id,
+            body={"query": "信号处理", "top_k": 1, "use_rerank": False},
         )
         reason = exchange.result.reason
         if not exchange.result.degraded and not {"items", "channel_status"}.issubset(
@@ -281,14 +364,21 @@ class KBClient:
         query: str,
         top_k: int,
         *,
+        doc_types: list[LibraryDocType] | None = None,
+        approved_only: bool = False,
         request_id: str,
         traceparent: str | None,
         principal: PrincipalContext | None = None,
     ) -> RetrieveResult:
-        return await self._post(
+        body: dict[str, Any] = {"query": query, "top_k": top_k}
+        if doc_types:
+            body["doc_types"] = doc_types
+        if approved_only:
+            body["approved_only"] = True
+        return await self._call(
             "retrieve",
-            {"query": query, "top_k": top_k},
             RetrieveResult,
+            body=body,
             request_id=request_id,
             traceparent=traceparent,
             principal=principal,
@@ -299,14 +389,18 @@ class KBClient:
         query: str,
         top_k: int,
         *,
+        approved_only: bool = False,
         request_id: str,
         traceparent: str | None,
         principal: PrincipalContext | None = None,
     ) -> QAResult:
-        return await self._post(
+        body: dict[str, Any] = {"query": query, "top_k": top_k}
+        if approved_only:
+            body["approved_only"] = True
+        return await self._call(
             "qa",
-            {"query": query, "top_k": top_k},
             QAResult,
+            body=body,
             request_id=request_id,
             traceparent=traceparent,
             principal=principal,
@@ -320,11 +414,99 @@ class KBClient:
         traceparent: str | None,
         principal: PrincipalContext | None = None,
     ) -> VerifyResult:
-        return await self._post(
+        return await self._call(
             "verify-claims",
-            {"claims": [claim.model_dump(exclude_none=True) for claim in claims]},
             VerifyResult,
+            body={"claims": [claim.model_dump(exclude_none=True) for claim in claims]},
             request_id=request_id,
             traceparent=traceparent,
             principal=principal,
         )
+
+    async def list_documents(
+        self,
+        q: str | None = None,
+        doc_type: LibraryDocType | None = None,
+        page: int = 1,
+        page_size: int = 20,
+        *,
+        request_id: str,
+        traceparent: str | None,
+        principal: PrincipalContext | None = None,
+    ) -> DocumentListResult:
+        params: dict[str, Any] = {"page": page, "page_size": page_size}
+        if q is not None:
+            params["q"] = q
+        if doc_type is not None:
+            params["doc_type"] = doc_type
+        result = await self._call(
+            "documents",
+            DocumentListResult,
+            method="GET",
+            params=params,
+            parser=lambda payload: DocumentListResult(
+                **Page[LibraryDocumentInfo].model_validate_json(payload).model_dump()
+            ),
+            request_id=request_id,
+            traceparent=traceparent,
+            principal=principal,
+            action="kb.open_api.documents_list",
+        )
+        return result.model_copy(update={"page": page, "page_size": page_size})
+
+    async def get_document(
+        self,
+        doc_id: UUID,
+        *,
+        request_id: str,
+        traceparent: str | None,
+        principal: PrincipalContext | None = None,
+    ) -> DocumentDetailResult:
+        return await self._call(
+            f"documents/{doc_id}",
+            DocumentDetailResult,
+            method="GET",
+            allow_not_found=True,
+            parser=lambda payload: DocumentDetailResult(
+                document=LibraryDocumentDetail.model_validate_json(payload)
+            ),
+            request_id=request_id,
+            traceparent=traceparent,
+            principal=principal,
+            action="kb.open_api.documents_detail",
+        )
+
+    async def list_document_chunks(
+        self,
+        doc_id: UUID,
+        *,
+        content_type: str | None = None,
+        page_no: int | None = None,
+        page: int = 1,
+        page_size: int = 20,
+        request_id: str,
+        traceparent: str | None,
+        principal: PrincipalContext | None = None,
+    ) -> DocumentChunkListResult:
+        params: dict[str, Any] = {"page": page, "page_size": page_size}
+        if content_type is not None:
+            params["content_type"] = content_type
+        if page_no is not None:
+            params["page_no"] = page_no
+        result = await self._call(
+            f"documents/{doc_id}/chunks",
+            DocumentChunkListResult,
+            method="GET",
+            params=params,
+            allow_not_found=True,
+            parser=lambda payload: DocumentChunkListResult(
+                **Page[LibraryDocumentChunkInfo]
+                .model_validate_json(payload)
+                .model_dump()
+            ),
+            request_id=request_id,
+            traceparent=traceparent,
+            principal=principal,
+            action="kb.open_api.documents_chunks",
+        )
+        return result.model_copy(update={"page": page, "page_size": page_size})

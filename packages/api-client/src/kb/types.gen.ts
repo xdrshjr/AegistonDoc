@@ -5096,6 +5096,155 @@ export type ListKbKnowledgeVersionsResponses = {
 
 export type ListKbKnowledgeVersionsResponse = ListKbKnowledgeVersionsResponses[keyof ListKbKnowledgeVersionsResponses];
 
+export type OpenListKbDocumentsData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Kb-Api-Key
+         */
+        'X-KB-API-Key'?: string | null;
+        /**
+         * X-Caller-Trace
+         */
+        'X-Caller-Trace'?: string | null;
+    };
+    path?: never;
+    query?: {
+        /**
+         * Q
+         */
+        q?: string | null;
+        /**
+         * Doc Type
+         */
+        doc_type?: DocType | null;
+        /**
+         * Page
+         */
+        page?: number;
+        /**
+         * Page Size
+         */
+        page_size?: number;
+    };
+    url: '/open/v1/kb/documents';
+};
+
+export type OpenListKbDocumentsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type OpenListKbDocumentsError = OpenListKbDocumentsErrors[keyof OpenListKbDocumentsErrors];
+
+export type OpenListKbDocumentsResponses = {
+    /**
+     * Successful Response
+     */
+    200: PageKbDocumentInfo;
+};
+
+export type OpenListKbDocumentsResponse = OpenListKbDocumentsResponses[keyof OpenListKbDocumentsResponses];
+
+export type OpenGetKbDocumentDetailData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Kb-Api-Key
+         */
+        'X-KB-API-Key'?: string | null;
+        /**
+         * X-Caller-Trace
+         */
+        'X-Caller-Trace'?: string | null;
+    };
+    path: {
+        /**
+         * Doc Id
+         */
+        doc_id: string;
+    };
+    query?: never;
+    url: '/open/v1/kb/documents/{doc_id}';
+};
+
+export type OpenGetKbDocumentDetailErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type OpenGetKbDocumentDetailError = OpenGetKbDocumentDetailErrors[keyof OpenGetKbDocumentDetailErrors];
+
+export type OpenGetKbDocumentDetailResponses = {
+    /**
+     * Successful Response
+     */
+    200: KbDocumentDetail;
+};
+
+export type OpenGetKbDocumentDetailResponse = OpenGetKbDocumentDetailResponses[keyof OpenGetKbDocumentDetailResponses];
+
+export type OpenListKbDocumentChunksData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Kb-Api-Key
+         */
+        'X-KB-API-Key'?: string | null;
+        /**
+         * X-Caller-Trace
+         */
+        'X-Caller-Trace'?: string | null;
+    };
+    path: {
+        /**
+         * Doc Id
+         */
+        doc_id: string;
+    };
+    query?: {
+        /**
+         * Content Type
+         */
+        content_type?: string | null;
+        /**
+         * Page No
+         */
+        page_no?: number | null;
+        /**
+         * Page
+         */
+        page?: number;
+        /**
+         * Page Size
+         */
+        page_size?: number;
+    };
+    url: '/open/v1/kb/documents/{doc_id}/chunks';
+};
+
+export type OpenListKbDocumentChunksErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type OpenListKbDocumentChunksError = OpenListKbDocumentChunksErrors[keyof OpenListKbDocumentChunksErrors];
+
+export type OpenListKbDocumentChunksResponses = {
+    /**
+     * Successful Response
+     */
+    200: PageKbDocumentChunkInfo;
+};
+
+export type OpenListKbDocumentChunksResponse = OpenListKbDocumentChunksResponses[keyof OpenListKbDocumentChunksResponses];
+
 export type OpenAskKbQuestionData = {
     body: QaRequest;
     headers?: {

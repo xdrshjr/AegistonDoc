@@ -34,7 +34,7 @@ it("opens hidden routes directly without adding them to navigation or quick jump
   expect(await screen.findByText("文档编辑内容")).toBeTruthy()
   const nav = within(screen.getByRole("navigation"))
   expect(nav.getByRole("link", { name: "文档工作台" }).getAttribute("aria-current")).toBe("page")
-  expect(nav.getByRole("link", { name: "协同" }).hasAttribute("aria-current")).toBe(false)
+  expect(nav.getByRole("link", { name: "工作台" }).hasAttribute("aria-current")).toBe(false)
   expect(nav.queryByRole("link", { name: "文档编辑" })).toBeNull()
 
   const main = within(screen.getByRole("main"))
@@ -45,6 +45,14 @@ it("opens hidden routes directly without adding them to navigation or quick jump
   const quickJump = within(await screen.findByRole("dialog", { name: "快速跳转 (⌘K)" }))
   expect(quickJump.getByRole("button", { name: "文档工作台" })).toBeTruthy()
   expect(quickJump.queryByRole("button", { name: "文档编辑" })).toBeNull()
+})
+
+it("uses 工作台 once in the home topbar", async () => {
+  mountWorkbench("/")
+  const main = within(screen.getByRole("main"))
+  expect(await main.findByRole("heading", { name: "工作台", level: 1 })).toBeTruthy()
+  expect(main.getAllByText("工作台", { exact: true })).toHaveLength(1)
+  expect(screen.getByRole("link", { name: "工作台" }).getAttribute("aria-current")).toBe("page")
 })
 
 it("applies system role guards to hidden routes", async () => {

@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type ServerSentEventsResult, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { AcquireDocumentLeaseData, AcquireDocumentLeaseErrors, AcquireDocumentLeaseResponses, AddMemberData, AddMemberErrors, AddMemberResponses, AggregateDataTableData, AggregateDataTableErrors, AggregateDataTableResponses, ChangePasswordData, ChangePasswordErrors, ChangePasswordResponses, CleanDataTableData, CleanDataTableErrors, CleanDataTableResponses, CompleteDocumentUploadData, CompleteDocumentUploadErrors, CompleteDocumentUploadResponses, ConvertDocumentContentData, ConvertDocumentContentErrors, ConvertDocumentContentResponses, CreateDataTableData, CreateDataTableErrors, CreateDataTableResponses, CreateDocumentData, CreateDocumentErrors, CreateDocumentResponses, CreateInviteCodeData, CreateInviteCodeErrors, CreateInviteCodeResponses, CreateThreadData, CreateThreadErrors, CreateThreadResponses, CreateUserData, CreateUserErrors, CreateUserResponses, CreateWorkspaceData, CreateWorkspaceErrors, CreateWorkspaceResponses, DeleteDataTableData, DeleteDataTableErrors, DeleteDataTableResponses, DeleteDocumentData, DeleteDocumentErrors, DeleteDocumentResponses, DeleteKbConnectionData, DeleteKbConnectionResponses, DeleteMemoryFileData, DeleteMemoryFileErrors, DeleteMemoryFileResponses, DeleteModelSlotData, DeleteModelSlotErrors, DeleteModelSlotResponses, DeleteThreadData, DeleteThreadErrors, DeleteThreadResponses, ExportDocumentData, ExportDocumentErrors, ExportDocumentResponses, GetAuthMeData, GetAuthMeResponses, GetDataTableData, GetDataTableErrors, GetDataTableResponses, GetDocumentData, GetDocumentErrors, GetDocumentLeaseData, GetDocumentLeaseErrors, GetDocumentLeaseResponses, GetDocumentResponses, GetHealthData, GetHealthResponses, GetKbConnectionData, GetKbConnectionResponses, GetThreadData, GetThreadErrors, GetThreadResponses, GetThreadStateData, GetThreadStateErrors, GetThreadStateResponses, ImportUsersCsvData, ImportUsersCsvErrors, ImportUsersCsvResponses, InspectDocumentData, InspectDocumentErrors, InspectDocumentResponses, ListAuditLogsData, ListAuditLogsErrors, ListAuditLogsResponses, ListDataTablesData, ListDataTablesErrors, ListDataTablesResponses, ListDocumentsData, ListDocumentsErrors, ListDocumentsResponses, ListErrorLogsData, ListErrorLogsErrors, ListErrorLogsResponses, ListInviteCodesData, ListInviteCodesErrors, ListInviteCodesResponses, ListMembersData, ListMembersErrors, ListMembersResponses, ListMemoryFilesData, ListMemoryFilesErrors, ListMemoryFilesResponses, ListModelSlotsData, ListModelSlotsResponses, ListThreadsData, ListThreadsErrors, ListThreadsResponses, ListUsersData, ListUsersErrors, ListUsersResponses, ListWorkspacesData, ListWorkspacesResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, PresignDocumentDownloadData, PresignDocumentDownloadErrors, PresignDocumentDownloadResponses, PresignDocumentUploadData, PresignDocumentUploadErrors, PresignDocumentUploadResponses, PutModelSlotData, PutModelSlotErrors, PutModelSlotResponses, ReadMemoryFileData, ReadMemoryFileErrors, ReadMemoryFileResponses, RecordReviewDecisionData, RecordReviewDecisionErrors, RecordReviewDecisionResponses, RefreshData, RefreshErrors, RefreshResponses, RegisterByInviteData, RegisterByInviteErrors, RegisterByInviteResponses, ReleaseDocumentLeaseData, ReleaseDocumentLeaseErrors, ReleaseDocumentLeaseResponses, RemoveMemberData, RemoveMemberErrors, RemoveMemberResponses, ResetPasswordData, ResetPasswordErrors, ResetPasswordResponses, RevokeInviteCodeData, RevokeInviteCodeErrors, RevokeInviteCodeResponses, SaveKbConnectionData, SaveKbConnectionErrors, SaveKbConnectionResponses, SearchPreferencesData, SearchPreferencesErrors, SearchPreferencesResponses, StreamThreadEventsData, StreamThreadEventsErrors, StreamThreadEventsResponse, StreamThreadEventsResponses, StreamThreadRunData, StreamThreadRunErrors, StreamThreadRunResponse, StreamThreadRunResponses, TestKbConnectionData, TestKbConnectionErrors, TestKbConnectionResponses, TestModelSlotData, TestModelSlotErrors, TestModelSlotResponses, UpdateDocumentData, UpdateDocumentErrors, UpdateDocumentResponses, UpdateMemberData, UpdateMemberErrors, UpdateMemberResponses, UpdateThreadData, UpdateThreadErrors, UpdateThreadResponses, UpdateUserData, UpdateUserErrors, UpdateUserResponses, WriteMemoryFileData, WriteMemoryFileErrors, WriteMemoryFileResponses, WritePreferenceData, WritePreferenceErrors, WritePreferenceResponses } from './types.gen';
+import type { AcquireDocumentLeaseData, AcquireDocumentLeaseErrors, AcquireDocumentLeaseResponses, AddMemberData, AddMemberErrors, AddMemberResponses, AggregateDataTableData, AggregateDataTableErrors, AggregateDataTableResponses, AskLibraryQuestionData, AskLibraryQuestionErrors, AskLibraryQuestionResponses, ChangePasswordData, ChangePasswordErrors, ChangePasswordResponses, CleanDataTableData, CleanDataTableErrors, CleanDataTableResponses, CompleteDocumentUploadData, CompleteDocumentUploadErrors, CompleteDocumentUploadResponses, ConvertDocumentContentData, ConvertDocumentContentErrors, ConvertDocumentContentResponses, CreateDataTableData, CreateDataTableErrors, CreateDataTableResponses, CreateDocumentData, CreateDocumentErrors, CreateDocumentResponses, CreateInviteCodeData, CreateInviteCodeErrors, CreateInviteCodeResponses, CreateThreadData, CreateThreadErrors, CreateThreadResponses, CreateUserData, CreateUserErrors, CreateUserResponses, CreateWorkspaceData, CreateWorkspaceErrors, CreateWorkspaceResponses, DeleteDataTableData, DeleteDataTableErrors, DeleteDataTableResponses, DeleteDocumentData, DeleteDocumentErrors, DeleteDocumentResponses, DeleteKbConnectionData, DeleteKbConnectionResponses, DeleteMemoryFileData, DeleteMemoryFileErrors, DeleteMemoryFileResponses, DeleteModelSlotData, DeleteModelSlotErrors, DeleteModelSlotResponses, DeleteThreadData, DeleteThreadErrors, DeleteThreadResponses, ExportDocumentData, ExportDocumentErrors, ExportDocumentResponses, GetAuthMeData, GetAuthMeResponses, GetDataTableData, GetDataTableErrors, GetDataTableResponses, GetDocumentData, GetDocumentErrors, GetDocumentLeaseData, GetDocumentLeaseErrors, GetDocumentLeaseResponses, GetDocumentResponses, GetHealthData, GetHealthResponses, GetKbConnectionData, GetKbConnectionResponses, GetLibraryDocumentData, GetLibraryDocumentErrors, GetLibraryDocumentResponses, GetThreadData, GetThreadErrors, GetThreadResponses, GetThreadStateData, GetThreadStateErrors, GetThreadStateResponses, ImportUsersCsvData, ImportUsersCsvErrors, ImportUsersCsvResponses, InspectDocumentData, InspectDocumentErrors, InspectDocumentResponses, ListAuditLogsData, ListAuditLogsErrors, ListAuditLogsResponses, ListDataTablesData, ListDataTablesErrors, ListDataTablesResponses, ListDocumentsData, ListDocumentsErrors, ListDocumentsResponses, ListErrorLogsData, ListErrorLogsErrors, ListErrorLogsResponses, ListInviteCodesData, ListInviteCodesErrors, ListInviteCodesResponses, ListLibraryDocumentChunksData, ListLibraryDocumentChunksErrors, ListLibraryDocumentChunksResponses, ListLibraryDocumentsData, ListLibraryDocumentsErrors, ListLibraryDocumentsResponses, ListMembersData, ListMembersErrors, ListMembersResponses, ListMemoryFilesData, ListMemoryFilesErrors, ListMemoryFilesResponses, ListModelSlotsData, ListModelSlotsResponses, ListThreadsData, ListThreadsErrors, ListThreadsResponses, ListUsersData, ListUsersErrors, ListUsersResponses, ListWorkspacesData, ListWorkspacesResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, PresignDocumentDownloadData, PresignDocumentDownloadErrors, PresignDocumentDownloadResponses, PresignDocumentUploadData, PresignDocumentUploadErrors, PresignDocumentUploadResponses, PutModelSlotData, PutModelSlotErrors, PutModelSlotResponses, ReadMemoryFileData, ReadMemoryFileErrors, ReadMemoryFileResponses, RecordReviewDecisionData, RecordReviewDecisionErrors, RecordReviewDecisionResponses, RefreshData, RefreshErrors, RefreshResponses, RegisterByInviteData, RegisterByInviteErrors, RegisterByInviteResponses, ReleaseDocumentLeaseData, ReleaseDocumentLeaseErrors, ReleaseDocumentLeaseResponses, RemoveMemberData, RemoveMemberErrors, RemoveMemberResponses, ResetPasswordData, ResetPasswordErrors, ResetPasswordResponses, RetrieveLibraryData, RetrieveLibraryErrors, RetrieveLibraryResponses, RevokeInviteCodeData, RevokeInviteCodeErrors, RevokeInviteCodeResponses, SaveKbConnectionData, SaveKbConnectionErrors, SaveKbConnectionResponses, SearchPreferencesData, SearchPreferencesErrors, SearchPreferencesResponses, StreamThreadEventsData, StreamThreadEventsErrors, StreamThreadEventsResponse, StreamThreadEventsResponses, StreamThreadRunData, StreamThreadRunErrors, StreamThreadRunResponse, StreamThreadRunResponses, TestKbConnectionData, TestKbConnectionErrors, TestKbConnectionResponses, TestModelSlotData, TestModelSlotErrors, TestModelSlotResponses, UpdateDocumentData, UpdateDocumentErrors, UpdateDocumentResponses, UpdateMemberData, UpdateMemberErrors, UpdateMemberResponses, UpdateThreadData, UpdateThreadErrors, UpdateThreadResponses, UpdateUserData, UpdateUserErrors, UpdateUserResponses, WriteMemoryFileData, WriteMemoryFileErrors, WriteMemoryFileResponses, WritePreferenceData, WritePreferenceErrors, WritePreferenceResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -550,6 +550,64 @@ export const getHealth = <ThrowOnError extends boolean = false>(options?: Option
     responseType: 'json',
     url: '/api/v1/healthz',
     ...options
+});
+
+/**
+ * List Documents
+ */
+export const listLibraryDocuments = <ThrowOnError extends boolean = false>(options?: Options<ListLibraryDocumentsData, ThrowOnError>): RequestResult<ListLibraryDocumentsResponses, ListLibraryDocumentsErrors, ThrowOnError> => (options?.client ?? client).get<ListLibraryDocumentsResponses, ListLibraryDocumentsErrors, ThrowOnError>({
+    responseType: 'json',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/library/documents',
+    ...options
+});
+
+/**
+ * Get Document
+ */
+export const getLibraryDocument = <ThrowOnError extends boolean = false>(options: Options<GetLibraryDocumentData, ThrowOnError>): RequestResult<GetLibraryDocumentResponses, GetLibraryDocumentErrors, ThrowOnError> => (options.client ?? client).get<GetLibraryDocumentResponses, GetLibraryDocumentErrors, ThrowOnError>({
+    responseType: 'json',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/library/documents/{doc_id}',
+    ...options
+});
+
+/**
+ * List Document Chunks
+ */
+export const listLibraryDocumentChunks = <ThrowOnError extends boolean = false>(options: Options<ListLibraryDocumentChunksData, ThrowOnError>): RequestResult<ListLibraryDocumentChunksResponses, ListLibraryDocumentChunksErrors, ThrowOnError> => (options.client ?? client).get<ListLibraryDocumentChunksResponses, ListLibraryDocumentChunksErrors, ThrowOnError>({
+    responseType: 'json',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/library/documents/{doc_id}/chunks',
+    ...options
+});
+
+/**
+ * Question
+ */
+export const askLibraryQuestion = <ThrowOnError extends boolean = false>(options: Options<AskLibraryQuestionData, ThrowOnError>): RequestResult<AskLibraryQuestionResponses, AskLibraryQuestionErrors, ThrowOnError> => (options.client ?? client).post<AskLibraryQuestionResponses, AskLibraryQuestionErrors, ThrowOnError>({
+    responseType: 'json',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/library/qa',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Retrieve
+ */
+export const retrieveLibrary = <ThrowOnError extends boolean = false>(options: Options<RetrieveLibraryData, ThrowOnError>): RequestResult<RetrieveLibraryResponses, RetrieveLibraryErrors, ThrowOnError> => (options.client ?? client).post<RetrieveLibraryResponses, RetrieveLibraryErrors, ThrowOnError>({
+    responseType: 'json',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/library/retrieve',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**

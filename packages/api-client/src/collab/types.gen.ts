@@ -925,6 +925,40 @@ export type DocOp = ({
 } & AddCommentOp);
 
 /**
+ * DocumentChunkListResult
+ */
+export type DocumentChunkListResult = {
+    /**
+     * Degraded
+     */
+    degraded?: boolean;
+    /**
+     * Items
+     */
+    items?: Array<LibraryDocumentChunkInfo>;
+    /**
+     * Not Found
+     */
+    not_found?: boolean;
+    /**
+     * Page
+     */
+    page?: number;
+    /**
+     * Page Size
+     */
+    page_size?: number;
+    /**
+     * Reason
+     */
+    reason?: string | null;
+    /**
+     * Total
+     */
+    total?: number;
+};
+
+/**
  * DocumentConflict
  */
 export type DocumentConflict = {
@@ -990,6 +1024,25 @@ export type DocumentDetail = {
      * Workspace Id
      */
     workspace_id: string;
+};
+
+/**
+ * DocumentDetailResult
+ */
+export type DocumentDetailResult = {
+    /**
+     * Degraded
+     */
+    degraded?: boolean;
+    document?: LibraryDocumentDetail | null;
+    /**
+     * Not Found
+     */
+    not_found?: boolean;
+    /**
+     * Reason
+     */
+    reason?: string | null;
 };
 
 export type DocumentFormat = 'markdown' | 'latex' | 'docx';
@@ -1077,6 +1130,36 @@ export type DocumentLease = {
  */
 export type DocumentLeaseStatus = {
     lease: DocumentLease | null;
+};
+
+/**
+ * DocumentListResult
+ */
+export type DocumentListResult = {
+    /**
+     * Degraded
+     */
+    degraded?: boolean;
+    /**
+     * Items
+     */
+    items?: Array<LibraryDocumentInfo>;
+    /**
+     * Page
+     */
+    page?: number;
+    /**
+     * Page Size
+     */
+    page_size?: number;
+    /**
+     * Reason
+     */
+    reason?: string | null;
+    /**
+     * Total
+     */
+    total?: number;
 };
 
 export type DocumentStatus = 'draft' | 'active' | 'archived';
@@ -1722,6 +1805,242 @@ export type KbProbeResult = {
 
 export type LeaseTtl = number;
 
+export type LibraryDocType = 'paper' | 'datasheet' | 'manual' | 'book' | 'report' | 'standard' | 'other';
+
+/**
+ * LibraryDocumentChunkInfo
+ */
+export type LibraryDocumentChunkInfo = {
+    /**
+     * Chunk Index
+     */
+    chunk_index: number;
+    /**
+     * Content
+     */
+    content: string;
+    /**
+     * Content Type
+     */
+    content_type: string;
+    /**
+     * Document Id
+     */
+    document_id: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Latex Content
+     */
+    latex_content?: string | null;
+    /**
+     * Page No
+     */
+    page_no?: number;
+    /**
+     * Section Path
+     */
+    section_path?: string;
+    /**
+     * Version
+     */
+    version?: number;
+};
+
+/**
+ * LibraryDocumentDetail
+ */
+export type LibraryDocumentDetail = {
+    /**
+     * Authors
+     */
+    authors?: Array<string>;
+    /**
+     * Chunk Count
+     */
+    chunk_count?: number;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Doc Type
+     */
+    doc_type: string;
+    /**
+     * Doi
+     */
+    doi?: string | null;
+    /**
+     * External Id
+     */
+    external_id?: string | null;
+    /**
+     * File Name
+     */
+    file_name?: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Mime Type
+     */
+    mime_type?: string;
+    /**
+     * Open Conflict Count
+     */
+    open_conflict_count?: number;
+    /**
+     * Page Count
+     */
+    page_count?: number;
+    /**
+     * Parse Status
+     */
+    parse_status?: string;
+    /**
+     * Published Year
+     */
+    published_year?: number | null;
+    /**
+     * Review Status
+     */
+    review_status?: string;
+    /**
+     * Source Url
+     */
+    source_url?: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Triple Count
+     */
+    triple_count?: number;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+    /**
+     * Venue
+     */
+    venue?: string;
+    /**
+     * Version
+     */
+    version?: number;
+};
+
+/**
+ * LibraryDocumentInfo
+ */
+export type LibraryDocumentInfo = {
+    /**
+     * Authors
+     */
+    authors?: Array<string>;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Doc Type
+     */
+    doc_type: string;
+    /**
+     * Doi
+     */
+    doi?: string | null;
+    /**
+     * External Id
+     */
+    external_id?: string | null;
+    /**
+     * File Name
+     */
+    file_name?: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Mime Type
+     */
+    mime_type?: string;
+    /**
+     * Page Count
+     */
+    page_count?: number;
+    /**
+     * Parse Status
+     */
+    parse_status?: string;
+    /**
+     * Published Year
+     */
+    published_year?: number | null;
+    /**
+     * Review Status
+     */
+    review_status?: string;
+    /**
+     * Source Url
+     */
+    source_url?: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+    /**
+     * Venue
+     */
+    venue?: string;
+    /**
+     * Version
+     */
+    version?: number;
+};
+
+/**
+ * LibraryQuestionRequest
+ */
+export type LibraryQuestionRequest = {
+    /**
+     * Query
+     */
+    query: string;
+    /**
+     * Top K
+     */
+    top_k?: number;
+};
+
+/**
+ * LibraryRetrieveRequest
+ */
+export type LibraryRetrieveRequest = {
+    /**
+     * Doc Types
+     */
+    doc_types?: Array<LibraryDocType>;
+    /**
+     * Query
+     */
+    query: string;
+    /**
+     * Top K
+     */
+    top_k?: number;
+};
+
 /**
  * LoginRequest
  */
@@ -2014,6 +2333,28 @@ export type ProbeResultCollabSlotType = {
 export type Provider = 'dashscope' | 'vllm' | 'openai_compatible';
 
 /**
+ * QAResult
+ */
+export type QaResult = {
+    /**
+     * Answer
+     */
+    answer?: string;
+    /**
+     * Citations
+     */
+    citations?: Array<CitationItem>;
+    /**
+     * Degraded
+     */
+    degraded?: boolean;
+    /**
+     * Reason
+     */
+    reason?: string | null;
+};
+
+/**
  * Receipt[CollabRole]
  */
 export type ReceiptCollabRole = {
@@ -2070,6 +2411,73 @@ export type ReplaceParagraphOp = {
      * Text
      */
     text: string;
+};
+
+/**
+ * RetrieveResult
+ */
+export type RetrieveResult = {
+    /**
+     * Channel Status
+     */
+    channel_status?: {
+        [key: string]: string;
+    };
+    /**
+     * Degraded
+     */
+    degraded?: boolean;
+    /**
+     * Items
+     */
+    items?: Array<RetrievedChunk>;
+    /**
+     * Reason
+     */
+    reason?: string | null;
+};
+
+/**
+ * RetrievedChunk
+ */
+export type RetrievedChunk = {
+    /**
+     * Bbox
+     */
+    bbox?: Array<number> | null;
+    /**
+     * Chunk Id
+     */
+    chunk_id: string;
+    /**
+     * Document Id
+     */
+    document_id: string;
+    /**
+     * Document Title
+     */
+    document_title: string;
+    /**
+     * Index
+     */
+    index?: number;
+    /**
+     * Latex Content
+     */
+    latex_content?: string | null;
+    /**
+     * Page No
+     */
+    page_no: number;
+    /**
+     * Quote
+     */
+    quote: string;
+    /**
+     * Section Path
+     */
+    section_path?: string;
+    [key: string]: unknown;
 };
 
 export type ReviewCategory = 'language' | 'logic' | 'fact' | 'drafting';
@@ -4151,6 +4559,175 @@ export type GetHealthResponses = {
 };
 
 export type GetHealthResponse = GetHealthResponses[keyof GetHealthResponses];
+
+export type ListLibraryDocumentsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Q
+         */
+        q?: string | null;
+        /**
+         * Doc Type
+         */
+        doc_type?: LibraryDocType | null;
+        /**
+         * Page
+         */
+        page?: number;
+        /**
+         * Page Size
+         */
+        page_size?: number;
+    };
+    url: '/api/v1/library/documents';
+};
+
+export type ListLibraryDocumentsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListLibraryDocumentsError = ListLibraryDocumentsErrors[keyof ListLibraryDocumentsErrors];
+
+export type ListLibraryDocumentsResponses = {
+    /**
+     * Successful Response
+     */
+    200: DocumentListResult;
+};
+
+export type ListLibraryDocumentsResponse = ListLibraryDocumentsResponses[keyof ListLibraryDocumentsResponses];
+
+export type GetLibraryDocumentData = {
+    body?: never;
+    path: {
+        /**
+         * Doc Id
+         */
+        doc_id: string;
+    };
+    query?: never;
+    url: '/api/v1/library/documents/{doc_id}';
+};
+
+export type GetLibraryDocumentErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetLibraryDocumentError = GetLibraryDocumentErrors[keyof GetLibraryDocumentErrors];
+
+export type GetLibraryDocumentResponses = {
+    /**
+     * Successful Response
+     */
+    200: DocumentDetailResult;
+};
+
+export type GetLibraryDocumentResponse = GetLibraryDocumentResponses[keyof GetLibraryDocumentResponses];
+
+export type ListLibraryDocumentChunksData = {
+    body?: never;
+    path: {
+        /**
+         * Doc Id
+         */
+        doc_id: string;
+    };
+    query?: {
+        /**
+         * Content Type
+         */
+        content_type?: string | null;
+        /**
+         * Page No
+         */
+        page_no?: number | null;
+        /**
+         * Page
+         */
+        page?: number;
+        /**
+         * Page Size
+         */
+        page_size?: number;
+    };
+    url: '/api/v1/library/documents/{doc_id}/chunks';
+};
+
+export type ListLibraryDocumentChunksErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListLibraryDocumentChunksError = ListLibraryDocumentChunksErrors[keyof ListLibraryDocumentChunksErrors];
+
+export type ListLibraryDocumentChunksResponses = {
+    /**
+     * Successful Response
+     */
+    200: DocumentChunkListResult;
+};
+
+export type ListLibraryDocumentChunksResponse = ListLibraryDocumentChunksResponses[keyof ListLibraryDocumentChunksResponses];
+
+export type AskLibraryQuestionData = {
+    body: LibraryQuestionRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/library/qa';
+};
+
+export type AskLibraryQuestionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AskLibraryQuestionError = AskLibraryQuestionErrors[keyof AskLibraryQuestionErrors];
+
+export type AskLibraryQuestionResponses = {
+    /**
+     * Successful Response
+     */
+    200: QaResult;
+};
+
+export type AskLibraryQuestionResponse = AskLibraryQuestionResponses[keyof AskLibraryQuestionResponses];
+
+export type RetrieveLibraryData = {
+    body: LibraryRetrieveRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/library/retrieve';
+};
+
+export type RetrieveLibraryErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type RetrieveLibraryError = RetrieveLibraryErrors[keyof RetrieveLibraryErrors];
+
+export type RetrieveLibraryResponses = {
+    /**
+     * Successful Response
+     */
+    200: RetrieveResult;
+};
+
+export type RetrieveLibraryResponse = RetrieveLibraryResponses[keyof RetrieveLibraryResponses];
 
 export type DeleteMemoryFileData = {
     body?: never;

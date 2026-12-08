@@ -30,7 +30,16 @@ from shared_py.observability.middleware import traced_server_error
 from shared_py.storage import StorageError
 from shared_py.storage_routes import local_storage_router
 
-from . import data_tables, documents, kb_connection, memory, runs, threads, workspaces
+from . import (
+    data_tables,
+    documents,
+    kb_connection,
+    library,
+    memory,
+    runs,
+    threads,
+    workspaces,
+)
 from .agents.runtime import AgentRuntime, ModelResolver
 from .kb_client import KBClient
 from .sandbox import SandboxExecutor
@@ -139,6 +148,7 @@ def create_app(
     app.include_router(runs.router)
     app.include_router(memory.router)
     app.include_router(kb_connection.router)
+    app.include_router(library.router)
     app.include_router(local_storage_router())
     app.add_middleware(ObservabilityMiddleware, settings=config)
 

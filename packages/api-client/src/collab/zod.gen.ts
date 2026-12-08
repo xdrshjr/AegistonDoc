@@ -711,6 +711,132 @@ export const zAcquireDocumentLease = z.object({
     ttl_seconds: zLeaseTtl.nullish()
 });
 
+export const zLibraryDocType = z.enum([
+    'paper',
+    'datasheet',
+    'manual',
+    'book',
+    'report',
+    'standard',
+    'other'
+]);
+
+/**
+ * LibraryDocumentChunkInfo
+ */
+export const zLibraryDocumentChunkInfo = z.object({
+    chunk_index: z.int(),
+    content: z.string(),
+    content_type: z.string(),
+    document_id: z.uuid(),
+    id: z.uuid(),
+    latex_content: z.string().nullish(),
+    page_no: z.int().optional().default(1),
+    section_path: z.string().optional().default(''),
+    version: z.int().optional().default(1)
+});
+
+/**
+ * DocumentChunkListResult
+ */
+export const zDocumentChunkListResult = z.object({
+    degraded: z.boolean().optional().default(false),
+    items: z.array(zLibraryDocumentChunkInfo).optional(),
+    not_found: z.boolean().optional().default(false),
+    page: z.int().optional().default(1),
+    page_size: z.int().optional().default(20),
+    reason: z.string().nullish(),
+    total: z.int().optional().default(0)
+});
+
+/**
+ * LibraryDocumentDetail
+ */
+export const zLibraryDocumentDetail = z.object({
+    authors: z.array(z.string()).optional(),
+    chunk_count: z.int().optional().default(0),
+    created_at: z.iso.datetime(),
+    doc_type: z.string(),
+    doi: z.string().nullish(),
+    external_id: z.string().nullish(),
+    file_name: z.string().optional().default(''),
+    id: z.uuid(),
+    mime_type: z.string().optional().default('application/pdf'),
+    open_conflict_count: z.int().optional().default(0),
+    page_count: z.int().optional().default(0),
+    parse_status: z.string().optional().default('pending'),
+    published_year: z.int().nullish(),
+    review_status: z.string().optional().default('approved'),
+    source_url: z.string().optional().default(''),
+    title: z.string(),
+    triple_count: z.int().optional().default(0),
+    updated_at: z.iso.datetime(),
+    venue: z.string().optional().default(''),
+    version: z.int().optional().default(1)
+});
+
+/**
+ * DocumentDetailResult
+ */
+export const zDocumentDetailResult = z.object({
+    degraded: z.boolean().optional().default(false),
+    document: zLibraryDocumentDetail.nullish(),
+    not_found: z.boolean().optional().default(false),
+    reason: z.string().nullish()
+});
+
+/**
+ * LibraryDocumentInfo
+ */
+export const zLibraryDocumentInfo = z.object({
+    authors: z.array(z.string()).optional(),
+    created_at: z.iso.datetime(),
+    doc_type: z.string(),
+    doi: z.string().nullish(),
+    external_id: z.string().nullish(),
+    file_name: z.string().optional().default(''),
+    id: z.uuid(),
+    mime_type: z.string().optional().default('application/pdf'),
+    page_count: z.int().optional().default(0),
+    parse_status: z.string().optional().default('pending'),
+    published_year: z.int().nullish(),
+    review_status: z.string().optional().default('approved'),
+    source_url: z.string().optional().default(''),
+    title: z.string(),
+    updated_at: z.iso.datetime(),
+    venue: z.string().optional().default(''),
+    version: z.int().optional().default(1)
+});
+
+/**
+ * DocumentListResult
+ */
+export const zDocumentListResult = z.object({
+    degraded: z.boolean().optional().default(false),
+    items: z.array(zLibraryDocumentInfo).optional(),
+    page: z.int().optional().default(1),
+    page_size: z.int().optional().default(20),
+    reason: z.string().nullish(),
+    total: z.int().optional().default(0)
+});
+
+/**
+ * LibraryQuestionRequest
+ */
+export const zLibraryQuestionRequest = z.object({
+    query: z.string().min(1).max(2000),
+    top_k: z.int().gte(1).lte(50).optional().default(8)
+});
+
+/**
+ * LibraryRetrieveRequest
+ */
+export const zLibraryRetrieveRequest = z.object({
+    doc_types: z.array(zLibraryDocType).optional(),
+    query: z.string().min(1).max(2000),
+    top_k: z.int().gte(1).lte(50).optional().default(8)
+});
+
 /**
  * LoginRequest
  */
@@ -860,6 +986,16 @@ export const zProvider = z.enum([
 ]);
 
 /**
+ * QAResult
+ */
+export const zQaResult = z.object({
+    answer: z.string().optional().default(''),
+    citations: z.array(zCitationItem).optional(),
+    degraded: z.boolean().optional().default(false),
+    reason: z.string().nullish()
+});
+
+/**
  * RegisterRequest
  */
 export const zRegisterRequest = z.object({
@@ -914,6 +1050,31 @@ export const zDocxApplyOpsRequest = z.union([
         track_changes: z.boolean().optional().default(true)
     })
 ]);
+
+/**
+ * RetrievedChunk
+ */
+export const zRetrievedChunk = z.object({
+    bbox: z.array(z.number()).nullish(),
+    chunk_id: z.uuid(),
+    document_id: z.uuid(),
+    document_title: z.string(),
+    index: z.int().optional().default(0),
+    latex_content: z.string().nullish(),
+    page_no: z.int(),
+    quote: z.string(),
+    section_path: z.string().optional().default('')
+});
+
+/**
+ * RetrieveResult
+ */
+export const zRetrieveResult = z.object({
+    channel_status: z.record(z.string(), z.string()).optional(),
+    degraded: z.boolean().optional().default(false),
+    items: z.array(zRetrievedChunk).optional(),
+    reason: z.string().nullish()
+});
 
 export const zReviewCategory = z.enum([
     'language',
@@ -1926,6 +2087,57 @@ export const zPresignDocumentUploadResponse = zDocumentUploadUrl;
  * Successful Response
  */
 export const zGetHealthResponse = zHealthResponse;
+
+export const zListLibraryDocumentsQuery = z.object({
+    q: z.string().max(256).nullish(),
+    doc_type: zLibraryDocType.nullish(),
+    page: z.int().gte(1).optional().default(1),
+    page_size: z.int().gte(1).lte(100).optional().default(20)
+});
+
+/**
+ * Successful Response
+ */
+export const zListLibraryDocumentsResponse = zDocumentListResult;
+
+export const zGetLibraryDocumentPath = z.object({
+    doc_id: z.uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zGetLibraryDocumentResponse = zDocumentDetailResult;
+
+export const zListLibraryDocumentChunksPath = z.object({
+    doc_id: z.uuid()
+});
+
+export const zListLibraryDocumentChunksQuery = z.object({
+    content_type: z.string().max(32).nullish(),
+    page_no: z.int().gte(1).nullish(),
+    page: z.int().gte(1).optional().default(1),
+    page_size: z.int().gte(1).lte(100).optional().default(20)
+});
+
+/**
+ * Successful Response
+ */
+export const zListLibraryDocumentChunksResponse = zDocumentChunkListResult;
+
+export const zAskLibraryQuestionBody = zLibraryQuestionRequest;
+
+/**
+ * Successful Response
+ */
+export const zAskLibraryQuestionResponse = zQaResult;
+
+export const zRetrieveLibraryBody = zLibraryRetrieveRequest;
+
+/**
+ * Successful Response
+ */
+export const zRetrieveLibraryResponse = zRetrieveResult;
 
 export const zDeleteMemoryFileHeaders = z.object({
     'X-Workspace-ID': z.uuid()

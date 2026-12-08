@@ -7,6 +7,7 @@ import { QueryStatus } from "@workspace/ui/workbench/common"
 
 const WorkbenchPage = lazy(() => import("./pages/workbench-page"))
 const WorkbenchEditorPage = lazy(() => import("./pages/workbench-editor-page"))
+const LibraryPage = lazy(() => import("./pages/library-page"))
 const AnalyticsPage = lazy(() => import("./pages/analytics-page"))
 const KbConnectionPage = lazy(() => import("./pages/kb-connection-page"))
 const routes: WorkbenchExtraRoute[] = [
@@ -28,6 +29,16 @@ const routes: WorkbenchExtraRoute[] = [
     element: (
       <Suspense fallback={<QueryStatus pending error={null} />}>
         <WorkbenchEditorPage />
+      </Suspense>
+    ),
+  },
+  {
+    path: "/library",
+    label: "文献中心",
+    icon: Icons.Book,
+    element: (
+      <Suspense fallback={<QueryStatus pending error={null} />}>
+        <LibraryPage />
       </Suspense>
     ),
   },

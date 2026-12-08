@@ -128,8 +128,8 @@ function Shell({ extraRoutes }: { extraRoutes: readonly WorkbenchExtraRoute[] })
   const routes: WorkbenchNavItem[] = [
     {
       path: "/",
-      label: domain === "collab" ? "协同" : "知识库",
-      icon: domain === "collab" ? Icons.Doc : Icons.Graph,
+      label: domain === "collab" ? "工作台" : "知识库",
+      icon: domain === "collab" ? Icons.Grid : Icons.Graph,
     },
     ...extraRoutes.filter(
       (r) => !r.hidden && (!r.allowSysRoles || (user && r.allowSysRoles.includes(user.sys_role))),
@@ -162,7 +162,7 @@ function Shell({ extraRoutes }: { extraRoutes: readonly WorkbenchExtraRoute[] })
     routes
       .filter((r) => r.path !== "/" && location.pathname.startsWith(`${r.path}/`))
       .sort((a, b) => b.path.length - a.path.length)[0]
-  const workspaceRoute = current && current.group !== "admin"
+  const breadcrumbGroup = current && current.group !== "admin" ? "工作台" : adminLabel
   const showLabels = !collapsed || mobileOpen
   const narrowViewport = isNarrowViewport()
   const brand = (
@@ -352,13 +352,15 @@ function Shell({ extraRoutes }: { extraRoutes: readonly WorkbenchExtraRoute[] })
           >
             <div className="group flex h-full w-max min-w-full items-center gap-3 whitespace-nowrap">
               <div className="flex h-full items-center gap-2">
-                <span
-                  data-slot="topbar-breadcrumb"
-                  className="inline-flex items-center gap-2 text-muted-foreground group-has-[[data-slot=topbar-content]]:hidden"
-                >
-                  {workspaceRoute ? "工作台" : adminLabel}
-                  <Icons.ChevronRight />
-                </span>
+                {current?.label !== breadcrumbGroup && (
+                  <span
+                    data-slot="topbar-breadcrumb"
+                    className="inline-flex items-center gap-2 text-muted-foreground group-has-[[data-slot=topbar-content]]:hidden"
+                  >
+                    {breadcrumbGroup}
+                    <Icons.ChevronRight />
+                  </span>
+                )}
                 <h1 className="font-medium text-foreground">{current?.label ?? "加载中…"}</h1>
                 <div ref={setTopbarLeading} className="h-full empty:hidden" />
               </div>

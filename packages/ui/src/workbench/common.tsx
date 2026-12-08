@@ -82,6 +82,7 @@ export function errorText(error: unknown): string {
     KB_SOURCE_NOT_FOUND: "采集源不存在",
     KB_GLOSSARY_TERM_EXISTS: "该规范词已存在",
     KB_DOCUMENT_NOT_FOUND: "文献不存在",
+    LIBRARY_DOCUMENT_NOT_FOUND: "文献不存在或已下架",
     SERVICE_KEY_NOT_FOUND: "服务密钥不存在",
     SERVICE_KEY_NAME_EXISTS: "该服务密钥名称已存在",
     SERVICE_KEY_REVOKED: "该服务密钥已吊销",
