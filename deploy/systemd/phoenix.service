@@ -1,0 +1,30 @@
+[Unit]
+Description=AegistonDoc Arize Phoenix
+After=network.target postgresql@16-main.service
+Wants=postgresql@16-main.service
+
+[Service]
+Type=exec
+User=aegistondoc
+Group=aegistondoc
+EnvironmentFile=/etc/aegistondoc/phoenix.env
+StateDirectory=aegistondoc
+StateDirectoryMode=0750
+LogsDirectory=aegistondoc
+LogsDirectoryMode=0750
+WorkingDirectory=/var/lib/aegistondoc
+UMask=0027
+ExecStartPre=/bin/sh -ec 'test -n "$PHOENIX_SQL_DATABASE_URL"'
+ExecStart=/usr/bin/env PHOENIX_HOST=127.0.0.1 PHOENIX_PORT=6006 PHOENIX_WORKING_DIR=/var/lib/aegistondoc/phoenix \
+    /opt/aegistondoc/current/.venv-phoenix/bin/python -m phoenix.server.main serve
+Restart=on-failure
+RestartSec=5s
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+StandardOutput=append:/var/log/aegistondoc/phoenix.log
+StandardError=inherit
+
+[Install]
+WantedBy=multi-user.target

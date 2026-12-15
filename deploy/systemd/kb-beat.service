@@ -1,0 +1,32 @@
+[Unit]
+Description=AegistonDoc Knowledge Base Celery Beat
+After=network.target redis-server.service kb-workers.service
+Wants=redis-server.service
+Requires=kb-workers.service
+
+[Service]
+Type=exec
+User=aegistondoc
+Group=aegistondoc
+EnvironmentFile=/etc/aegistondoc/kb-beat.env
+StateDirectory=aegistondoc
+StateDirectoryMode=0750
+LogsDirectory=aegistondoc
+LogsDirectoryMode=0750
+WorkingDirectory=/var/lib/aegistondoc
+UMask=0027
+ExecStart=/usr/bin/flock --no-fork --nonblock /var/lib/aegistondoc/kb-beat.lock \
+    /usr/bin/env APP_ENV=prod /opt/aegistondoc/current/.venv/bin/celery \
+    -A kb_workers.celery_app:celery_app beat --loglevel=INFO \
+    --schedule=/var/lib/aegistondoc/celerybeat-schedule
+Restart=on-failure
+RestartSec=5s
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+StandardOutput=append:/var/log/aegistondoc/kb-beat.log
+StandardError=inherit
+
+[Install]
+WantedBy=multi-user.target

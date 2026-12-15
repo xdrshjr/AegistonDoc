@@ -1,0 +1,32 @@
+[Unit]
+Description=AegistonDoc Knowledge Base Celery Worker
+After=network.target redis-server.service postgresql@16-main.service
+Wants=redis-server.service postgresql@16-main.service
+
+[Service]
+Type=exec
+User=aegistondoc
+Group=aegistondoc
+EnvironmentFile=/etc/aegistondoc/kb-worker.env
+StateDirectory=aegistondoc
+StateDirectoryMode=0750
+LogsDirectory=aegistondoc
+LogsDirectoryMode=0750
+WorkingDirectory=/var/lib/aegistondoc
+UMask=0027
+ExecStart=/usr/bin/env APP_ENV=prod \
+    /opt/aegistondoc/current/.venv/bin/celery -A kb_workers.celery_app:celery_app worker \
+    --queues=celery,kb.crawl,kb.parse --loglevel=INFO
+Restart=on-failure
+RestartSec=5s
+KillMode=mixed
+TimeoutStopSec=300s
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+StandardOutput=append:/var/log/aegistondoc/kb-workers.log
+StandardError=inherit
+
+[Install]
+WantedBy=multi-user.target

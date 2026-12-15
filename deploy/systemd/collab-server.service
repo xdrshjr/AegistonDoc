@@ -1,0 +1,32 @@
+[Unit]
+Description=AegistonDoc Collab API
+After=network.target docx-sidecar.service redis-server.service postgresql@16-main.service
+Wants=docx-sidecar.service redis-server.service postgresql@16-main.service
+Requires=docx-sidecar.service
+
+[Service]
+Type=exec
+User=aegistondoc
+Group=aegistondoc
+EnvironmentFile=/etc/aegistondoc/collab.env
+StateDirectory=aegistondoc
+StateDirectoryMode=0750
+LogsDirectory=aegistondoc
+LogsDirectoryMode=0750
+WorkingDirectory=/var/lib/aegistondoc
+UMask=0027
+ExecStartPre=/opt/aegistondoc/current/deploy/systemd/bwrap-wrapper.sh --self-test
+ExecStart=/usr/bin/env APP_ENV=prod SANDBOX_BACKEND=bwrap DOCX_SIDECAR_BASE_URL=http://127.0.0.1:3000 \
+    /opt/aegistondoc/current/.venv/bin/uvicorn collab_server.main:app --host 127.0.0.1 --port 8000 \
+    --proxy-headers --forwarded-allow-ips=127.0.0.1
+Restart=on-failure
+RestartSec=5s
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+StandardOutput=append:/var/log/aegistondoc/collab-server.log
+StandardError=inherit
+
+[Install]
+WantedBy=multi-user.target

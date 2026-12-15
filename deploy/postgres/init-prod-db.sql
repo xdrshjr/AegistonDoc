@@ -1,0 +1,40 @@
+\set ON_ERROR_STOP on
+
+SELECT format('CREATE ROLE %I NOLOGIN', name)
+FROM (VALUES ('app_user'), ('phoenix_user')) AS roles(name)
+WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = name)
+\gexec
+ALTER ROLE app_user NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+ALTER ROLE phoenix_user NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+
+SELECT format('CREATE DATABASE %I OWNER %I', name, owner)
+FROM (VALUES ('collab_prod', 'postgres'), ('kb_prod', 'postgres'), ('phoenix', 'phoenix_user')) AS databases(name, owner)
+WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = name)
+\gexec
+ALTER DATABASE phoenix OWNER TO phoenix_user;
+REVOKE CONNECT, TEMPORARY ON DATABASE collab_prod, kb_prod, phoenix FROM PUBLIC;
+GRANT CONNECT ON DATABASE collab_prod, kb_prod TO app_user;
+GRANT CONNECT ON DATABASE phoenix TO phoenix_user;
+
+\connect collab_prod
+CREATE EXTENSION IF NOT EXISTS pgroonga;
+GRANT USAGE ON SCHEMA public TO app_user;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO app_user;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+    GRANT USAGE, UPDATE ON SEQUENCES TO app_user;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+    GRANT EXECUTE ON FUNCTIONS TO app_user;
+
+\connect kb_prod
+CREATE EXTENSION IF NOT EXISTS vector;
+CREATE EXTENSION IF NOT EXISTS pgroonga;
+CREATE EXTENSION IF NOT EXISTS age;
+ALTER DATABASE kb_prod SET search_path = ag_catalog, "$user", public;
+GRANT USAGE ON SCHEMA ag_catalog, public TO app_user;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO app_user;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+    GRANT USAGE, UPDATE ON SEQUENCES TO app_user;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+    GRANT EXECUTE ON FUNCTIONS TO app_user;

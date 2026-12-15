@@ -1,0 +1,28 @@
+[Unit]
+Description=AegistonDoc DOCX Sidecar
+After=network.target
+
+[Service]
+Type=exec
+User=aegistondoc
+Group=aegistondoc
+EnvironmentFile=/etc/aegistondoc/sidecar.env
+StateDirectory=aegistondoc
+StateDirectoryMode=0750
+LogsDirectory=aegistondoc
+LogsDirectoryMode=0750
+WorkingDirectory=/var/lib/aegistondoc
+UMask=0027
+ExecStart=/usr/bin/env APP_ENV=prod DOCX_SIDECAR_HOST=127.0.0.1 DOCX_SIDECAR_PORT=3000 \
+    /usr/bin/node /opt/aegistondoc/current/services/docx-sidecar/dist/index.js
+Restart=on-failure
+RestartSec=5s
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+StandardOutput=append:/var/log/aegistondoc/docx-sidecar.log
+StandardError=inherit
+
+[Install]
+WantedBy=multi-user.target
