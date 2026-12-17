@@ -23,10 +23,16 @@ import {
 } from "@workspace/api-client/collab"
 import { useAuthClient } from "@workspace/ui/auth"
 import { Button } from "@workspace/ui/components/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@workspace/ui/components/dropdown-menu"
 import { Icons } from "@workspace/ui/components/icons"
 import { TopbarContent } from "@workspace/ui/components/sidebar"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@workspace/ui/components/tabs"
-import { Action, Feedback, QueryStatus, Select, useAction } from "@workspace/ui/workbench/common"
+import { Action, Feedback, QueryStatus, useAction } from "@workspace/ui/workbench/common"
 import {
   documentDetailKey,
   documentListKey,
@@ -57,7 +63,11 @@ import {
 
 const OnlineDocx = lazy(() => import("./online-docx"))
 const CitationPanel = lazy(() => import("./citation-panel"))
-const formats = ["docx", "markdown", "latex"] as const
+const formats = [
+  ["docx", "Word (.docx)"],
+  ["markdown", "Markdown (.md)"],
+  ["latex", "LaTeX (.tex)"],
+] as const
 const emptyState: CollabAgentState = {}
 
 type ConversationActivity = { busy: boolean; sidecarBusy: boolean; creating: boolean }
@@ -107,7 +117,7 @@ export function DocumentWorkspace({
   const [collapsed, setCollapsed] = useState(false)
   const [mobileInspector, setMobileInspector] = useState(false)
   const toggleRef = useRef<HTMLButtonElement>(null)
-  const [format, setFormat] = useState<DocumentFormat>("docx")
+  const [editingMode, setEditingMode] = useState<"edit" | "suggesting">("edit")
   const [notice, setNotice] = useState<string>()
   const task = useAction()
   const contentKey = [...workspaceKeys(workspaceId), "docx", docId]
@@ -153,6 +163,7 @@ export function DocumentWorkspace({
   }
 
   const lease = useDocumentLease(options, docId, writable)
+  if ((!writable || !lease.token) && editingMode !== "edit") setEditingMode("edit")
   const canEdit = Boolean(lease.token && editor && !sidecarBusy)
   const markDirty = () => {
     mutationVersion.current++
@@ -275,59 +286,70 @@ export function DocumentWorkspace({
           </>
         }
       />
-      <section aria-label="文稿编辑器" className="flex min-h-0 min-w-0 flex-col overflow-hidden">
-        <header className="flex min-h-11 flex-wrap items-center justify-between gap-2 border-b border-[var(--line-panel)] px-4 py-2">
-          <div className="min-w-0">
-            <h2 title={document.title} className="truncate text-sm font-semibold">
-              {document.title}
-            </h2>
-            <p className="text-xs text-muted-foreground">
+      <section
+        aria-label="文稿编辑器"
+        className="flex min-h-0 min-w-0 flex-col overflow-hidden"
+        onKeyDown={(event) => {
+          if (
+            (event.ctrlKey || event.metaKey) &&
+            !event.altKey &&
+            event.key.toLowerCase() === "s"
+          ) {
+            event.preventDefault()
+            if (writable && canEdit && !task.busy && !review.busy) void save()
+          }
+        }}
+      >
+        <header className="relative z-40 flex min-h-11 shrink-0 items-center justify-between gap-2 border-b border-[var(--line-panel)] bg-[var(--bg-panel)] px-4">
+          <h2 className="sr-only">{document.title}</h2>
+          <div className="flex min-w-0 items-center gap-1.5">
+            <span
+              aria-hidden="true"
+              className={`size-[5px] shrink-0 rounded-full ${
+                lease.expired
+                  ? "bg-[var(--status-danger)]"
+                  : dirty
+                    ? "bg-[var(--status-warning)]"
+                    : lease.token
+                      ? "bg-[var(--status-success)]"
+                      : "bg-[var(--fg-tertiary)]"
+              }`}
+            />
+            <p className="truncate text-xs text-muted-foreground tabular-nums">
               {!writable ? "只读访问" : lease.token ? "编辑锁已获取" : "只读预览"}
+              {dirty && " · 未保存"}
+              {lease.expired && " · 租约已失效"}
               {publicLease
                 ? ` · ${publicLease.holder_username}${publicLease.holder_type === "agent" ? "（AI）" : ""} · 到期 ${new Date(publicLease.expires_at).toLocaleTimeString()}`
                 : " · 无活动租约"}
-              {dirty && " · 未保存"}
-              {lease.expired && " · 租约已失效"}
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {document.storage_key && document.format === "docx" && (
-              <>
-                <Select
-                  aria-label="导出格式"
-                  className="h-8"
-                  value={format}
-                  onChange={(e) => {
-                    const selected = formats.find((value) => value === e.target.value)
-                    if (selected) setFormat(selected)
-                  }}
-                >
-                  {formats.map((value) => (
-                    <option key={value} value={value}>
-                      {formatNames[value]}
-                    </option>
-                  ))}
-                </Select>
-                <Action
-                  disabled={task.busy}
-                  onClick={() =>
-                    void task.run(async () => {
-                      const { data } = await exportDocument({
-                        ...documentOptions(options, docId),
-                        body: { target_format: format },
-                      })
-                      downloadExport(document.title, format, data)
-                    })
-                  }
-                >
-                  导出
-                </Action>
-              </>
-            )}
+          <div className="flex shrink-0 items-center gap-1.5">
             {writable && document.format === "docx" && (
               <>
+                {canEdit && (
+                  <div
+                    role="group"
+                    aria-label="编辑模式"
+                    className="flex h-8 items-center rounded-[6px] border border-[var(--line-panel)] bg-[var(--bg-subtle)] p-0.5"
+                  >
+                    {(["edit", "suggesting"] as const).map((mode) => (
+                      <Button
+                        key={mode}
+                        variant="ghost"
+                        size="xs"
+                        aria-pressed={editingMode === mode}
+                        className="h-[26px] rounded-[4px] text-muted-foreground hover:text-foreground aria-pressed:bg-[var(--bg-panel)] aria-pressed:text-foreground aria-pressed:shadow-[var(--shadow-control)]"
+                        onClick={() => setEditingMode(mode)}
+                      >
+                        {mode === "edit" ? "编辑" : "建议"}
+                      </Button>
+                    ))}
+                  </div>
+                )}
                 {lease.token ? (
                   <Action
+                    size="sm"
                     disabled={lease.busy || task.busy || review.busy || sidecarBusy}
                     onClick={() => void lease.release()}
                   >
@@ -335,20 +357,50 @@ export function DocumentWorkspace({
                   </Action>
                 ) : (
                   <Action
+                    size="sm"
                     disabled={lease.busy || lease.pending || !content.isSuccess}
                     onClick={() => void lease.acquire(refreshDocument)}
                   >
                     获取编辑锁
                   </Action>
                 )}
-                <Button
-                  size="sm"
-                  disabled={!canEdit || task.busy || review.busy}
-                  onClick={() => void save()}
-                >
-                  保存文档
-                </Button>
               </>
+            )}
+            {document.storage_key && document.format === "docx" && (
+              <DropdownMenu>
+                <DropdownMenuTrigger disabled={task.busy} render={<Action size="sm" />}>
+                  <Icons.Download />
+                  导出
+                  <Icons.ChevronDown />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent>
+                  {formats.map(([format, label]) => (
+                    <DropdownMenuItem
+                      key={format}
+                      onClick={() =>
+                        void task.run(async () => {
+                          const { data } = await exportDocument({
+                            ...documentOptions(options, docId),
+                            body: { target_format: format },
+                          })
+                          downloadExport(document.title, format, data)
+                        })
+                      }
+                    >
+                      {label}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+            {writable && document.format === "docx" && (
+              <Button
+                size="sm"
+                disabled={!canEdit || task.busy || review.busy}
+                onClick={() => void save()}
+              >
+                保存文档
+              </Button>
             )}
           </div>
         </header>
@@ -378,8 +430,9 @@ export function DocumentWorkspace({
             <OnlineDocx
               key={content.data.version}
               source={content.data.source}
-              author={user?.display_name}
-              readOnly={!lease.token || sidecarBusy || task.busy}
+              editingMode={editingMode}
+              author={user?.display_name ?? user?.username ?? "编辑者"}
+              readOnly={!writable || !lease.token || sidecarBusy || task.busy}
               connect={connect}
               onChange={markDirty}
             />

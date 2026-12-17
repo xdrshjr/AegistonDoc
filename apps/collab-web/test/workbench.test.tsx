@@ -66,7 +66,12 @@ const engine = vi.hoisted(() => {
 })
 
 vi.mock("../src/components/online-docx", () => ({
-  default: function EditorMock({ connect, readOnly, onChange }: ComponentProps<typeof OnlineDocx>) {
+  default: function EditorMock({
+    connect,
+    readOnly,
+    editingMode,
+    onChange,
+  }: ComponentProps<typeof OnlineDocx>) {
     useEffect(() => {
       connect(engine.editor as unknown as NonNullable<Parameters<typeof connect>[0]>)
       return () => connect(null)
@@ -75,6 +80,7 @@ vi.mock("../src/components/online-docx", () => ({
       <div
         aria-label="DOCX 编辑器"
         data-readonly={String(readOnly)}
+        data-editing-mode={editingMode}
         contentEditable={!readOnly}
         onInput={readOnly ? undefined : onChange}
       />
@@ -612,6 +618,44 @@ it("creates from a template and completes a signed upload before opening each ed
   ).toBe(true)
 })
 
+it("switches DOCX editing modes and resets to edit when the lease is released", async () => {
+  workbench()
+  const editor = await openFromLibrary()
+  expect(screen.queryByRole("group", { name: "编辑模式" })).toBeNull()
+  click("获取编辑锁")
+  const modes = within(await screen.findByRole("group", { name: "编辑模式" }))
+  const edit = modes.getByRole("button", { name: "编辑" })
+  const suggest = modes.getByRole("button", { name: "建议" })
+  expect(edit.getAttribute("aria-pressed")).toBe("true")
+  expect(editor.dataset.editingMode).toBe("edit")
+  fireEvent.click(suggest)
+  expect(suggest.getAttribute("aria-pressed")).toBe("true")
+  expect(edit.getAttribute("aria-pressed")).toBe("false")
+  expect(editor.dataset.editingMode).toBe("suggesting")
+  fireEvent.click(edit)
+  expect(editor.dataset.editingMode).toBe("edit")
+  fireEvent.click(suggest)
+  click("释放编辑锁")
+  await waitFor(() => expect(editor.dataset.readonly).toBe("true"))
+  expect(screen.queryByRole("group", { name: "编辑模式" })).toBeNull()
+  expect(editor.dataset.editingMode).toBe("edit")
+})
+
+it("saves with Ctrl+S inside the editor only while holding the lease", async () => {
+  workbench()
+  const editor = await openFromLibrary()
+  const shortcut = { key: "s", ctrlKey: true }
+  expect(fireEvent.keyDown(editor, shortcut)).toBe(false)
+  expect(engine.editor.save).not.toHaveBeenCalled()
+  click("获取编辑锁")
+  await screen.findByText(/编辑锁已获取/)
+  fireEvent.input(editor)
+  expect(fireEvent.keyDown(editor, shortcut)).toBe(false)
+  await screen.findByText("文档已保存")
+  expect(engine.editor.save).toHaveBeenCalledTimes(1)
+  expect(screen.queryByText(/未保存/)).toBeNull()
+})
+
 it("exports a document, acquires and releases a lease, and saves editor bytes", async () => {
   const download = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {})
   const { calls } = workbench()
@@ -628,8 +672,7 @@ it("exports a document, acquires and releases a lease, and saves editor bytes", 
   expect(engine.editor.save).toHaveBeenCalled()
   const put = objectFetch.mock.calls.find(([url]) => url === "/objects/upload")
   expect(put?.[1]?.body).toEqual(new ArrayBuffer(3))
-  fill("导出格式", "markdown")
-  click("导出")
+  await chooseMenu("导出", "Markdown (.md)")
   await waitFor(() => expect(download).toHaveBeenCalled())
   expect(calls.find((call) => call.path.endsWith("/export"))?.body).toEqual({
     target_format: "markdown",
