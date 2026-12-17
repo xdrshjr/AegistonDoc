@@ -102,9 +102,9 @@ mv -T -- "$staged_link" "$prefix/current"
 systemctl daemon-reload
 
 restart_and_probe() {
-    local unit=$1 url=$2 attempt
+    local unit=$1 url=$2 max_attempts=${3:-30} attempt
     systemctl restart "$unit.service"
-    for ((attempt = 1; attempt <= 30; attempt++)); do
+    for ((attempt = 1; attempt <= max_attempts; attempt++)); do
         if curl --noproxy '*' --fail --silent --max-time 2 "$url" >/dev/null; then return 0; fi
         sleep 2
     done
@@ -113,7 +113,7 @@ restart_and_probe() {
 }
 
 restart_and_probe docx-sidecar http://127.0.0.1:3000/healthz
-restart_and_probe phoenix http://127.0.0.1:6006/healthz
+restart_and_probe phoenix http://127.0.0.1:6006/healthz 60
 restart_and_probe collab-server http://127.0.0.1:8000/api/v1/healthz
 restart_and_probe kb-server http://127.0.0.1:8001/api/v1/healthz
 systemctl restart kb-workers.service
