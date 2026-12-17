@@ -16,6 +16,7 @@
     "@citation-js/plugin-bibtex": "^0.9.0",
     "@citation-js/plugin-csl": "^0.9.0",
     "@docx-editor.dev/core": "workspace:*",
+    "@docx-editor.dev/i18n": "workspace:*",
     "@docx-editor.dev/react": "workspace:*",
     "@hookform/resolvers": "^5",
     "@langchain/langgraph-sdk": "^1.17.0",

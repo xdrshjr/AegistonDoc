@@ -14,6 +14,47 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+it("renders Simplified Chinese toolbar buttons", async () => {
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null)
+  const { findByRole, queryByRole } = render(
+    <ThemeProvider app="collab">
+      <OnlineDocx source="blank" readOnly={false} connect={vi.fn()} onChange={vi.fn()} />
+    </ThemeProvider>,
+  )
+  expect(await findByRole("button", { name: /撤销/ })).toBeTruthy()
+  expect(await findByRole("button", { name: /加粗/ })).toBeTruthy()
+  expect(queryByRole("button", { name: /Undo|Bold/i })).toBeNull()
+})
+
+it("switches between edit and suggesting on the same editor instance", async () => {
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null)
+  const connect = vi.fn<(editor: DocxEditorInstance | null) => void>()
+  const onChange = vi.fn()
+  const view = (editingMode?: "edit" | "suggesting") => (
+    <ThemeProvider app="collab">
+      <OnlineDocx
+        source="blank"
+        readOnly={false}
+        author="Reviewer"
+        editingMode={editingMode}
+        connect={connect}
+        onChange={onChange}
+      />
+    </ThemeProvider>
+  )
+  const { rerender } = render(view())
+  await waitFor(() => expect(connect).toHaveBeenCalledTimes(1))
+  const editor = connect.mock.lastCall?.[0]
+  if (!editor) throw new Error("缺少在线编辑器")
+  expect(editor.snapshot().editingMode).toBe("editing")
+
+  rerender(view("suggesting"))
+  expect(editor.snapshot().editingMode).toBe("suggesting")
+  rerender(view("edit"))
+  expect(editor.snapshot().editingMode).toBe("editing")
+  expect(connect).toHaveBeenCalledTimes(1)
+})
+
 it("opens a legacy Pandoc DOCX in view mode and types into it after editing is enabled", async () => {
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null)
   const blank = readZip(blankDocumentBytes())

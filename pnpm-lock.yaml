@@ -49,6 +49,9 @@ importers:
       '@docx-editor.dev/core':
         specifier: workspace:*
         version: link:../../vendor/docx-editor/packages/core
+      '@docx-editor.dev/i18n':
+        specifier: workspace:*
+        version: link:../../vendor/docx-editor/packages/i18n
       '@docx-editor.dev/react':
         specifier: workspace:*
         version: link:../../vendor/docx-editor/packages/react
