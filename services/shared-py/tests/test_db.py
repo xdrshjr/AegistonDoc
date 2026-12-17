@@ -29,7 +29,7 @@ COLLAB = {
     "documents",
     "chat_threads",
     "project_memories",
-    "datasets",
+    "data_tables",
     "kb_connections",
 }
 
@@ -61,8 +61,17 @@ def test_offline_migration(service: str) -> None:
     ddl = sql.getvalue()
     for table in SHARED | {"alembic_version"}:
         assert f"CREATE TABLE public.{table} (" in ddl
-    for table in COLLAB:
+    for table in COLLAB - {"data_tables"}:
         assert (f"CREATE TABLE public.{table} (" in ddl) == (service == "collab")
+    create = "CREATE TABLE public.datasets ("
+    rename = "ALTER TABLE public.datasets RENAME TO data_tables;"
+    if service == "collab":
+        assert create in ddl
+        assert rename in ddl.partition(create)[2]
+    else:
+        assert create not in ddl
+        assert rename not in ddl
+    assert "CREATE TABLE public.data_tables (" not in ddl
     assert "USING pgroonga" in ddl
 
 
