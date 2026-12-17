@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, waitFor, within } from "@testing-library/react"
 import { afterEach, expect, it, vi } from "vitest"
 import { openTreeSession } from "@docx-editor.dev/core/binding"
 import { blankDocumentBytes, type DocxEditorInstance } from "@docx-editor.dev/core/editor"
@@ -14,16 +14,31 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-it("renders Simplified Chinese toolbar buttons", async () => {
+it.each([false, true])("renders the Chinese editor controls with readOnly=%s", async (readOnly) => {
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null)
-  const { findByRole, queryByRole } = render(
+  const { container, findByRole } = render(
     <ThemeProvider app="collab">
-      <OnlineDocx source="blank" readOnly={false} connect={vi.fn()} onChange={vi.fn()} />
+      <OnlineDocx source="blank" readOnly={readOnly} connect={vi.fn()} onChange={vi.fn()} />
     </ThemeProvider>,
   )
-  expect(await findByRole("button", { name: /撤销/ })).toBeTruthy()
-  expect(await findByRole("button", { name: /加粗/ })).toBeTruthy()
-  expect(queryByRole("button", { name: /Undo|Bold/i })).toBeNull()
+  const navigation = await findByRole("button", { name: "打开导航" })
+  expect(navigation.closest(".collab-docx-nav")).toBeTruthy()
+  const zoom = await findByRole("button", { name: "放大" })
+  expect(zoom.closest(".collab-docx-zoombar")).toBeTruthy()
+
+  if (readOnly) {
+    expect(container.querySelector(".collab-docx-dock")).toBeNull()
+    return
+  }
+  const dock = container.querySelector<HTMLElement>(".collab-docx-dock .collab-docx-toolbar")
+  if (!dock) throw new Error("缺少格式化工具栏")
+  expect(dock.hasAttribute("data-overflow")).toBe(true)
+  const toolbar = within(dock)
+  expect(toolbar.getByRole("button", { name: /撤销/ })).toBeTruthy()
+  expect(toolbar.getByRole("button", { name: /加粗/ })).toBeTruthy()
+  expect(toolbar.getByRole("button", { name: /增大字号/ })).toBeTruthy()
+  expect(toolbar.queryByRole("button", { name: /Undo|Bold/i })).toBeNull()
+  expect(toolbar.queryByRole("button", { name: /缩放|放大|缩小/ })).toBeNull()
 })
 
 it("switches between edit and suggesting on the same editor instance", async () => {

@@ -93,28 +93,32 @@ export default function OnlineDocx({
               )
             }}
           />
-          {!failed && <DocxEditor.Loading overlay />}
           <DocxEditor.ColorByChangeType />
           {!readOnly && (
-            <Toolbar preset={false}>
-              <Toolbar.Undo />
-              <Toolbar.Redo />
-              <Toolbar.Separator />
-              <Toolbar.StylePicker />
-              <Toolbar.Bold />
-              <Toolbar.Italic />
-              <Toolbar.Underline />
-              <Toolbar.BulletList />
-              <Toolbar.NumberedList />
-              <Toolbar.TableInsert />
-            </Toolbar>
+            <div className="collab-docx-dock">
+              <Toolbar className="collab-docx-toolbar" preset overflow>
+                <Toolbar.Zoom hidden />
+                <Toolbar.EditingMode hidden />
+                <Toolbar.Comments hidden />
+              </Toolbar>
+            </div>
           )}
           <DocxEditor.FontNotice />
-          <DocxEditor.Viewport className="collab-docx-viewport">
-            <DocxEditor.Content />
-            <DocxEditor.HeaderFooterChrome />
-            <DocxEditor.NotesChrome />
-          </DocxEditor.Viewport>
+          <div className="collab-docx-workspace">
+            <DocxEditor.Navigation className="collab-docx-nav" />
+            <DocxEditor.Viewport className="collab-docx-viewport">
+              <DocxEditor.HeaderFooterChrome />
+              <DocxEditor.NotesChrome />
+              <div className="collab-docx-stage">
+                <DocxEditor.Content />
+              </div>
+            </DocxEditor.Viewport>
+            <DocxEditor.PageNumber className="collab-docx-pagenum" />
+            <Toolbar preset={false} className="collab-docx-zoombar">
+              <Toolbar.Zoom />
+            </Toolbar>
+            {!failed && <DocxEditor.Loading overlay />}
+          </div>
           {ready && <ConnectEditor connect={connect} />}
           {failed && (
             <p role="alert" className="p-4">
