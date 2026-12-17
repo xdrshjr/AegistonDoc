@@ -2,12 +2,315 @@
   position: relative;
   display: flex;
   flex-direction: column;
+  background: var(--bg-app);
+}
+
+.collab-docx .docx-editor,
+.collab-docx .docx-editor.dark {
+  /* The editor defines --ring as HSL channels. Keep the app's complete color. */
+  --ring: var(--accent-brand);
+  --doc-bg: var(--bg-app);
+  --doc-surface: var(--bg-panel);
+  --doc-popover-bg: var(--bg-elevated);
+  --doc-bg-subtle: var(--bg-subtle);
+  --doc-bg-hover: var(--bg-hover);
+  --doc-bg-input: var(--bg-panel);
+  --doc-text: var(--fg-primary);
+  --doc-popover-fg: var(--fg-primary);
+  --doc-text-muted: var(--fg-secondary);
+  --doc-text-subtle: var(--fg-tertiary);
+  --doc-text-placeholder: var(--fg-quaternary);
+  --doc-border: var(--line-panel);
+  --doc-border-light: var(--line-subtle);
+  --doc-border-dark: var(--line-control);
+  --doc-border-input: var(--line-control);
+  --doc-primary: var(--accent-brand);
+  --doc-primary-hover: var(--accent-hover);
+  --doc-primary-light: var(--accent-soft);
+  --doc-on-primary: var(--brand-foreground);
+  --doc-toggle-active-bg: var(--bg-active);
+  --doc-toggle-active-fg: var(--fg-primary);
+  --doc-focus-ring: var(--ring);
+  --doc-success: var(--status-success);
+  --doc-success-bg: var(--status-success-bg);
+  --doc-warning: var(--status-warning);
+  --doc-warning-bg: var(--status-warning-bg);
+  --doc-error: var(--status-danger);
+  --doc-error-bg: var(--status-danger-bg);
+  --doc-revision-insertion: var(--revision-ins);
+  --doc-revision-deletion: var(--revision-del);
+  --doc-shadow-lg: var(--shadow-modal);
+  font-family: var(--font-sans);
+}
+
+.collab-docx-dock {
+  position: relative;
+  z-index: 35;
+  flex: none;
+  display: flex;
+  justify-content: center;
+  padding: 8px 16px;
+}
+
+.collab-docx .docx-toolbar,
+.collab-docx .docx-nav.collab-docx-nav {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 500;
+}
+
+.collab-docx .docx-toolbar.collab-docx-toolbar {
+  flex-wrap: nowrap;
+  width: max-content;
+  max-width: 100%;
+  min-height: 40px;
+  padding: 4px 8px;
+  margin: 0;
+  border: 1px solid var(--line-panel);
+  border-radius: 10px;
+  background: var(--bg-panel);
+  box-shadow:
+    0 1px 2px rgba(15, 17, 26, 0.04),
+    0 8px 20px -14px rgba(15, 17, 26, 0.24);
+  overflow: visible;
+}
+
+.dark .collab-docx .docx-toolbar.collab-docx-toolbar {
+  box-shadow:
+    var(--shadow-control),
+    0 8px 20px -14px rgba(0, 0, 0, 0.6);
+}
+
+.collab-docx .collab-docx-toolbar .docx-toolbar__button,
+.collab-docx .collab-docx-toolbar .docx-toolbar__stepper-button {
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  color: var(--fg-secondary);
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+
+.collab-docx .collab-docx-toolbar .docx-toolbar__button:hover:not(:disabled),
+.collab-docx .collab-docx-toolbar .docx-toolbar__stepper-button:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--fg-primary);
+}
+
+.collab-docx .collab-docx-toolbar .docx-toolbar__button[data-active],
+.collab-docx .collab-docx-toolbar .docx-toolbar__button[data-active]:hover {
+  background: var(--bg-active);
+  color: var(--fg-primary);
+}
+
+.collab-docx .collab-docx-toolbar .docx-toolbar__style-trigger,
+.collab-docx .collab-docx-toolbar .docx-toolbar__font-family-trigger,
+.collab-docx .collab-docx-toolbar .docx-toolbar__font-size-input {
+  height: 30px;
+  border-radius: 6px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--line-subtle);
+  transition: background-color 150ms ease;
+}
+
+.collab-docx .collab-docx-toolbar .docx-toolbar__style-trigger:hover:not(:disabled),
+.collab-docx .collab-docx-toolbar .docx-toolbar__font-family-trigger:hover:not(:disabled),
+.collab-docx .collab-docx-toolbar .docx-toolbar__font-size-input:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+
+.collab-docx .collab-docx-toolbar .docx-toolbar__font-size-input {
+  font-variant-numeric: tabular-nums;
+}
+
+.collab-docx .collab-docx-toolbar .docx-toolbar__font-size-input:focus {
+  outline-color: var(--ring);
+}
+
+.collab-docx-workspace {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  container-type: inline-size;
+}
+
+.collab-docx .collab-docx-viewport {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  background: var(--bg-app);
+  overflow-anchor: none;
+}
+
+.collab-docx-stage {
+  padding: 8px 0 96px;
+}
+
+.collab-docx .collab-docx-stage .docx-page {
+  box-shadow:
+    0 0 0 1px var(--line-subtle),
+    0 4px 16px -4px rgba(15, 17, 26, 0.12);
+}
+
+.dark .collab-docx .collab-docx-stage .docx-page {
+  box-shadow:
+    0 0 0 1px var(--line-control),
+    0 8px 24px -6px rgba(0, 0, 0, 0.5);
+}
+
+.collab-docx .docx-nav.collab-docx-nav {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  z-index: 30;
+  pointer-events: none;
+}
+
+.collab-docx .collab-docx-nav > * {
+  pointer-events: auto;
+}
+
+.collab-docx .collab-docx-nav .docx-nav__toggle {
+  inset-block-start: 16px;
+  inset-inline-start: 16px;
+  background: var(--bg-panel);
+  color: var(--fg-secondary);
+  border: 1px solid var(--line-panel);
+  box-shadow: var(--shadow-control);
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+
+.collab-docx .collab-docx-nav .docx-nav__toggle:hover {
+  background: var(--bg-subtle);
+  color: var(--fg-primary);
+}
+
+.collab-docx .docx-nav.collab-docx-nav .docx-nav__panel-shell {
+  inset-block: 16px;
+  inset-inline-start: 16px;
+  max-width: calc(100% - 32px);
+  border-radius: 10px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--line-panel);
+  box-shadow: var(--shadow-modal);
+}
+
+.collab-docx .collab-docx-nav .docx-nav__tabs {
+  margin: 0 8px 8px;
+  padding: 4px;
+  border: 0;
+  border-radius: 8px;
   background: var(--bg-subtle);
 }
 
-.collab-docx-viewport {
+.collab-docx .collab-docx-nav .docx-nav__tab {
   flex: 1;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--fg-secondary);
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+
+.collab-docx .collab-docx-nav .docx-nav__tab:hover {
+  background: var(--bg-hover);
+  color: var(--fg-primary);
+}
+
+.collab-docx .collab-docx-nav .docx-nav__tab.docx-nav__tab--selected {
+  background: var(--bg-panel);
+  border-color: var(--line-panel);
+  color: var(--fg-primary);
+  box-shadow: var(--shadow-control);
+}
+
+.collab-docx .collab-docx-nav .docx-nav__searchbox:focus-within {
+  outline: 2px solid var(--ring);
+  box-shadow: none;
+}
+
+.collab-docx .collab-docx-nav .docx-nav__heading--current,
+.collab-docx .collab-docx-nav .docx-nav__result--active {
+  background: var(--bg-active);
+  color: var(--fg-primary);
+  border-color: transparent;
+  box-shadow: inset 2px 0 0 var(--accent-brand);
+}
+
+.collab-docx .docx-toolbar.collab-docx-zoombar {
+  position: absolute;
+  inset-inline-end: 16px;
+  bottom: 16px;
+  z-index: 25;
+  height: 32px;
   min-height: 0;
+  margin: 0;
+  padding: 0 4px;
+  border: 1px solid var(--line-panel);
+  border-radius: 999px;
+  background: var(--bg-elevated);
+  box-shadow:
+    var(--shadow-control),
+    0 8px 20px -12px rgba(15, 17, 26, 0.22);
+  font-variant-numeric: tabular-nums;
+}
+
+.dark .collab-docx .docx-toolbar.collab-docx-zoombar {
+  box-shadow:
+    var(--shadow-control),
+    0 8px 20px -12px rgba(0, 0, 0, 0.55);
+}
+
+.collab-docx .collab-docx-zoombar .docx-toolbar__zoom-menu {
+  top: auto;
+  bottom: calc(100% + 8px);
+  inset-inline: auto 0;
+}
+
+.collab-docx .collab-docx-pagenum {
+  top: auto;
+  right: auto;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 25;
+  border-radius: 999px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--line-panel);
+  color: var(--fg-secondary);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+  box-shadow: var(--shadow-control);
+  transition: opacity 150ms ease;
+}
+
+@container (max-width: 440px) {
+  .collab-docx .collab-docx-pagenum {
+    bottom: 56px;
+  }
+}
+
+@media (max-width: 960px) {
+  .collab-docx-dock {
+    padding: 8px;
+  }
+
+  .collab-docx .docx-toolbar.collab-docx-zoombar {
+    inset-inline-end: 12px;
+    bottom: 12px;
+  }
 }
 
 .collab-rich-message :is(h1, h2, h3, h4, h5, h6) {
@@ -121,7 +424,7 @@
 @media (max-width: 1279px) {
   .collab-inspector-open {
     position: absolute;
-    z-index: 10;
+    z-index: 50;
     inset: 0 0 0 auto;
     width: min(348px, 100%);
     display: flex;
