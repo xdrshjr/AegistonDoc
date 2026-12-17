@@ -48,7 +48,7 @@ for app in collab-web kb-web; do
     mkdir -- "$bundle/apps/$app"
     cp -a -- "apps/$app/dist" "$bundle/apps/$app/"
 done
-pnpm --filter docx-sidecar --prod deploy --legacy "$bundle/services/docx-sidecar"
+pnpm --filter docx-sidecar --prod --ignore-scripts --config.hoist=false deploy --legacy "$bundle/services/docx-sidecar"
 cp -a -- services/docx-sidecar/dist "$bundle/services/docx-sidecar/"
 test -f "$bundle/services/docx-sidecar/dist/index.js"
 test -f "$bundle/services/docx-sidecar/node_modules/@docx-editor.dev/core/dist/index.js"
