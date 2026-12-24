@@ -195,17 +195,39 @@ export function applyDocOps(
         trackChanges &&
         command.op === "deleteParagraph" &&
         failure?.error.code === "unsupported-capability" &&
-        failure.error.detail === "paragraph" &&
-        position > 0
+        failure.error.detail === "paragraph"
       ) {
-        response = execute({
-          op: "proposeDeletion",
-          span: {
-            start: { paragraph: handles[position - 1], at: "end" },
-            end: { paragraph, at: "end" },
-          },
-          author,
-        })
+        if (position > 0) {
+          response = execute({
+            op: "proposeDeletion",
+            span: {
+              start: { paragraph: handles[position - 1], at: "end" },
+              end: { paragraph, at: "end" },
+            },
+            author,
+          })
+        }
+        // A lone paragraph in the body or a table cell must keep its mark.
+        // Only strike its text when the preceding handle belongs to another container.
+        const isolated =
+          position === 0 ||
+          response.results.some(
+            (result) =>
+              result.status === "error" &&
+              result.error.code === "unsupported-content" &&
+              result.error.message === "tracked ranges require adjacent sibling paragraphs",
+          )
+        if (isolated && !response.changed) {
+          const span = { paragraph }
+          const text = readBatch(
+            host,
+            [{ op: "getReviewedText", span, version: "current" }],
+            revision,
+          )
+          if (valueOf(text.values[0], "text").text.length > 0) {
+            response = execute({ op: "proposeDeletion", span, author })
+          }
+        }
       }
       if (!response.ok) {
         const failed = response.results.find((result) => result.status === "error")

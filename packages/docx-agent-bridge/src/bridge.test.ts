@@ -330,6 +330,23 @@ describe("applyDocOps", () => {
     expect(snapshot.comments[0].start_para_id).toBe(firstId)
   })
 
+  it.each([
+    { bytes: docx("<w:p><w:r><w:t>Only</w:t></w:r></w:p>"), target: "Only" },
+    { bytes: fixture(), target: "Cell text" },
+  ])("tracks removal of the only paragraph in its container ($target)", ({ bytes, target }) => {
+    const original = inspectDocument(bytes)
+    const para_id = paragraphId(original, target)
+    const result = applyDocOps(bytes, [{ op: "delete_paragraph", op_id: "delete", para_id }])
+    expect(result.skipped_ops).toEqual([])
+    const snapshot = inspectDocument(result.bytes)
+    expect(snapshot.paragraphs).toEqual(
+      original.paragraphs.map((p) => (p.para_id === para_id ? { ...p, text: "" } : p)),
+    )
+    expect(readParts(result.bytes).get("word/document.xml")).toContain(
+      `<w:delText>${target}</w:delText>`,
+    )
+  })
+
   it("tracks removal of the final paragraph by striking the preceding mark", () => {
     const bytes = docx("<w:p><w:r><w:t>Keep</w:t></w:r></w:p><w:p><w:r><w:t>Last</w:t></w:r></w:p>")
     const original = inspectDocument(bytes)
