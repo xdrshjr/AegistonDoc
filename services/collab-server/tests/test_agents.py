@@ -235,6 +235,26 @@ async def test_drafting_replies_with_summary_or_valid_operation_count(
     assert reply.type == "ai" and reply.id and reply.content == expected_reply
 
 
+async def test_drafting_search_uses_only_request_and_document_context(monkeypatch):
+    config = tool_context("ws_editor").config()
+    state = CollabAgentState(
+        agent_mode="drafting",
+        messages=[StreamMessage(type="human", content="补充参考文献")],
+    )
+    reference = {
+        "/outline.md": "# 城市研究",
+        "document": {"paragraphs": [{"heading_level": 1, "text": "公共交通"}]},
+    }
+    search = AsyncMock(return_value={"items": []})
+    monkeypatch.setattr(modes, "search_kb", Mock(ainvoke=search))
+
+    await modes._drafting_evidence(state, config, reference)
+
+    search.assert_awaited_once_with(
+        {"query": "补充参考文献\n# 城市研究\n公共交通"}, config=config
+    )
+
+
 async def test_drafting_returns_text_reply_without_operations(monkeypatch):
     model = DeterministicModel(role="ws_editor")
     config = tool_context("ws_editor").config()

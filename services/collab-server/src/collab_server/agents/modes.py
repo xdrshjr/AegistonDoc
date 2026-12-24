@@ -47,7 +47,7 @@ SYSTEM_PROMPTS: dict[AgentMode, str] = {
         "document title, heading, or body paragraph, locate the corresponding paragraph in the "
         "document and return a replace_paragraph operation with its para_id and the full revised "
         "text. Use the appropriate DocOp for insertions or deletions. Follow the outline, glossary, "
-        "and explicit user preferences. Ground signal-processing metrics in the supplied KB evidence. "
+        "and explicit user preferences. Ground factual claims and metrics in the supplied KB evidence. "
         "Preserve unrelated text. Include placeholder op_id values. Return no operations if you "
         "cannot identify the target. Optionally summarize the proposed changes briefly in the "
         "user's language without claiming that the changes have already been applied."
@@ -284,9 +284,7 @@ async def _drafting_evidence(
     if not query:
         return
     hits = RetrieveResult.model_validate(
-        await search_kb.ainvoke(
-            {"query": f"{query}\n信号处理指标、测量条件与证据"}, config=config
-        )
+        await search_kb.ainvoke({"query": query}, config=config)
     )
     state.kb_degraded_reason = hits.reason
     state.citations = _unique_citations([*state.citations, *hits.items])
