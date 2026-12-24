@@ -13,6 +13,16 @@ type Submission = Parameters<Transport["stream"]>[0]
 type Frame = Awaited<ReturnType<Transport["stream"]>> extends AsyncGenerator<infer T> ? T : never
 const streamId = /^(0|[1-9]\d{0,19})-(0|[1-9]\d{0,19})$/
 
+export class RejectedSubmission {
+  readonly messages: StreamMessage[]
+  readonly draft: string
+
+  constructor(messages: StreamMessage[], draft: string) {
+    this.messages = messages
+    this.draft = draft
+  }
+}
+
 class StreamRequestError extends Error {
   readonly status: number
 
@@ -175,12 +185,28 @@ export function createCollabTransport(
     const restoring = payload.input == null && payload.command == null
     if (!restoring) {
       if (viewer) throw new Error("当前工作空间为只读访问")
-      transcript = mergeStreamMessages(transcript, payload.input?.messages ?? [])
+      const previous = transcript
+      const submitted = payload.input?.messages ?? []
+      transcript = mergeStreamMessages(previous, submitted)
       try {
         // A failed response can still have started a run. Recover with GET.
         if (yield* consume(await request(payload, false))) return
       } catch (error) {
         signal.throwIfAborted()
+        // A rejected POST never started a run. Undo both copies of the optimistic turn.
+        if (
+          error instanceof StreamRequestError &&
+          error.status >= 400 &&
+          error.status < 500 &&
+          submitted.length
+        ) {
+          transcript = previous
+          const content = submitted[0].content
+          yield {
+            event: "custom",
+            data: new RejectedSubmission(previous, typeof content === "string" ? content : ""),
+          }
+        }
         if (!isConnectionFailure(error)) throw error
       }
     }

@@ -18,6 +18,7 @@ import {
   createCollabTransport,
   createHumanMessage,
   mergeStreamMessages,
+  RejectedSubmission,
 } from "../lib/collab-stream"
 import { RichMessage } from "./rich-message"
 
@@ -368,6 +369,11 @@ export function AgentInspector({
         updateSidecar(data.commit_mode === "sidecar_commit")
     },
     onCustomEvent(data, { mutate }) {
+      if (data instanceof RejectedSubmission) {
+        mutate((state) => ({ ...state, messages: data.messages }))
+        setDraft((current) => current || data.draft)
+        return
+      }
       if (
         typeof data !== "object" ||
         !data ||

@@ -1031,6 +1031,30 @@ it("blocks drafting in non-DOCX documents and keeps chat available", async () =>
   )
 })
 
+it("restores a rejected prompt as a draft and keeps it out of subsequent turns", async () => {
+  let runs = 0
+  objectFetch.mockImplementation(async (url) => {
+    if (!String(url).endsWith("/runs/stream")) return makeObjectResponse()
+    if (++runs === 1) return Response.json({ code: "THREAD_BUSY" }, { status: 409 })
+    const messages = [{ type: "ai", id: "reply", content: "已修订标题" }]
+    return sse(["10-0", "values", { messages }], ["10-1", "end", null])
+  })
+  workbench()
+  await openFromLibrary()
+  fillMessage("未受理的改稿要求")
+  const send = screen.getByRole<HTMLButtonElement>("button", { name: "发送" })
+  await waitFor(() => expect(send.disabled).toBe(false))
+  fireEvent.click(send)
+  await screen.findByText(/THREAD_BUSY/)
+  expect(screen.getByDisplayValue("未受理的改稿要求")).toBeTruthy()
+  fillMessage("修订标题")
+  fireEvent.click(send)
+  await screen.findByText("已修订标题")
+  const log = screen.getByRole("list", { name: "对话消息" })
+  expect(within(log).queryByText("未受理的改稿要求")).toBeNull()
+  expect(within(log).getByText("修订标题")).toBeTruthy()
+})
+
 it("streams KaTeX, Shiki, todos and citations, then resumes with an edited outline", async () => {
   const promptResult: CollabAgentState = {
     active_doc_id: paper.id,
