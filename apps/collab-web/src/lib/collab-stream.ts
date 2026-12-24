@@ -156,13 +156,17 @@ export function createCollabTransport(
     return transport.stream(payload)
   }
 
-  async function* consume(frames: Awaited<ReturnType<typeof request>>) {
+  async function* consume(payload: Submission, replay: boolean, lastEventId?: string) {
+    const frames = await request(payload, replay, lastEventId)
     for await (const frame of frames) {
       if (
         frame.event === "error" &&
         (frame.data as { error?: string } | null)?.error === "StreamCursorExpired"
-      )
+      ) {
+        // An expired cursor inside a successful POST needs replay, not a resubmission.
+        if (!replay) return false
         throw new StreamRequestError(410, "流式续传记录已过期")
+      }
       if (frame.id && streamId.test(frame.id)) {
         cursor = frame.id
         terminal = frame.event === "end" || frame.event === "error"
@@ -190,7 +194,7 @@ export function createCollabTransport(
       transcript = mergeStreamMessages(previous, submitted)
       try {
         // A failed response can still have started a run. Recover with GET.
-        if (yield* consume(await request(payload, false))) return
+        if (yield* consume(payload, false)) return
       } catch (error) {
         signal.throwIfAborted()
         // A rejected POST never started a run. Undo both copies of the optimistic turn.
@@ -236,7 +240,7 @@ export function createCollabTransport(
         }
 
         try {
-          if (yield* consume(await request(payload, true, lastEventId))) return
+          if (yield* consume(payload, true, lastEventId)) return
           if (cursor === lastEventId || terminal) {
             if (cursor) writeSession(key, `${cursor}:end`)
             terminal = true

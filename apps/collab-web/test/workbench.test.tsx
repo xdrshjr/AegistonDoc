@@ -1031,6 +1031,32 @@ it("blocks drafting in non-DOCX documents and keeps chat available", async () =>
   )
 })
 
+it("replays an accepted prompt when its live stream cursor expires", async () => {
+  let posts = 0
+  objectFetch.mockImplementation(async (url) => {
+    if (String(url).endsWith("/runs/stream")) {
+      posts++
+      return sse(["10-0", "metadata", {}], ["", "error", { error: "StreamCursorExpired" }])
+    }
+    if (String(url).endsWith("/stream"))
+      return sse(
+        ["10-1", "values", { messages: [{ type: "ai", id: "reply", content: "续传完成" }] }],
+        ["10-2", "end", null],
+      )
+    return makeObjectResponse()
+  })
+  workbench({ path: `/workbench/documents/${paper.id}` })
+  await screen.findByRole("textbox", { name: "对话输入" }, { timeout: 8000 })
+  fillMessage("继续改稿")
+  const send = screen.getByRole<HTMLButtonElement>("button", { name: "发送" })
+  await waitFor(() => expect(send.disabled).toBe(false))
+  fireEvent.click(send)
+  await screen.findByText("续传完成")
+  expect(screen.getByText("继续改稿")).toBeTruthy()
+  expect(screen.queryByDisplayValue("继续改稿")).toBeNull()
+  expect(posts).toBe(1)
+})
+
 it("restores a rejected prompt as a draft and keeps it out of subsequent turns", async () => {
   let runs = 0
   objectFetch.mockImplementation(async (url) => {
@@ -1039,8 +1065,8 @@ it("restores a rejected prompt as a draft and keeps it out of subsequent turns",
     const messages = [{ type: "ai", id: "reply", content: "已修订标题" }]
     return sse(["10-0", "values", { messages }], ["10-1", "end", null])
   })
-  workbench()
-  await openFromLibrary()
+  workbench({ path: `/workbench/documents/${paper.id}` })
+  await screen.findByRole("textbox", { name: "对话输入" }, { timeout: 8000 })
   fillMessage("未受理的改稿要求")
   const send = screen.getByRole<HTMLButtonElement>("button", { name: "发送" })
   await waitFor(() => expect(send.disabled).toBe(false))
