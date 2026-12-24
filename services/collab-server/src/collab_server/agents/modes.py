@@ -229,11 +229,15 @@ async def run_mode(
                 if op.para_id in paragraphs
             ]
             count = len(state.pending_doc_ops)
-            summary = (draft.summary or "").strip() or (
-                f"已生成 {count} 条文档修订建议，可在文档中查看或到「审阅」逐条处理。"
-                if count
-                else "未找到可修改的目标段落，请指明要修改的标题或段落。"
-            )
+            skipped = len(draft.ops) - count
+            summary = (draft.summary or "").strip()
+            if skipped or not summary:
+                if count:
+                    summary = f"已生成 {count} 条文档修订建议，可在文档中查看或到「审阅」逐条处理。"
+                    if skipped:
+                        summary += f"另有 {skipped} 条建议因未找到目标段落而跳过。"
+                else:
+                    summary = "未找到可修改的目标段落，请指明要修改的标题或段落。"
             state.messages.append(
                 StreamMessage(
                     id=str(uuid5(run_id, "drafting-reply")), type="ai", content=summary
