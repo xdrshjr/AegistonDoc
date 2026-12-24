@@ -235,6 +235,31 @@ async def test_drafting_replies_with_summary_or_valid_operation_count(
     assert reply.type == "ai" and reply.id and reply.content == expected_reply
 
 
+@pytest.mark.parametrize(
+    ("confirmed", "expected"), [(False, "# Workspace"), (True, "# Local")]
+)
+async def test_drafting_uses_only_confirmed_local_outline(
+    monkeypatch, confirmed, expected
+):
+    config = tool_context("ws_viewer").config()
+    state = CollabAgentState(
+        agent_mode="drafting", outline_markdown="# Local", outline_confirmed=confirmed
+    )
+    memory = Mock(ainvoke=AsyncMock(return_value="# Workspace"))
+    monkeypatch.setattr(modes, "read_memory_file", memory)
+    monkeypatch.setattr(
+        modes, "search_user_preferences", Mock(ainvoke=AsyncMock(return_value=[]))
+    )
+    search = AsyncMock(return_value={"items": []})
+    monkeypatch.setattr(modes, "search_kb", Mock(ainvoke=search))
+
+    reference = await modes._context(state, config)
+    await modes._drafting_evidence(state, config, reference)
+
+    assert reference["/outline.md"] == expected
+    search.assert_awaited_once_with({"query": expected}, config=config)
+
+
 async def test_drafting_search_uses_only_request_and_document_context(monkeypatch):
     config = tool_context("ws_editor").config()
     state = CollabAgentState(

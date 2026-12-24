@@ -168,6 +168,14 @@ async def _context(state: CollabAgentState, config: RunnableConfig) -> dict[str,
                 raise
     if state.agent_mode in {"planner", "drafting", "chat"}:
         for path in ("/outline.md", "/glossary.md"):
+            if (
+                path == "/outline.md"
+                and state.agent_mode == "drafting"
+                and state.outline_confirmed
+                and state.outline_markdown
+            ):
+                reference[path] = state.outline_markdown
+                continue
             reference[path] = await read_memory_file.ainvoke(
                 {"path": path}, config=config
             )
@@ -274,7 +282,7 @@ async def _drafting_evidence(
     introduction = next(
         (p["text"] for p in paragraphs if p.get("text", "").strip()), ""
     )
-    outline = state.outline_markdown or reference.get("/outline.md") or ""
+    outline = reference.get("/outline.md") or ""
     topic = " ".join(headings) if headings else introduction
     query = "\n".join(
         part.strip()
