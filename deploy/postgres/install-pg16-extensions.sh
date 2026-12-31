@@ -61,4 +61,7 @@ install -d -m 0700 -o postgres -g postgres \
     /var/lib/aegistondoc-postgres/{wal,base,pitr}
 install -m 0755 "$script_dir"/{archive-wal,backup-base,pitr-restore}.sh /usr/local/lib/aegistondoc/postgres/
 install -m 0644 "$script_dir/aegistondoc.conf" "$cluster_conf/conf.d/90-aegistondoc.conf"
-echo "Provision the archive passphrase file, then restart postgresql@16-main before bootstrapping."
+install -m 0644 "$script_dir"/aegistondoc-pg-backup.{service,timer} /etc/systemd/system/
+echo "Restart postgresql@16-main before bootstrapping."
+echo "After provisioning /etc/aegistondoc/postgres/archive.key (root:postgres, 0640), run:"
+echo "systemctl daemon-reload && systemctl enable --now aegistondoc-pg-backup.timer"

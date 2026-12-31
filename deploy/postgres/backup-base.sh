@@ -4,25 +4,33 @@ umask 077
 
 base_dir=${AEGISTONDOC_BASE_BACKUP_DIR:-/var/lib/aegistondoc-postgres/base}
 key_file=${AEGISTONDOC_ARCHIVE_KEY_FILE:-/etc/aegistondoc/postgres/archive.key}
-retention_days=${AEGISTONDOC_BACKUP_RETENTION_DAYS:-14}
+retention_days=${AEGISTONDOC_BACKUP_RETENTION_DAYS:-7}
+keep_count=${AEGISTONDOC_BACKUP_KEEP_COUNT:-3}
 pg_bin=/usr/lib/postgresql/16/bin
 dry_run=false
 case ${1:-} in
     '') ;;
     --dry-run) dry_run=true; shift ;;
-    --help) echo "Usage: $0 [--dry-run] (run as postgres)"; exit 0 ;;
+    --help)
+        echo "Usage: $0 [--dry-run] (run as postgres)"
+        echo "AEGISTONDOC_BACKUP_RETENTION_DAYS: maximum age in days (default 7)"
+        echo "AEGISTONDOC_BACKUP_KEEP_COUNT: maximum snapshots (default 3, newest always kept)"
+        exit 0 ;;
     *) exit 2 ;;
 esac
 [[ $# == 0 ]] || exit 2
 [[ $(id -un) == postgres ]] || { echo "Run as postgres." >&2; exit 1; }
 [[ $retention_days =~ ^[1-9][0-9]{0,3}$ ]] || { echo "Invalid retention days." >&2; exit 2; }
+[[ $keep_count =~ ^[1-9][0-9]{0,3}$ ]] || { echo "Invalid keep count." >&2; exit 2; }
 [[ -d $base_dir && -w $base_dir && -r $key_file && -s $key_file ]] ||
     { echo "Backup directory and archive passphrase are required." >&2; exit 1; }
+base_dir=$(realpath -e -- "$base_dir")
+key_file=$(realpath -e -- "$key_file")
 
 if $dry_run; then
     "$pg_bin/pg_isready" -h /var/run/postgresql -p 5432 -U postgres
-    printf 'Would back up PostgreSQL 16 to %s and retain base snapshots for %s days.\n' \
-        "$base_dir" "$retention_days"
+    printf 'Would back up PostgreSQL 16 to %s and keep up to %s snapshots for %s days (newest always kept).\n' \
+        "$base_dir" "$keep_count" "$retention_days"
     exit 0
 fi
 
@@ -54,10 +62,20 @@ sync -- .
 printf 'Published %s/%s\n' "$base_dir" "$backup_id"
 
 # Only prune completed base snapshots. WAL retention depends on the recovery window and timelines.
-for old in ./base-*; do
+# Reserve the new snapshot even if timestamps tie or the clock moved backwards.
+export LC_ALL=C
+snapshots=(./base-*)
+cutoff=$(($(date +%s) - retention_days * 86400))
+kept=1
+for ((i=${#snapshots[@]}-1; i>=0; i--)); do
+    old=${snapshots[i]}
+    [[ $old != "./$backup_id" ]] || continue
     [[ $old =~ ^\./base-[0-9]{8}T[0-9]{6}Z-[[:alnum:]]{8}$ &&
        -d $old && ! -L $old && -f $old/manifest.json && -f $old/base.tar.gz.enc.sha256 ]] || continue
-    if [[ -n $(find "$old" -maxdepth 0 -mmin "+$((retention_days * 1440))" -print) ]]; then
+    modified=$(stat -c %Y -- "$old")
+    if ((kept >= keep_count || modified < cutoff)); then
         rm -rf -- "$old"
+    else
+        ((kept += 1))
     fi
 done

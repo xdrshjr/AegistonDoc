@@ -3,7 +3,8 @@ set -euo pipefail
 umask 077
 
 usage() {
-    echo "Usage: $0 --backup /path/to/base-ID --target /var/lib/aegistondoc-postgres/pitr/NAME --target-time '2026-12-02T06:00:00Z' [--dry-run]"
+    echo "Usage: $0 --backup /path/to/base-ID --target /var/lib/aegistondoc-postgres/pitr/NAME (--snapshot-only | --target-time '2026-12-02T06:00:00Z') [--dry-run]"
+    echo "--snapshot-only uses the WAL bundled with the snapshot, without an external WAL archive."
 }
 
 restore_root=/var/lib/aegistondoc-postgres/pitr
@@ -14,6 +15,7 @@ pg_bin=/usr/lib/postgresql/16/bin
 backup=
 target=
 target_time=
+snapshot_only=false
 dry_run=false
 fail() { echo "$*" >&2; exit 1; }
 
@@ -22,17 +24,24 @@ while (($#)); do
         --backup) backup=${2:?Missing backup directory}; shift ;;
         --target) target=${2:?Missing restore directory}; shift ;;
         --target-time) target_time=${2:?Missing recovery target time}; shift ;;
+        --snapshot-only) snapshot_only=true ;;
         --dry-run) dry_run=true ;;
         --help) usage; exit 0 ;;
         *) usage >&2; exit 2 ;;
     esac
     shift
 done
-[[ -n $backup && -n $target && -n $target_time ]] || { usage >&2; exit 2; }
+[[ -n $backup && -n $target ]] || { usage >&2; exit 2; }
+if $snapshot_only; then
+    [[ -z $target_time ]] || { usage >&2; exit 2; }
+else
+    [[ -n $target_time ]] || { usage >&2; exit 2; }
+    [[ $target_time =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] ||
+        fail "Use UTC target time in YYYY-MM-DDTHH:MM:SSZ format."
+    # PostgreSQL 16 requires a numeric offset here instead of the CLI's trailing Z.
+    target_time=$(date -u -d "$target_time" '+%F %T+00') || fail "Invalid recovery target time."
+fi
 [[ $(id -un) == postgres ]] || fail "Run as postgres."
-[[ $target_time =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] ||
-    fail "Use UTC target time in YYYY-MM-DDTHH:MM:SSZ format."
-date -u -d "$target_time" +%FT%TZ >/dev/null || fail "Invalid recovery target time."
 
 target_name=${target##*/}
 [[ $target == "$restore_root/$target_name" && $target_name =~ ^[[:alnum:]][[:alnum:]_.-]*$ &&
@@ -57,13 +66,16 @@ fi
 check_target
 
 backup=$(realpath -e -- "$backup")
-wal_dir=$(realpath -e -- "$wal_dir")
 key_file=$(realpath -e -- "$key_file")
-[[ -d $wal_dir && -r $key_file && -s $key_file ]] || fail "WAL archive and passphrase are required."
-# These paths are embedded in both PostgreSQL and shell configuration.
-for config_path in "$wal_dir" "$key_file" "$script_dir"; do
-    [[ $config_path =~ ^/[[:alnum:]_./-]+$ ]] || fail "Unsupported path in restore command: $config_path"
-done
+[[ -r $key_file && -s $key_file ]] || fail "Archive passphrase is required."
+if ! $snapshot_only; then
+    wal_dir=$(realpath -e -- "$wal_dir")
+    [[ -d $wal_dir ]] || fail "WAL archive is required for PITR."
+    # These paths are embedded in both PostgreSQL and shell configuration.
+    for config_path in "$wal_dir" "$key_file" "$script_dir"; do
+        [[ $config_path =~ ^/[[:alnum:]_./-]+$ ]] || fail "Unsupported path in restore command: $config_path"
+    done
+fi
 
 (
     cd -- "$backup"
@@ -86,6 +98,10 @@ mv -- "$work/archive/backup_manifest" "$work/pgdata/backup_manifest"
 "$pg_bin/pg_verifybackup" "$work/pgdata"
 
 if $dry_run; then
+    if $snapshot_only; then
+        printf 'Verified self-contained snapshot for an isolated restore to %s.\n' "$target"
+        exit 0
+    fi
     export AEGISTONDOC_WAL_DIR="$wal_dir" AEGISTONDOC_ARCHIVE_KEY_FILE="$key_file"
     shopt -s nullglob
     wal_files=("$wal_dir/"*.enc)
@@ -100,7 +116,7 @@ fi
 
 cd -- "$work/pgdata"
 # Discard source overrides and any standby settings before generating isolated configuration.
-rm -f -- postgresql.auto.conf standby.signal postgresql.conf pg_hba.conf pg_ident.conf
+rm -f -- postgresql.auto.conf standby.signal recovery.signal postgresql.conf pg_hba.conf pg_ident.conf
 : > postgresql.auto.conf
 : > pg_ident.conf
 printf 'local all postgres peer\nlocal all all reject\n' > pg_hba.conf
@@ -111,11 +127,15 @@ unix_socket_directories = '$target'
 unix_socket_permissions = 0700
 archive_mode = off
 shared_preload_libraries = 'age'
+EOF
+if ! $snapshot_only; then
+    cat >> postgresql.conf <<EOF
 restore_command = 'AEGISTONDOC_WAL_DIR=$wal_dir AEGISTONDOC_ARCHIVE_KEY_FILE=$key_file $script_dir/archive-wal.sh --restore "%f" "%p"'
 recovery_target_time = '$target_time'
 recovery_target_action = 'pause'
 EOF
-touch recovery.signal
+    touch recovery.signal
+fi
 cd -- "$restore_root"
 check_target
 mv -T -- "$work/pgdata" "$target"
